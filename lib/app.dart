@@ -1,0 +1,65 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:hotel_mobile_app/core/router/app_router.dart';
+import 'package:hotel_mobile_app/core/theme/app_theme.dart';
+import 'package:hotel_mobile_app/core/widgets/toast_helper.dart';
+import 'package:hotel_mobile_app/features/auth/auth_provider.dart';
+
+/// Root application widget configured with luxury themes, auth bootstrap, and GoRouter.
+class GrandHotelApp extends ConsumerStatefulWidget {
+  const GrandHotelApp({super.key});
+
+  @override
+  ConsumerState<GrandHotelApp> createState() => _GrandHotelAppState();
+}
+
+class _GrandHotelAppState extends ConsumerState<GrandHotelApp> {
+  final GlobalKey<ScaffoldMessengerState> _scaffoldMessengerKey =
+      GlobalKey<ScaffoldMessengerState>();
+
+  @override
+  void initState() {
+    super.initState();
+    Future.microtask(() => ref.read(authProvider.notifier).initialize());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final router = ref.watch(appRouterProvider);
+
+    ref.listen<AuthState>(authProvider, (previous, next) {
+      final didExpire =
+          next.sessionExpiredCount > (previous?.sessionExpiredCount ?? 0);
+      if (!didExpire || next.errorMessage == null) return;
+
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        final currentLoc =
+            router.routerDelegate.currentConfiguration.uri.path;
+        if (currentLoc == AppRoutes.login ||
+            currentLoc == AppRoutes.register) {
+          return;
+        }
+        final messenger = _scaffoldMessengerKey.currentState;
+        if (messenger == null) return;
+        ToastHelper.showOnMessenger(
+          messenger,
+          title: 'Phiên đăng nhập hết hạn',
+          message: next.errorMessage!,
+          type: ToastType.warning,
+          duration: const Duration(seconds: 4),
+        );
+      });
+    });
+
+    return MaterialApp.router(
+      title: 'Grand Hotel',
+      scaffoldMessengerKey: _scaffoldMessengerKey,
+      debugShowCheckedModeBanner: false,
+      theme: AppTheme.lightTheme,
+      darkTheme: AppTheme.darkTheme,
+      themeMode: ThemeMode.light,
+      routerConfig: router,
+    );
+  }
+}

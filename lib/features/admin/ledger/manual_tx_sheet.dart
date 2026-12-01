@@ -1,0 +1,275 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:hotel_mobile_app/core/theme/app_colors.dart';
+import 'package:hotel_mobile_app/core/utils/currency_formatter.dart';
+import 'package:hotel_mobile_app/core/widgets/luxury_button.dart';
+import 'package:hotel_mobile_app/core/widgets/toast_helper.dart';
+import 'package:hotel_mobile_app/features/admin/ledger/transactions_provider.dart';
+import 'package:hotel_mobile_app/models/transaction_model.dart';
+
+/// Opens a modal bottom sheet for recording a direct ledger receipt (`ManualTxModal`).
+Future<TransactionModel?> showManualTxSheet(BuildContext context) {
+  return showModalBottomSheet<TransactionModel>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    backgroundColor: AppColors.surfaceWhite,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+    ),
+    builder: (ctx) => const ManualTxSheet(),
+  );
+}
+
+/// Form bottom sheet for recording direct cash/VietQR/card payments (`POST /public/transactions`).
+class ManualTxSheet extends ConsumerStatefulWidget {
+  const ManualTxSheet({super.key});
+
+  @override
+  ConsumerState<ManualTxSheet> createState() => _ManualTxSheetState();
+}
+
+class _ManualTxSheetState extends ConsumerState<ManualTxSheet> {
+  static const List<({String value, String label})> _methodOptions = [
+    (value: PaymentMethod.vietQr, label: 'Chuyển khoản VietQR'),
+    (value: PaymentMethod.cash, label: 'Tiền mặt tại quầy'),
+    (value: PaymentMethod.creditCard, label: 'Thẻ tín dụng / POS'),
+  ];
+
+  final _formKey = GlobalKey<FormState>();
+  final _customerController = TextEditingController();
+  final _amountController = TextEditingController();
+  final _reasonController = TextEditingController();
+
+  String _selectedMethod = PaymentMethod.vietQr;
+  bool _isSubmitting = false;
+
+  @override
+  void dispose() {
+    _customerController.dispose();
+    _amountController.dispose();
+    _reasonController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    FocusScope.of(context).unfocus();
+    if (!_formKey.currentState!.validate()) return;
+
+    final customerName = _customerController.text.trim();
+    final amount = double.tryParse(_amountController.text.trim()) ?? 0.0;
+    final reason = _reasonController.text.trim();
+
+    setState(() => _isSubmitting = true);
+    final saved =
+        await ref.read(transactionsProvider.notifier).createManualTransaction(
+              customerName: customerName,
+              amount: amount,
+              method: _selectedMethod,
+              reason: reason,
+            );
+    if (!mounted) return;
+    setState(() => _isSubmitting = false);
+
+    if (saved != null) {
+      ToastHelper.success(
+        context,
+        'Đã ghi nhận +${CurrencyFormatter.formatVND(saved.amount)} từ ${saved.customerName} vào sổ quỹ.',
+        title: 'Thu tiền thành công',
+      );
+      Navigator.of(context).pop(saved);
+    } else {
+      final err = ref.read(transactionsProvider).errorMessage ??
+          'Không thể ghi nhận giao dịch lúc này.';
+      ToastHelper.error(context, err, title: 'Lỗi ghi nhận thu tiền');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
+
+    return Padding(
+      padding: EdgeInsets.fromLTRB(20, 14, 20, 20 + bottomInset),
+      child: SingleChildScrollView(
+        child: Form(
+          key: _formKey,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Center(
+                child: Container(
+                  width: 44,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: AppColors.borderColor,
+                    borderRadius: BorderRadius.circular(99),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: AppColors.navyDark,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: AppColors.goldPrimary.withValues(alpha: 0.6),
+                      ),
+                    ),
+                    alignment: Alignment.center,
+                    child: const Icon(
+                      Icons.receipt_long_rounded,
+                      color: AppColors.goldPrimary,
+                      size: 20,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  const Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Ghi Nhận Thu Tiền / Đặt Cọc Trực Tiếp',
+                          style: TextStyle(
+                            color: AppColors.navyDark,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        Text(
+                          'Hạch toán trực tiếp vào sổ quỹ (Mã đơn: THU-LE)',
+                          style: TextStyle(
+                            color: AppColors.textMuted,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Đóng',
+                    onPressed:
+                        _isSubmitting ? null : () => Navigator.of(context).pop(),
+                    icon: const Icon(Icons.close_rounded),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              TextFormField(
+                key: const Key('manual_tx_customer_field'),
+                controller: _customerController,
+                enabled: !_isSubmitting,
+                textCapitalization: TextCapitalization.characters,
+                decoration: const InputDecoration(
+                  labelText: 'Tên Khách Hàng *',
+                  hintText: 'VD: Khách VIP Trịnh Thăng Bình',
+                  prefixIcon: Icon(
+                    Icons.person_outline_rounded,
+                    color: AppColors.goldDark,
+                  ),
+                ),
+                validator: (value) {
+                  if (value == null || value.trim().isEmpty) {
+                    return 'Vui lòng nhập tên khách hàng.';
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                key: const Key('manual_tx_amount_field'),
+                controller: _amountController,
+                enabled: !_isSubmitting,
+                keyboardType: TextInputType.number,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                decoration: const InputDecoration(
+                  labelText: 'Số Tiền Thu (VNĐ) *',
+                  hintText: 'VD: 1500000',
+                  prefixIcon: Icon(
+                    Icons.payments_outlined,
+                    color: AppColors.goldDark,
+                  ),
+                ),
+                validator: (value) {
+                  final parsed = double.tryParse(value?.trim() ?? '');
+                  if (parsed == null || parsed <= 0) {
+                    return 'Vui lòng nhập số tiền thu > 0.';
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<String>(
+                key: const Key('manual_tx_method_field'),
+                initialValue: _selectedMethod,
+                isExpanded: true,
+                decoration: const InputDecoration(
+                  labelText: 'Hình Thức Thanh Toán *',
+                  prefixIcon: Icon(
+                    Icons.account_balance_wallet_outlined,
+                    color: AppColors.goldDark,
+                  ),
+                ),
+                items: _methodOptions
+                    .map(
+                      (opt) => DropdownMenuItem<String>(
+                        value: opt.value,
+                        child: Text(
+                          opt.label,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    )
+                    .toList(growable: false),
+                onChanged: _isSubmitting
+                    ? null
+                    : (val) {
+                        if (val != null) {
+                          setState(() => _selectedMethod = val);
+                        }
+                      },
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                key: const Key('manual_tx_reason_field'),
+                controller: _reasonController,
+                enabled: !_isSubmitting,
+                maxLines: 2,
+                decoration: const InputDecoration(
+                  labelText: 'Lý Do / Nội Dung Thu *',
+                  hintText: 'VD: Đặt cọc phòng 301 / Phụ thu buffet',
+                  prefixIcon: Icon(
+                    Icons.description_outlined,
+                    color: AppColors.goldDark,
+                  ),
+                ),
+                validator: (value) {
+                  if (value == null || value.trim().isEmpty) {
+                    return 'Vui lòng nhập lý do hoặc nội dung thu.';
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: 18),
+              LuxuryButton(
+                key: const Key('manual_tx_submit_btn'),
+                label: 'Lưu Giao Dịch Vào Sổ Quỹ',
+                icon: Icons.check_circle_outline_rounded,
+                variant: LuxuryButtonVariant.gold,
+                isLoading: _isSubmitting,
+                fullWidth: true,
+                onPressed: _submit,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

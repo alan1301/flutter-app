@@ -1,0 +1,346 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:hotel_mobile_app/core/network/api_exception.dart';
+import 'package:hotel_mobile_app/features/admin/ledger/transactions_repository.dart';
+import 'package:hotel_mobile_app/features/admin/shell/admin_context_provider.dart';
+import 'package:hotel_mobile_app/features/auth/auth_provider.dart';
+import 'package:hotel_mobile_app/features/booking/bookings_provider.dart';
+import 'package:hotel_mobile_app/models/transaction_model.dart';
+import 'package:intl/intl.dart';
+
+/// Immutable Riverpod state holding admin financial transactions and ledger KPIs.
+@immutable
+class TransactionsState {
+  const TransactionsState({
+    this.transactions = const [],
+    this.isLoading = false,
+    this.isRefreshing = false,
+    this.isSubmitting = false,
+    this.confirmingIds = const {},
+    this.hasLoaded = false,
+    this.errorMessage,
+  });
+
+  final List<TransactionModel> transactions;
+  final bool isLoading;
+  final bool isRefreshing;
+  final bool isSubmitting;
+  final Set<String> confirmingIds;
+  final bool hasLoaded;
+  final String? errorMessage;
+
+  /// Number of VietQR/pending transactions awaiting cashier confirmation.
+  int get pendingConfirmationCount => transactions
+      .where((t) => t.status == TransactionStatus.pendingConfirmation)
+      .length;
+
+  /// Confirmed transactions eligible for revenue calculation.
+  List<TransactionModel> get confirmedTransactions => transactions
+      .where((t) => t.isConfirmedTransaction)
+      .toList(growable: false);
+
+  /// Total cash & bank revenue already collected into the ledger.
+  double get totalCollected =>
+      confirmedTransactions.fold<double>(0.0, (sum, tx) => sum + tx.amount);
+
+  /// Confirmed transactions paid via VietQR.
+  List<TransactionModel> get confirmedVietQrTransactions =>
+      confirmedTransactions
+          .where((t) => t.method == PaymentMethod.vietQr)
+          .toList(growable: false);
+
+  /// Total confirmed amount collected via VietQR.
+  double get totalVietQr => confirmedVietQrTransactions.fold<double>(
+        0.0,
+        (sum, tx) => sum + tx.amount,
+      );
+
+  /// Confirmed transactions paid in cash at the front desk.
+  List<TransactionModel> get confirmedCashTransactions => confirmedTransactions
+      .where((t) => t.method == PaymentMethod.cash)
+      .toList(growable: false);
+
+  /// Total confirmed amount collected in cash.
+  double get totalCash => confirmedCashTransactions.fold<double>(
+        0.0,
+        (sum, tx) => sum + tx.amount,
+      );
+
+  /// Whether [txId] currently has an in-flight confirmation request.
+  bool isConfirming(String txId) => confirmingIds.contains(txId);
+
+  TransactionsState copyWith({
+    List<TransactionModel>? transactions,
+    bool? isLoading,
+    bool? isRefreshing,
+    bool? isSubmitting,
+    Set<String>? confirmingIds,
+    bool? hasLoaded,
+    String? errorMessage,
+    bool clearError = false,
+  }) {
+    return TransactionsState(
+      transactions: transactions ?? this.transactions,
+      isLoading: isLoading ?? this.isLoading,
+      isRefreshing: isRefreshing ?? this.isRefreshing,
+      isSubmitting: isSubmitting ?? this.isSubmitting,
+      confirmingIds: confirmingIds ?? this.confirmingIds,
+      hasLoaded: hasLoaded ?? this.hasLoaded,
+      errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
+    );
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    return other is TransactionsState &&
+        listEquals(other.transactions, transactions) &&
+        other.isLoading == isLoading &&
+        other.isRefreshing == isRefreshing &&
+        other.isSubmitting == isSubmitting &&
+        setEquals(other.confirmingIds, confirmingIds) &&
+        other.hasLoaded == hasLoaded &&
+        other.errorMessage == errorMessage;
+  }
+
+  @override
+  int get hashCode => Object.hash(
+        Object.hashAll(transactions),
+        isLoading,
+        isRefreshing,
+        isSubmitting,
+        Object.hashAllUnordered(confirmingIds),
+        hasLoaded,
+        errorMessage,
+      );
+}
+
+/// Riverpod notifier managing financial transactions, manual ledger entries, and VietQR approvals.
+class TransactionsNotifier extends Notifier<TransactionsState> {
+  Future<void>? _loadFuture;
+
+  @override
+  TransactionsState build() {
+    ref.listen<AuthState>(authProvider, (previous, next) {
+      if (!next.isAuthenticated ||
+          !next.hasAdminAccess ||
+          previous?.user?.id != next.user?.id) {
+        _loadFuture = null;
+        state = const TransactionsState();
+      }
+    });
+    return const TransactionsState();
+  }
+
+  /// Loads transactions via `GET /public/transactions`, deduplicating concurrent calls.
+  Future<void> loadTransactions({bool force = false}) {
+    final auth = ref.read(authProvider);
+    if (!auth.isAuthenticated || !auth.hasAdminAccess) {
+      _loadFuture = null;
+      state = const TransactionsState();
+      return Future.value();
+    }
+
+    if (!force) {
+      if (state.hasLoaded) return Future.value();
+      if (_loadFuture != null) return _loadFuture!;
+    }
+
+    final future = _fetchTransactions(isRefresh: false);
+    _loadFuture = future;
+    return future.whenComplete(() {
+      if (identical(_loadFuture, future)) {
+        _loadFuture = null;
+      }
+    });
+  }
+
+  /// Refreshes transactions from backend without discarding existing rows on transient errors.
+  Future<void> refresh({bool suppressError = false}) async {
+    final auth = ref.read(authProvider);
+    if (!auth.isAuthenticated || !auth.hasAdminAccess) {
+      _loadFuture = null;
+      state = const TransactionsState();
+      return;
+    }
+    await _fetchTransactions(isRefresh: true, suppressError: suppressError);
+  }
+
+  /// Records a manual direct cash/VietQR/card transaction (`bookingId: 'THU-LE'`).
+  Future<TransactionModel?> createManualTransaction({
+    required String customerName,
+    required double amount,
+    required String method,
+    required String reason,
+    String? staffName,
+  }) async {
+    state = state.copyWith(isSubmitting: true, clearError: true);
+
+    final now = DateTime.now();
+    final resolvedStaff = (staffName != null && staffName.trim().isNotEmpty)
+        ? staffName.trim()
+        : _resolveCurrentStaffName();
+
+    final payload = TransactionModel(
+      id: '',
+      bookingId: 'THU-LE',
+      customerName: customerName.trim().toUpperCase(),
+      type: reason.trim(),
+      method: method,
+      amount: amount,
+      date: DateFormat('HH:mm:ss dd/MM/yyyy').format(now),
+      year: now.year,
+      month: now.month,
+      staff: resolvedStaff,
+      status: TransactionStatus.completed,
+      createdAtInstant: now.toUtc(),
+    );
+
+    try {
+      final saved =
+          await ref.read(transactionsRepositoryProvider).createTransaction(payload);
+      if (!ref.mounted) return null;
+
+      final updated = <TransactionModel>[
+        saved,
+        for (final tx in state.transactions)
+          if (tx.id != saved.id) tx,
+      ];
+      state = state.copyWith(
+        transactions: List<TransactionModel>.unmodifiable(updated),
+        isSubmitting: false,
+        hasLoaded: true,
+        clearError: true,
+      );
+      return saved;
+    } on ApiException catch (e) {
+      if (!ref.mounted) return null;
+      state = state.copyWith(
+        isSubmitting: false,
+        errorMessage: e.message,
+      );
+      return null;
+    } catch (_) {
+      if (!ref.mounted) return null;
+      state = state.copyWith(
+        isSubmitting: false,
+        errorMessage: 'Không thể ghi nhận giao dịch lúc này.',
+      );
+      return null;
+    }
+  }
+
+  /// Confirms a pending VietQR transaction via `PUT /public/transactions/{id}/confirm`
+  /// and synchronizes both transactions and bookings.
+  Future<TransactionModel?> confirmTransaction(String txId) async {
+    if (state.confirmingIds.contains(txId)) return null;
+
+    state = state.copyWith(
+      confirmingIds: Set<String>.unmodifiable({...state.confirmingIds, txId}),
+      clearError: true,
+    );
+
+    try {
+      final confirmed =
+          await ref.read(transactionsRepositoryProvider).confirmTransaction(txId);
+      if (!ref.mounted) return null;
+
+      final hasExisting = state.transactions.any((t) => t.id == confirmed.id);
+      final updatedList = hasExisting
+          ? [
+              for (final t in state.transactions)
+                if (t.id == confirmed.id) confirmed else t,
+            ]
+          : [confirmed, ...state.transactions];
+
+      state = state.copyWith(
+        transactions: List<TransactionModel>.unmodifiable(updatedList),
+        hasLoaded: true,
+        clearError: true,
+      );
+
+      await Future.wait([
+        refresh(suppressError: true).catchError((_) {}),
+        ref.read(bookingsProvider.notifier).refresh().catchError((_) {}),
+      ]);
+
+      return confirmed;
+    } on ApiException catch (e) {
+      if (!ref.mounted) return null;
+      state = state.copyWith(errorMessage: e.message);
+      return null;
+    } catch (_) {
+      if (!ref.mounted) return null;
+      state = state.copyWith(
+        errorMessage: 'Không thể xác nhận giao dịch lúc này.',
+      );
+      return null;
+    } finally {
+      if (ref.mounted) {
+        final nextIds = Set<String>.from(state.confirmingIds)..remove(txId);
+        state = state.copyWith(
+          confirmingIds: Set<String>.unmodifiable(nextIds),
+        );
+      }
+    }
+  }
+
+  String _resolveCurrentStaffName() {
+    final effective = ref.read(adminContextProvider).effectiveStaff;
+    if (effective != null && effective.displayName.trim().isNotEmpty) {
+      return effective.displayName.trim();
+    }
+    final authUser = ref.read(authProvider).user;
+    if (authUser != null && authUser.displayName.trim().isNotEmpty) {
+      return authUser.displayName.trim();
+    }
+    return 'Thủ quỹ';
+  }
+
+  Future<void> _fetchTransactions({
+    required bool isRefresh,
+    bool suppressError = false,
+  }) async {
+    state = state.copyWith(
+      isLoading: !isRefresh,
+      isRefreshing: isRefresh,
+      clearError: true,
+    );
+    try {
+      final fetched =
+          await ref.read(transactionsRepositoryProvider).getTransactions();
+      if (!ref.mounted) return;
+      state = state.copyWith(
+        transactions: List<TransactionModel>.unmodifiable(fetched),
+        isLoading: false,
+        isRefreshing: false,
+        hasLoaded: true,
+        clearError: true,
+      );
+    } on ApiException catch (e) {
+      if (!ref.mounted) return;
+      state = state.copyWith(
+        isLoading: false,
+        isRefreshing: false,
+        hasLoaded: true,
+        errorMessage: suppressError ? state.errorMessage : e.message,
+      );
+    } catch (_) {
+      if (!ref.mounted) return;
+      state = state.copyWith(
+        isLoading: false,
+        isRefreshing: false,
+        hasLoaded: true,
+        errorMessage: suppressError
+            ? state.errorMessage
+            : 'Không thể tải danh sách giao dịch lúc này.',
+      );
+    }
+  }
+}
+
+/// Primary admin financial transactions state provider.
+final transactionsProvider =
+    NotifierProvider<TransactionsNotifier, TransactionsState>(
+  TransactionsNotifier.new,
+);

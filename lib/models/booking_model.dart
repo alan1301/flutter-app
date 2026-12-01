@@ -1,0 +1,274 @@
+import 'package:flutter/foundation.dart';
+import 'package:hotel_mobile_app/models/json_helpers.dart';
+
+/// Canonical booking status values matching `Booking.java`.
+abstract final class BookingStatus {
+  static const String pendingCheckIn = 'Chờ check-in';
+  static const String checkedIn = 'Đã check-in';
+  static const String completed = 'Đã hoàn thành';
+  static const String cancelled = 'Đã hủy';
+
+  static const List<String> all = [
+    pendingCheckIn,
+    checkedIn,
+    completed,
+    cancelled,
+  ];
+}
+
+/// Booking entity matching `Booking.java`.
+class BookingModel {
+  const BookingModel({
+    required this.id,
+    this.userId,
+    this.username,
+    required this.customerName,
+    this.phone,
+    this.cccd,
+    this.cccdDate,
+    this.cccdPlace,
+    this.dob,
+    this.cccdFront,
+    this.cccdBack,
+    required this.roomId,
+    this.roomName,
+    required this.checkIn,
+    required this.checkOut,
+    this.nights = 1,
+    this.addons = const [],
+    this.minibar = 0.0,
+    this.totalAmount = 0.0,
+    this.depositAmount = 0.0,
+    this.depositMethod,
+    this.paidAmount = 0.0,
+    this.remainingAmount = 0.0,
+    this.status = BookingStatus.pendingCheckIn,
+    this.createdAt,
+    this.createdAtInstant,
+  });
+
+  factory BookingModel.fromJson(Map<String, dynamic> json) {
+    return BookingModel(
+      id: JsonHelpers.parseString(json['id']),
+      userId: JsonHelpers.parseNullableString(json['userId']),
+      username: JsonHelpers.parseNullableString(json['username']),
+      customerName: JsonHelpers.parseString(json['customerName']),
+      phone: JsonHelpers.parseNullableString(json['phone']),
+      cccd: JsonHelpers.parseNullableString(json['cccd']),
+      cccdDate: JsonHelpers.parseNullableString(json['cccdDate']),
+      cccdPlace: JsonHelpers.parseNullableString(json['cccdPlace']),
+      dob: JsonHelpers.parseNullableString(json['dob']),
+      cccdFront: JsonHelpers.parseNullableString(json['cccdFront']),
+      cccdBack: JsonHelpers.parseNullableString(json['cccdBack']),
+      roomId: JsonHelpers.parseString(json['roomId']),
+      roomName: JsonHelpers.parseNullableString(json['roomName']),
+      checkIn: JsonHelpers.parseString(json['checkIn']),
+      checkOut: JsonHelpers.parseString(json['checkOut']),
+      nights: JsonHelpers.parseInt(json['nights'], fallback: 1),
+      addons: JsonHelpers.parseStringList(json['addons']),
+      minibar: JsonHelpers.parseDouble(json['minibar']),
+      totalAmount: JsonHelpers.parseDouble(json['totalAmount']),
+      depositAmount: JsonHelpers.parseDouble(json['depositAmount']),
+      depositMethod: JsonHelpers.parseNullableString(json['depositMethod']),
+      paidAmount: JsonHelpers.parseDouble(json['paidAmount']),
+      remainingAmount: JsonHelpers.parseDouble(json['remainingAmount']),
+      status: JsonHelpers.parseString(
+        json['status'],
+        fallback: BookingStatus.pendingCheckIn,
+      ),
+      createdAt: JsonHelpers.parseNullableString(json['createdAt']),
+      createdAtInstant: JsonHelpers.parseDateTime(json['createdAtInstant']),
+    );
+  }
+
+  final String id;
+  final String? userId;
+  final String? username;
+  final String customerName;
+  final String? phone;
+  final String? cccd;
+  final String? cccdDate;
+  final String? cccdPlace;
+  final String? dob;
+  final String? cccdFront;
+  final String? cccdBack;
+  final String roomId;
+  final String? roomName;
+  final String checkIn;
+  final String checkOut;
+  final int nights;
+  final List<String> addons;
+  final double minibar;
+  final double totalAmount;
+  final double depositAmount;
+  final String? depositMethod;
+  final double paidAmount;
+  final double remainingAmount;
+  final String status;
+  final String? createdAt;
+  final DateTime? createdAtInstant;
+
+  bool get isPendingCheckIn => status == BookingStatus.pendingCheckIn;
+  bool get isCheckedIn => status == BookingStatus.checkedIn;
+  bool get isCompleted => status == BookingStatus.completed;
+  bool get isCancelled => status == BookingStatus.cancelled;
+
+  bool get hasCccdImages =>
+      (cccdFront != null && cccdFront!.trim().isNotEmpty) ||
+      (cccdBack != null && cccdBack!.trim().isNotEmpty);
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'userId': userId,
+      'username': username,
+      'customerName': customerName,
+      'phone': phone,
+      'cccd': cccd,
+      'cccdDate': cccdDate,
+      'cccdPlace': cccdPlace,
+      'dob': dob,
+      'cccdFront': cccdFront,
+      'cccdBack': cccdBack,
+      'roomId': roomId,
+      'roomName': roomName,
+      'checkIn': checkIn,
+      'checkOut': checkOut,
+      'nights': nights,
+      'addons': List<String>.from(addons),
+      'minibar': minibar,
+      'totalAmount': totalAmount,
+      'depositAmount': depositAmount,
+      'depositMethod': depositMethod,
+      'paidAmount': paidAmount,
+      'remainingAmount': remainingAmount,
+      'status': status,
+      'createdAt': createdAt,
+      'createdAtInstant': createdAtInstant?.toUtc().toIso8601String(),
+    };
+  }
+
+  BookingModel copyWith({
+    String? id,
+    String? userId,
+    String? username,
+    String? customerName,
+    String? phone,
+    String? cccd,
+    String? cccdDate,
+    String? cccdPlace,
+    String? dob,
+    String? cccdFront,
+    String? cccdBack,
+    String? roomId,
+    String? roomName,
+    String? checkIn,
+    String? checkOut,
+    int? nights,
+    List<String>? addons,
+    double? minibar,
+    double? totalAmount,
+    double? depositAmount,
+    String? depositMethod,
+    double? paidAmount,
+    double? remainingAmount,
+    String? status,
+    String? createdAt,
+    DateTime? createdAtInstant,
+  }) {
+    return BookingModel(
+      id: id ?? this.id,
+      userId: userId ?? this.userId,
+      username: username ?? this.username,
+      customerName: customerName ?? this.customerName,
+      phone: phone ?? this.phone,
+      cccd: cccd ?? this.cccd,
+      cccdDate: cccdDate ?? this.cccdDate,
+      cccdPlace: cccdPlace ?? this.cccdPlace,
+      dob: dob ?? this.dob,
+      cccdFront: cccdFront ?? this.cccdFront,
+      cccdBack: cccdBack ?? this.cccdBack,
+      roomId: roomId ?? this.roomId,
+      roomName: roomName ?? this.roomName,
+      checkIn: checkIn ?? this.checkIn,
+      checkOut: checkOut ?? this.checkOut,
+      nights: nights ?? this.nights,
+      addons: addons != null ? List<String>.unmodifiable(addons) : this.addons,
+      minibar: minibar ?? this.minibar,
+      totalAmount: totalAmount ?? this.totalAmount,
+      depositAmount: depositAmount ?? this.depositAmount,
+      depositMethod: depositMethod ?? this.depositMethod,
+      paidAmount: paidAmount ?? this.paidAmount,
+      remainingAmount: remainingAmount ?? this.remainingAmount,
+      status: status ?? this.status,
+      createdAt: createdAt ?? this.createdAt,
+      createdAtInstant: createdAtInstant ?? this.createdAtInstant,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    return other is BookingModel &&
+        other.id == id &&
+        other.userId == userId &&
+        other.username == username &&
+        other.customerName == customerName &&
+        other.phone == phone &&
+        other.cccd == cccd &&
+        other.cccdDate == cccdDate &&
+        other.cccdPlace == cccdPlace &&
+        other.dob == dob &&
+        other.cccdFront == cccdFront &&
+        other.cccdBack == cccdBack &&
+        other.roomId == roomId &&
+        other.roomName == roomName &&
+        other.checkIn == checkIn &&
+        other.checkOut == checkOut &&
+        other.nights == nights &&
+        listEquals(other.addons, addons) &&
+        other.minibar == minibar &&
+        other.totalAmount == totalAmount &&
+        other.depositAmount == depositAmount &&
+        other.depositMethod == depositMethod &&
+        other.paidAmount == paidAmount &&
+        other.remainingAmount == remainingAmount &&
+        other.status == status &&
+        other.createdAt == createdAt &&
+        other.createdAtInstant == createdAtInstant;
+  }
+
+  @override
+  int get hashCode => Object.hashAll([
+        id,
+        userId,
+        username,
+        customerName,
+        phone,
+        cccd,
+        cccdDate,
+        cccdPlace,
+        dob,
+        cccdFront,
+        cccdBack,
+        roomId,
+        roomName,
+        checkIn,
+        checkOut,
+        nights,
+        Object.hashAll(addons),
+        minibar,
+        totalAmount,
+        depositAmount,
+        depositMethod,
+        paidAmount,
+        remainingAmount,
+        status,
+        createdAt,
+        createdAtInstant,
+      ]);
+
+  @override
+  String toString() =>
+      'BookingModel(id: $id, roomId: $roomId, customerName: $customerName, status: $status)';
+}
