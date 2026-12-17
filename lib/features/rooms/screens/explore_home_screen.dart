@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:go_router/go_router.dart';
+import 'package:hotel_mobile_app/core/constants/bank_config.dart';
 import 'package:hotel_mobile_app/core/router/app_router.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
 import 'package:hotel_mobile_app/core/theme/app_theme.dart';
 import 'package:hotel_mobile_app/core/widgets/base64_image_view.dart';
 import 'package:hotel_mobile_app/core/widgets/luxury_button.dart';
+import 'package:hotel_mobile_app/core/widgets/luxury_refresh_indicator.dart';
 import 'package:hotel_mobile_app/core/widgets/toast_helper.dart';
 import 'package:hotel_mobile_app/features/auth/auth_provider.dart';
 import 'package:hotel_mobile_app/features/booking/booking_args.dart';
@@ -15,8 +17,8 @@ import 'package:hotel_mobile_app/features/rooms/widgets/room_card.dart';
 import 'package:hotel_mobile_app/models/room_model.dart';
 import 'package:hotel_mobile_app/models/user_model.dart';
 
-/// Luxury customer Explore screen featuring hero search card, room category chips,
-/// room list with Pull-to-Refresh, and Shimmer loading states.
+/// Architectural Light Luxury customer Explore screen featuring availability search,
+/// room category chips, live date-range availability summary, RoomCard list, and Amenities Bento.
 class ExploreHomeScreen extends ConsumerStatefulWidget {
   const ExploreHomeScreen({super.key});
 
@@ -95,8 +97,8 @@ class _ExploreHomeScreenState extends ConsumerState<ExploreHomeScreen> {
         return Theme(
           data: Theme.of(context).copyWith(
             colorScheme: Theme.of(context).colorScheme.copyWith(
-                  primary: AppColors.navyDark,
-                  onPrimary: AppColors.goldPrimary,
+                  primary: AppColors.primary,
+                  onPrimary: Colors.white,
                 ),
           ),
           child: child!,
@@ -152,7 +154,33 @@ class _ExploreHomeScreenState extends ConsumerState<ExploreHomeScreen> {
     ref.read(roomsProvider.notifier).setRoomType(roomType);
   }
 
-  void _handleBookRoom(RoomModel room) {
+  Future<void> _handleApplySuggestedDate(String nextDate, int nights) async {
+    await ref
+        .read(roomsProvider.notifier)
+        .applySuggestedDates(nextDate, nights: nights);
+    if (!mounted) return;
+    final updated = ref.read(roomsProvider).filter;
+    setState(() {
+      _draftCheckIn = updated.checkIn;
+      _draftCheckOut = updated.checkOut;
+      _dateError = null;
+    });
+    ToastHelper.info(
+      context,
+      'Đã chuyển lịch tìm kiếm sang ${updated.checkIn} → ${updated.checkOut}.',
+      title: 'Đã cập nhật ngày gợi ý',
+    );
+  }
+
+  bool _isRoomBookable(RoomModel room) {
+    final raw = room.availabilityState?.trim().toUpperCase();
+    if (raw != null && raw.isNotEmpty) {
+      return raw == RoomAvailabilityState.available;
+    }
+    return room.isAvailable;
+  }
+
+  void _handleBookRoom(RoomModel room, {bool allowCalendarInspect = false}) {
     final authState = ref.read(authProvider);
     if (!authState.isAuthenticated) {
       ToastHelper.info(
@@ -164,10 +192,10 @@ class _ExploreHomeScreenState extends ConsumerState<ExploreHomeScreen> {
       return;
     }
 
-    if (!room.isAvailable) {
+    if (!allowCalendarInspect && !_isRoomBookable(room)) {
       ToastHelper.error(
         context,
-        'Phòng này hiện không còn khả dụng.',
+        'Phòng này hiện không còn khả dụng trong khoảng ngày đã chọn.',
         title: 'Thông báo',
       );
       return;
@@ -191,22 +219,35 @@ class _ExploreHomeScreenState extends ConsumerState<ExploreHomeScreen> {
     final user = authState.user;
     final filteredRooms = roomsState.filteredRooms;
 
+    final availableCount = filteredRooms.where(_isRoomBookable).length;
+    final nightsCount = RoomsFilter.daysBetweenIso(
+      roomsState.filter.checkIn,
+      roomsState.filter.checkOut,
+    );
+    final safeNights = nightsCount > 0 ? nightsCount : 1;
+
     return Scaffold(
-      backgroundColor: AppColors.backgroundLight,
-      body: RefreshIndicator(
-        color: AppColors.goldDark,
-        backgroundColor: AppColors.surfaceWhite,
-        onRefresh: () => ref.read(roomsProvider.notifier).refresh(),
-        child: CustomScrollView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          slivers: [
-            SliverToBoxAdapter(
-              child: _buildHeroAndSearch(
-                context: context,
-                authState: authState,
-                user: user,
-              ),
-            ),
+      backgroundColor: AppColors.canvas,
+      body: Column(
+        children: [
+          _buildTopBar(
+            context: context,
+            authState: authState,
+            user: user,
+          ),
+          Expanded(
+            child: LuxuryRefreshIndicator(
+              onRefresh: () => ref.read(roomsProvider.notifier).refresh(),
+              child: CustomScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                slivers: [
+                  SliverToBoxAdapter(
+                    child: _buildHeroAndSearch(
+                      context: context,
+                      authState: authState,
+                      user: user,
+                    ),
+                  ),
             SliverToBoxAdapter(
               child: Padding(
                 key: _roomsSectionKey,
@@ -217,21 +258,21 @@ class _ExploreHomeScreenState extends ConsumerState<ExploreHomeScreen> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text(
+                        Text(
                           'BỘ SƯU TẬP PHÒNG NGHỈ',
-                          style: TextStyle(
-                            color: AppColors.goldDark,
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 1.5,
+                          style: AppTheme.monoStyle(
+                            fontSize: 11,
+                            color: AppColors.primary,
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: 1.2,
                           ),
                         ),
                         if (roomsState.hasLoaded)
                           Text(
                             '${filteredRooms.length} phòng',
-                            style: const TextStyle(
-                              color: AppColors.textSecondary,
-                              fontSize: 12.5,
+                            style: AppTheme.monoStyle(
+                              fontSize: 12,
+                              color: AppColors.onSurfaceMuted,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
@@ -242,11 +283,18 @@ class _ExploreHomeScreenState extends ConsumerState<ExploreHomeScreen> {
                       'Không Gian Nghỉ Dưỡng Hoàn Mỹ',
                       style:
                           Theme.of(context).textTheme.headlineSmall?.copyWith(
-                                color: AppColors.navyDark,
+                                color: AppColors.onSurface,
                                 fontSize: 22,
                               ),
                     ),
-                    const SizedBox(height: 14),
+                    const SizedBox(height: 10),
+                    _buildDateRangeSummaryBar(
+                      roomsState: roomsState,
+                      nights: safeNights,
+                      availableCount: availableCount,
+                      totalCount: filteredRooms.length,
+                    ),
+                    const SizedBox(height: 12),
                   ],
                 ),
               ),
@@ -268,21 +316,19 @@ class _ExploreHomeScreenState extends ConsumerState<ExploreHomeScreen> {
                       label: Text(option.label),
                       selected: isSelected,
                       onSelected: (_) => _handleChipSelected(option.value),
-                      selectedColor: AppColors.navyDark,
-                      backgroundColor: AppColors.surfaceWhite,
+                      selectedColor: AppColors.primary,
+                      backgroundColor: AppColors.surface,
                       side: BorderSide(
                         color: isSelected
-                            ? AppColors.goldPrimary
-                            : AppColors.borderColor,
-                        width: isSelected ? 1.5 : 1,
+                            ? AppColors.primary
+                            : AppColors.hairline,
+                        width: 1,
                       ),
                       labelStyle: TextStyle(
-                        color: isSelected
-                            ? AppColors.goldLight
-                            : AppColors.textMain,
+                        color: isSelected ? Colors.white : AppColors.onSurface,
                         fontSize: 13,
                         fontWeight:
-                            isSelected ? FontWeight.w700 : FontWeight.w600,
+                            isSelected ? FontWeight.w600 : FontWeight.w500,
                       ),
                       showCheckmark: false,
                       shape: RoundedRectangleBorder(
@@ -300,9 +346,160 @@ class _ExploreHomeScreenState extends ConsumerState<ExploreHomeScreen> {
               roomsState: roomsState,
               filteredRooms: filteredRooms,
             ),
+            SliverToBoxAdapter(
+              child: _buildAmenitiesBento(context),
+            ),
             const SliverToBoxAdapter(child: SizedBox(height: 28)),
           ],
         ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDateRangeSummaryBar({
+    required RoomsState roomsState,
+    required int nights,
+    required int availableCount,
+    required int totalCount,
+  }) {
+    final filter = roomsState.filter;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppColors.radiusControl),
+        border: Border.all(color: AppColors.hairline),
+      ),
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 8,
+        runSpacing: 6,
+        children: [
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.date_range_rounded,
+                size: 15,
+                color: AppColors.primary,
+              ),
+              const SizedBox(width: 6),
+              Text(
+                '${filter.checkIn} → ${filter.checkOut} ($nights đêm) · ${filter.guests} khách',
+                style: AppTheme.monoStyle(
+                  fontSize: 11.5,
+                  color: AppColors.onSurface,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ],
+          ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+            decoration: BoxDecoration(
+              color: roomsState.isLoadingAvailability
+                  ? AppColors.statusInfoBg
+                  : AppColors.primarySoft,
+              borderRadius: BorderRadius.circular(AppColors.radiusFull),
+            ),
+            child: Text(
+              roomsState.isLoadingAvailability
+                  ? 'Đang kiểm tra lịch trống...'
+                  : '$availableCount/$totalCount phòng còn trống',
+              style: TextStyle(
+                color: roomsState.isLoadingAvailability
+                    ? AppColors.statusInfoText
+                    : AppColors.primary,
+                fontSize: 11.5,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTopBar({
+    required BuildContext context,
+    required AuthState authState,
+    required UserModel? user,
+  }) {
+    final topPadding = MediaQuery.paddingOf(context).top;
+
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.fromLTRB(16, topPadding + 10, 16, 10),
+      decoration: const BoxDecoration(
+        color: AppColors.surface,
+        border: Border(
+          bottom: BorderSide(color: AppColors.hairline, width: 1),
+        ),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(
+              color: AppColors.primarySoft,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: AppColors.primaryBorder),
+            ),
+            alignment: Alignment.center,
+            child: const FaIcon(
+              FontAwesomeIcons.crown,
+              color: AppColors.primary,
+              size: 16,
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              'GRAND HOTEL & RESORTS',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppTheme.goldTitleStyle(
+                fontSize: 14.5,
+                color: AppColors.onSurface,
+                letterSpacing: 0.4,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          if (!authState.isAuthenticated)
+            LuxuryButton(
+              key: const Key('explore_login_btn'),
+              label: 'Đăng nhập',
+              variant: LuxuryButtonVariant.outlineGold,
+              isSmall: true,
+              onPressed: () => context.push(AppRoutes.login),
+            )
+          else ...[
+            if (authState.hasAdminAccess) ...[
+              LuxuryButton(
+                key: const Key('explore_admin_switch_btn'),
+                label: 'Quản trị',
+                icon: Icons.admin_panel_settings_rounded,
+                variant: LuxuryButtonVariant.gold,
+                isSmall: true,
+                onPressed: () => context.go(AppRoutes.admin),
+              ),
+              const SizedBox(width: 8),
+            ],
+            _UserAvatarShortcut(
+              key: const Key('explore_user_avatar_btn'),
+              user: user!,
+              onTap: () => context.push(AppRoutes.profile),
+            ),
+          ],
+        ],
       ),
     );
   }
@@ -312,33 +509,8 @@ class _ExploreHomeScreenState extends ConsumerState<ExploreHomeScreen> {
     required AuthState authState,
     required UserModel? user,
   }) {
-    final topPadding = MediaQuery.paddingOf(context).top;
-
-    return Stack(
-      children: [
-        Positioned(
-          top: 0,
-          left: 0,
-          right: 0,
-          bottom: 72,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [AppColors.navyDark, AppColors.navyCard],
-              ),
-              border: Border(
-                bottom: BorderSide(
-                  color: AppColors.goldPrimary.withValues(alpha: 0.35),
-                  width: 1.5,
-                ),
-              ),
-            ),
-          ),
-        ),
-        Padding(
-          padding: EdgeInsets.fromLTRB(16, topPadding + 16, 16, 0),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 18, 16, 0),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -347,124 +519,45 @@ class _ExploreHomeScreenState extends ConsumerState<ExploreHomeScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        const FaIcon(
-                          FontAwesomeIcons.crown,
-                          color: AppColors.goldPrimary,
-                          size: 19,
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Text(
-                            'GRAND HOTEL & RESORTS',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppTheme.goldTitleStyle(
-                              fontSize: 15,
-                              letterSpacing: 1.4,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        if (!authState.isAuthenticated)
-                          LuxuryButton(
-                            key: const Key('explore_login_btn'),
-                            label: 'Đăng nhập',
-                            variant: LuxuryButtonVariant.outlineGold,
-                            isSmall: true,
-                            onPressed: () => context.push(AppRoutes.login),
-                          )
-                        else ...[
-                          if (authState.hasAdminAccess) ...[
-                            LuxuryButton(
-                              key: const Key('explore_admin_switch_btn'),
-                              label: 'Quản trị',
-                              icon: Icons.admin_panel_settings_rounded,
-                              variant: LuxuryButtonVariant.gold,
-                              isSmall: true,
-                              onPressed: () => context.go(AppRoutes.admin),
-                            ),
-                            const SizedBox(width: 8),
-                          ],
-                          _UserAvatarShortcut(
-                            key: const Key('explore_user_avatar_btn'),
-                            user: user!,
-                            onTap: () => context.push(AppRoutes.profile),
-                          ),
-                        ],
-                      ],
-                    ),
-                    const SizedBox(height: 18),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 6,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.goldPrimary.withValues(alpha: 0.14),
-                        borderRadius:
-                            BorderRadius.circular(AppColors.radiusFull),
-                        border: Border.all(
-                          color: AppColors.goldPrimary.withValues(alpha: 0.45),
-                        ),
-                      ),
-                      child: const Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.diamond_outlined,
-                            size: 14,
-                            color: AppColors.goldPrimary,
-                          ),
-                          SizedBox(width: 6),
-                          Flexible(
-                            child: Text(
-                              'Đỉnh Cao Nghỉ Dưỡng Thượng Lưu',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                color: AppColors.goldLight,
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ),
-                        ],
+                    Text(
+                      '01 ĐẠI LỘ HOÀNG GIA · HỆ THỐNG LƯU TRÚ 5 SAO',
+                      style: AppTheme.monoStyle(
+                        fontSize: 10.5,
+                        color: AppColors.primary,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: 0.8,
                       ),
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 8),
                     Text(
                       user != null
                           ? 'Xin chào, ${user.displayName}'
                           : 'Trải Nghiệm Kỳ Nghỉ 5 Sao',
                       style:
-                          Theme.of(context).textTheme.headlineSmall?.copyWith(
-                                color: Colors.white,
-                                fontSize: 24,
+                          Theme.of(context).textTheme.headlineMedium?.copyWith(
+                                color: AppColors.onSurface,
+                                fontSize: 26,
+                                fontWeight: FontWeight.w600,
                               ),
                     ),
                     const SizedBox(height: 6),
                     const Text(
-                      'Khám phá không gian xa hoa, ẩm thực thượng hạng và dịch vụ chuẩn mực hoàng gia ngay giữa lòng thành phố biển.',
+                      'Kiểm tra lịch trống theo ngày thực tế, giữ chỗ VietQR tức thì và quản lý hành trình lưu trú chuẩn 5 sao.',
                       style: TextStyle(
-                        color: Colors.white70,
-                        fontSize: 13,
+                        color: AppColors.onSurfaceMuted,
+                        fontSize: 13.5,
                         height: 1.45,
                       ),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 16),
               Card(
-                elevation: 8,
-                shadowColor: AppColors.navyDark.withValues(alpha: 0.14),
+                elevation: 0,
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(AppColors.radiusLg),
-                  side: BorderSide(
-                    color: AppColors.goldPrimary.withValues(alpha: 0.35),
-                  ),
+                  borderRadius: BorderRadius.circular(AppColors.radiusCard),
+                  side: const BorderSide(color: AppColors.hairline),
                 ),
                 child: Padding(
                   padding: const EdgeInsets.all(16),
@@ -490,7 +583,7 @@ class _ExploreHomeScreenState extends ConsumerState<ExploreHomeScreen> {
                           labelText: 'Hạng phòng',
                           prefixIcon: Icon(
                             Icons.bed_rounded,
-                            color: AppColors.goldDark,
+                            color: AppColors.primary,
                             size: 19,
                           ),
                           contentPadding: EdgeInsets.symmetric(
@@ -529,7 +622,7 @@ class _ExploreHomeScreenState extends ConsumerState<ExploreHomeScreen> {
                           labelText: 'Số khách',
                           prefixIcon: Icon(
                             Icons.group_rounded,
-                            color: AppColors.goldDark,
+                            color: AppColors.primary,
                             size: 19,
                           ),
                           contentPadding: EdgeInsets.symmetric(
@@ -601,7 +694,7 @@ class _ExploreHomeScreenState extends ConsumerState<ExploreHomeScreen> {
                                 vertical: 8,
                               ),
                               decoration: BoxDecoration(
-                                color: AppColors.dangerLight,
+                                color: AppColors.statusOccupiedBg,
                                 borderRadius: BorderRadius.circular(8),
                               ),
                               child: Row(
@@ -609,14 +702,14 @@ class _ExploreHomeScreenState extends ConsumerState<ExploreHomeScreen> {
                                   const Icon(
                                     Icons.error_outline_rounded,
                                     size: 16,
-                                    color: AppColors.dangerDark,
+                                    color: AppColors.statusOccupiedText,
                                   ),
                                   const SizedBox(width: 8),
                                   Expanded(
                                     child: Text(
                                       _dateError!,
                                       style: const TextStyle(
-                                        color: AppColors.dangerDark,
+                                        color: AppColors.statusOccupiedText,
                                         fontSize: 12.5,
                                         fontWeight: FontWeight.w600,
                                       ),
@@ -643,9 +736,7 @@ class _ExploreHomeScreenState extends ConsumerState<ExploreHomeScreen> {
               ),
             ],
           ),
-        ),
-      ],
-    );
+        );
   }
 
   List<Widget> _buildRoomsContentSlivers({
@@ -679,13 +770,13 @@ class _ExploreHomeScreenState extends ConsumerState<ExploreHomeScreen> {
                     const Icon(
                       Icons.wifi_off_rounded,
                       size: 38,
-                      color: AppColors.goldDark,
+                      color: AppColors.primary,
                     ),
                     const SizedBox(height: 12),
                     Text(
                       'Không thể tải danh sách phòng',
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            color: AppColors.navyDark,
+                            color: AppColors.onSurface,
                           ),
                     ),
                     const SizedBox(height: 6),
@@ -727,13 +818,13 @@ class _ExploreHomeScreenState extends ConsumerState<ExploreHomeScreen> {
                     const Icon(
                       Icons.search_off_rounded,
                       size: 38,
-                      color: AppColors.goldDark,
+                      color: AppColors.primary,
                     ),
                     const SizedBox(height: 12),
                     Text(
                       'Không tìm thấy phòng phù hợp',
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            color: AppColors.navyDark,
+                            color: AppColors.onSurface,
                           ),
                     ),
                     const SizedBox(height: 6),
@@ -741,7 +832,7 @@ class _ExploreHomeScreenState extends ConsumerState<ExploreHomeScreen> {
                       'Vui lòng chọn hạng phòng khác hoặc điều chỉnh số lượng khách.',
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                        color: AppColors.textSecondary,
+                        color: AppColors.onSurfaceMuted,
                         fontSize: 13,
                       ),
                     ),
@@ -781,18 +872,164 @@ class _ExploreHomeScreenState extends ConsumerState<ExploreHomeScreen> {
           separatorBuilder: (_, _) => const SizedBox(height: 16),
           itemBuilder: (context, index) {
             final room = filteredRooms[index];
-            return RoomCard(
-              room: room,
-              onTap: () => context.push(
-                AppRoutes.roomDetailPath(room.id),
-                extra: room,
+            return AnimatedOpacity(
+              duration: const Duration(milliseconds: 200),
+              opacity: roomsState.isLoadingAvailability ? 0.65 : 1.0,
+              child: RoomCard(
+                room: room,
+                onTap: () => context.push(
+                  AppRoutes.roomDetailPath(room.id),
+                  extra: room,
+                ),
+                onBookPressed: () => _handleBookRoom(room),
+                onViewCalendarPressed: () => _handleBookRoom(
+                  room,
+                  allowCalendarInspect: true,
+                ),
+                onApplySuggestedDate: (nextDate, nights) =>
+                    _handleApplySuggestedDate(nextDate, nights),
               ),
-              onBookPressed: () => _handleBookRoom(room),
             );
           },
         ),
       ),
     ];
+  }
+
+  Widget _buildAmenitiesBento(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 28, 20, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'TIỆN ÍCH ĐẶC QUYỀN',
+            style: AppTheme.monoStyle(
+              fontSize: 11,
+              color: AppColors.primary,
+              fontWeight: FontWeight.w600,
+              letterSpacing: 1.2,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Chuẩn Mực Dịch Vụ 5 Sao',
+            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                  color: AppColors.onSurface,
+                  fontSize: 20,
+                ),
+          ),
+          const SizedBox(height: 14),
+          _BentoTile(
+            icon: Icons.restaurant_rounded,
+            title: 'Buffet sáng Michelin & Lotus Spa',
+            subtitle:
+                'Ẩm thực tinh hoa quốc tế mỗi sáng và liệu trình trị liệu thảo mộc cao cấp tại Lotus Spa.',
+            backgroundColor: AppColors.surface,
+            borderColor: AppColors.hairline,
+          ),
+          const SizedBox(height: 10),
+          _BentoTile(
+            icon: Icons.badge_rounded,
+            title: 'Định danh CCCD điện tử',
+            subtitle:
+                'Tải lên CCCD 2 mặt một lần ngay trên hồ sơ để check-in nhanh tại quầy lễ tân.',
+            backgroundColor: AppColors.primarySoft,
+            borderColor: AppColors.primaryBorder,
+            accentColor: AppColors.primary,
+          ),
+          const SizedBox(height: 10),
+          _BentoTile(
+            icon: Icons.qr_code_2_rounded,
+            title: 'Thanh toán VietQR NAPAS 24/7',
+            subtitle:
+                'Giữ chỗ phòng trong 10 phút và quét mã MB Bank (${BankConfig.accountNo}) đối soát tức thì.',
+            backgroundColor: AppColors.surface,
+            borderColor: AppColors.hairline,
+          ),
+          const SizedBox(height: 10),
+          _BentoTile(
+            icon: Icons.airport_shuttle_rounded,
+            title: 'Đưa đón sân bay & Check-in 24h',
+            subtitle:
+                'Xe riêng đón tiễn tận sảnh và đội ngũ lễ tân trực 24/7 hỗ trợ nhận/trả phòng linh hoạt.',
+            backgroundColor: AppColors.surfaceRecessed,
+            borderColor: AppColors.hairline,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _BentoTile extends StatelessWidget {
+  const _BentoTile({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.backgroundColor,
+    required this.borderColor,
+    this.accentColor = AppColors.primary,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final Color backgroundColor;
+  final Color borderColor;
+  final Color accentColor;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: backgroundColor,
+        borderRadius: BorderRadius.circular(AppColors.radiusCard),
+        border: Border.all(color: borderColor),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: AppColors.hairline),
+            ),
+            child: Icon(icon, size: 20, color: accentColor),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(
+                    color: AppColors.onSurface,
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  subtitle,
+                  style: const TextStyle(
+                    color: AppColors.onSurfaceMuted,
+                    fontSize: 12.5,
+                    height: 1.4,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
 
@@ -814,11 +1051,11 @@ class _DateSelectorField extends StatelessWidget {
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(AppColors.radiusMd),
+      borderRadius: BorderRadius.circular(AppColors.radiusControl),
       child: InputDecorator(
         decoration: InputDecoration(
           labelText: label,
-          prefixIcon: Icon(icon, color: AppColors.goldDark, size: 18),
+          prefixIcon: Icon(icon, color: AppColors.primary, size: 18),
           contentPadding:
               const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
         ),
@@ -826,10 +1063,10 @@ class _DateSelectorField extends StatelessWidget {
           value,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: const TextStyle(
-            color: AppColors.navyDark,
-            fontSize: 13.5,
-            fontWeight: FontWeight.w700,
+          style: AppTheme.monoStyle(
+            fontSize: 13,
+            color: AppColors.onSurface,
+            fontWeight: FontWeight.w600,
           ),
         ),
       ),
@@ -870,9 +1107,9 @@ class _UserAvatarShortcut extends StatelessWidget {
           width: 36,
           height: 36,
           decoration: BoxDecoration(
-            color: AppColors.navyCard,
-            shape: BoxShape.circle,
-            border: Border.all(color: AppColors.goldPrimary, width: 1.5),
+            color: AppColors.primarySoft,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: AppColors.primaryBorder, width: 1),
           ),
           clipBehavior: Clip.antiAlias,
           alignment: Alignment.center,
@@ -886,9 +1123,9 @@ class _UserAvatarShortcut extends StatelessWidget {
               : Text(
                   textAvatar,
                   style: const TextStyle(
-                    color: AppColors.goldLight,
+                    color: AppColors.primary,
                     fontSize: 14,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
         ),

@@ -1,9 +1,11 @@
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hotel_mobile_app/core/constants/api_constants.dart';
 import 'package:hotel_mobile_app/core/network/api_exception.dart';
 import 'package:hotel_mobile_app/core/network/api_response.dart';
 import 'package:hotel_mobile_app/core/network/dio_client.dart';
 import 'package:hotel_mobile_app/core/providers/core_providers.dart';
+import 'package:hotel_mobile_app/models/booking_conflict_model.dart';
 import 'package:hotel_mobile_app/models/booking_model.dart';
 import 'package:hotel_mobile_app/models/transaction_model.dart';
 
@@ -81,18 +83,111 @@ class BookingsRepository {
     );
   }
 
-  /// Creates a booking via `POST /public/bookings` and returns the persisted [BookingModel].
-  Future<BookingModel> createBooking(BookingModel booking) async {
+  /// Creates a booking via `POST /public/bookings` with optional `X-Idempotency-Key`
+  /// and `simulatePaymentFailure` flag. Throws [BookingConflictApiException] on HTTP 409.
+  Future<BookingModel> createBooking(
+    BookingModel booking, {
+    String? idempotencyKey,
+    bool simulatePaymentFailure = false,
+  }) async {
+    final cleanKey = idempotencyKey?.trim();
+    try {
+      final response = await dioClient.post<dynamic>(
+        ApiConstants.publicBookings,
+        data: booking.toJson(),
+        queryParameters: simulatePaymentFailure
+            ? const <String, dynamic>{'simulatePaymentFailure': true}
+            : null,
+        options: (cleanKey != null && cleanKey.isNotEmpty)
+            ? Options(headers: <String, dynamic>{'X-Idempotency-Key': cleanKey})
+            : null,
+      );
+
+      return _parseEnvelope<BookingModel>(
+        response.data,
+        fromJson: BookingModel.fromJson,
+        fallbackError: 'Không thể tạo đơn đặt phòng lúc này.',
+      );
+    } on ApiException catch (e) {
+      if (e.isConflict) {
+        BookingConflictPayload? payload;
+        final raw = e.rawData;
+        if (raw is Map<String, dynamic>) {
+          payload = BookingConflictPayload.fromJson(raw);
+        } else if (raw is Map) {
+          payload = BookingConflictPayload.fromJson(
+            Map<String, dynamic>.from(raw),
+          );
+        }
+        throw BookingConflictApiException(
+          message: e.message,
+          conflict: payload,
+        );
+      }
+      rethrow;
+    }
+  }
+
+  /// Confirms customer VietQR payment for a held booking via `POST /public/bookings/{id}/confirm-payment`.
+  Future<({BookingModel booking, TransactionModel? transaction})>
+      confirmBookingPayment(
+    String bookingId,
+    Map<String, dynamic>? txPayload,
+  ) async {
     final response = await dioClient.post<dynamic>(
-      ApiConstants.publicBookings,
-      data: booking.toJson(),
+      ApiConstants.publicBookingConfirmPayment(bookingId),
+      data: txPayload ?? const <String, dynamic>{},
     );
 
-    return _parseEnvelope<BookingModel>(
+    final envelopeMap = _extractEnvelopeMap(
       response.data,
-      fromJson: BookingModel.fromJson,
-      fallbackError: 'Không thể tạo đơn đặt phòng lúc này.',
+      fallbackError: 'Không thể xác nhận thanh toán VietQR lúc này.',
     );
+
+    final apiResponse = ApiResponse<Map<String, dynamic>>.fromJson(
+      envelopeMap,
+      (data) {
+        if (data is Map<String, dynamic>) return data;
+        if (data is Map) return Map<String, dynamic>.from(data);
+        throw const ApiException(
+          message: 'Phản hồi xác nhận thanh toán không hợp lệ.',
+          type: ApiErrorType.unknown,
+        );
+      },
+    );
+
+    if (!apiResponse.success || apiResponse.data == null) {
+      final msg = apiResponse.message.trim().isNotEmpty
+          ? apiResponse.message.trim()
+          : 'Không thể xác nhận thanh toán VietQR lúc này.';
+      throw ApiException(message: msg, type: ApiErrorType.badRequest);
+    }
+
+    final payload = apiResponse.data!;
+    final rawBooking = payload['booking'];
+    if (rawBooking is! Map) {
+      throw const ApiException(
+        message: 'Không nhận được thông tin đơn đặt phòng sau thanh toán.',
+        type: ApiErrorType.unknown,
+      );
+    }
+    final booking = BookingModel.fromJson(
+      rawBooking is Map<String, dynamic>
+          ? rawBooking
+          : Map<String, dynamic>.from(rawBooking),
+    );
+
+    TransactionModel? transaction;
+    final rawTx = payload['transaction'];
+    if (rawTx is Map) {
+      transaction = TransactionModel.fromJson(
+        rawTx is Map<String, dynamic>
+            ? rawTx
+            : Map<String, dynamic>.from(rawTx),
+      );
+    }
+
+    return (booking: booking, transaction: transaction);
   }
 
   /// Creates a payment transaction via `POST /public/transactions`.

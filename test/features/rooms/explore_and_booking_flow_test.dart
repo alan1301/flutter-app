@@ -16,6 +16,8 @@ import 'package:hotel_mobile_app/core/storage/prefs_service.dart';
 import 'package:hotel_mobile_app/core/storage/secure_storage_service.dart';
 import 'package:hotel_mobile_app/core/utils/vietqr_helper.dart';
 import 'package:hotel_mobile_app/features/auth/auth_provider.dart';
+import 'package:hotel_mobile_app/features/rooms/screens/room_detail_screen.dart';
+import 'package:hotel_mobile_app/models/booking_model.dart';
 import 'package:hotel_mobile_app/models/room_model.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -205,7 +207,15 @@ void main() {
         expect(find.text('GRAND HOTEL & RESORTS'), findsOneWidget);
         expect(find.text('Trải Nghiệm Kỳ Nghỉ 5 Sao'), findsOneWidget);
 
-        // Filter chips present
+        // Filter chips present (scroll down past the hero/search card first)
+        final mainScrollable = find.byType(Scrollable).first;
+        await tester.scrollUntilVisible(
+          find.byKey(const Key('explore_chip_ALL')),
+          200,
+          scrollable: mainScrollable,
+        );
+        await tester.ensureVisible(find.byKey(const Key('explore_chip_ALL')));
+        await tester.pumpAndSettle();
         expect(find.byKey(const Key('explore_chip_ALL')), findsOneWidget);
         expect(find.byKey(const Key('explore_chip_Standard')), findsOneWidget);
         expect(find.byKey(const Key('explore_chip_Superior')), findsOneWidget);
@@ -213,7 +223,6 @@ void main() {
         expect(find.byKey(const Key('explore_chip_Villa')), findsOneWidget);
 
         // Scroll to verify Room 101 card with 'Còn trống' and 'Đặt Ngay'
-        final mainScrollable = find.byType(Scrollable).first;
         await tester.scrollUntilVisible(
           find.byKey(const Key('room_book_btn_101')),
           250,
@@ -360,6 +369,7 @@ void main() {
         await tester.tap(find.byKey(const Key('room_card_101')));
         await tester.pumpAndSettle();
 
+        expect(find.byType(RoomDetailScreen), findsOneWidget);
         expect(find.text('Standard Deluxe Ocean'), findsOneWidget);
         expect(find.text('PHÒNG 101'), findsOneWidget);
         await tester.scrollUntilVisible(
@@ -540,7 +550,7 @@ void main() {
     );
 
     testWidgets(
-      'navigates to VietQrPaymentScreen, copies MB Bank info, creates Booking + pending VietQR Transaction, and opens My Bookings',
+      'navigates to VietQrPaymentScreen with 10-min hold, copies MB Bank info, calls confirm-payment, and opens My Bookings',
       (WidgetTester tester) async {
         final storage = _FakeSecureStorage(token: 'cust-jwt');
         final clipboardHistory = <String>[];
@@ -558,6 +568,7 @@ void main() {
         });
 
         final callLog = <String>[];
+        String? capturedIdempotencyKey;
         Map<String, dynamic>? capturedBooking;
         Map<String, dynamic>? capturedTransaction;
 
@@ -579,26 +590,46 @@ void main() {
               if (options.path == ApiConstants.publicBookings &&
                   options.method == 'POST') {
                 callLog.add('POST_BOOKING');
+                capturedIdempotencyKey =
+                    options.headers['X-Idempotency-Key']?.toString();
                 capturedBooking = body;
                 return _json({
                   'success': true,
-                  'message': 'Đặt phòng thành công',
+                  'message': 'Đã giữ chỗ phòng trong 10 phút',
                   'data': {
                     ...?body,
                     'id': 'BK-QR8888',
+                    'status': BookingStatus.holding,
+                    'sagaId': 'SAGA-8888',
+                    'holdExpiresAt': DateTime.now()
+                        .toUtc()
+                        .add(const Duration(minutes: 10))
+                        .toIso8601String(),
                   },
                 });
               }
-              if (options.path == ApiConstants.publicTransactions &&
+              if (options.path ==
+                      ApiConstants.publicBookingConfirmPayment('BK-QR8888') &&
                   options.method == 'POST') {
-                callLog.add('POST_TRANSACTION');
+                callLog.add('CONFIRM_PAYMENT');
                 capturedTransaction = body;
                 return _json({
                   'success': true,
-                  'message': 'Tạo giao dịch thành công',
+                  'message': 'Đã xác nhận thanh toán VietQR',
                   'data': {
-                    ...?body,
-                    'id': 'TX-QR8888',
+                    'booking': {
+                      ...?capturedBooking,
+                      'id': 'BK-QR8888',
+                      'status': BookingStatus.pendingCheckIn,
+                      'sagaId': 'SAGA-8888',
+                    },
+                    'transaction': {
+                      ...?body,
+                      'id': 'TX-QR8888',
+                      'bookingId': 'BK-QR8888',
+                      'status': 'Chờ xác nhận',
+                      'staff': 'Cổng Online VietQR',
+                    },
                   },
                 });
               }
@@ -629,9 +660,13 @@ void main() {
         await tester.tap(find.byKey(const Key('booking_submit_btn')));
         await tester.pumpAndSettle();
 
-        // Verify VietQrPaymentScreen UI & QR URL
+        // Verify VietQrPaymentScreen UI, hold countdown banner & QR URL
         expect(find.text('THANH TOÁN VIETQR'), findsOneWidget);
         expect(find.text('CỔNG THANH TOÁN CHUẨN NAPAS 24/7'), findsOneWidget);
+        expect(
+          find.byKey(const Key('vietqr_hold_countdown_banner')),
+          findsOneWidget,
+        );
         expect(find.text(BankConfig.accountNo), findsOneWidget);
         expect(find.text(BankConfig.accountName), findsOneWidget);
         expect(find.text('1.350.000 ₫'), findsOneWidget);
@@ -642,7 +677,7 @@ void main() {
         expect(
           qrWidget.imageUrl,
           startsWith(
-            '${BankConfig.vietQrBaseUrl}/${BankConfig.bankId}-${BankConfig.accountNo}-${BankConfig.template}.png?amount=1350000&addInfo=DAT%20COC%20BK',
+            '${BankConfig.vietQrBaseUrl}/${BankConfig.bankId}-${BankConfig.accountNo}-${BankConfig.template}.png?amount=1350000&addInfo=DAT%20COC%20BKQR8888',
           ),
         );
         expect(
@@ -664,9 +699,9 @@ void main() {
 
         expect(clipboardHistory, hasLength(2));
         expect(clipboardHistory[0], BankConfig.accountNo);
-        expect(clipboardHistory[1], startsWith('DAT COC BK-'));
+        expect(clipboardHistory[1], 'DAT COC BK-QR8888');
 
-        // Confirm transfer complete
+        // Confirm transfer complete via confirm-payment Saga endpoint
         await tester.ensureVisible(
           find.byKey(const Key('vietqr_confirm_paid_btn')),
         );
@@ -675,17 +710,23 @@ void main() {
 
         expect(
           callLog,
-          ['GET_ROOMS', 'POST_BOOKING', 'POST_TRANSACTION', 'GET_ROOMS'],
+          [
+            'GET_ROOMS',
+            'POST_BOOKING',
+            'GET_ROOMS',
+            'CONFIRM_PAYMENT',
+            'GET_ROOMS',
+          ],
         );
+        expect(capturedIdempotencyKey, isNotNull);
+        expect(capturedIdempotencyKey, isNotEmpty);
         expect(capturedBooking?['roomId'], '101');
         expect(capturedBooking?['depositAmount'], 1350000.0);
         expect(capturedBooking?['depositMethod'], 'VietQR');
 
-        expect(capturedTransaction?['bookingId'], 'BK-QR8888');
         expect(capturedTransaction?['method'], 'VietQR');
-        expect(capturedTransaction?['status'], 'Chờ xác nhận');
-        expect(capturedTransaction?['staff'], 'Cổng Online VietQR');
         expect(capturedTransaction?['amount'], 1350000.0);
+        expect(capturedTransaction?['customerName'], 'NGUYỄN VĂN AN');
 
         // Navigated to "Đơn của tôi"
         expect(find.text('Lịch Sử Đặt Phòng'), findsOneWidget);

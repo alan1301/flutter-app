@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
 
-/// Semantic badge types matching `.badge-*` styles from `project_fe/src/index.css`.
+/// Semantic badge types matching `project_fe/src/components/ui/StatusPill.jsx`.
 enum StatusBadgeType {
   available,
   occupied,
@@ -15,7 +15,7 @@ enum StatusBadgeType {
   neutral,
 }
 
-/// Pill-shaped status badge with an optional leading dot or icon.
+/// Pill-shaped status badge with a leading semantic dot or icon.
 class StatusBadge extends StatelessWidget {
   const StatusBadge({
     required this.label,
@@ -35,23 +35,35 @@ class StatusBadge extends StatelessWidget {
   }) {
     final normalized = status.trim().toLowerCase();
     final StatusBadgeType resolvedType = switch (normalized) {
-      'trống' || 'available' || 'ready' => StatusBadgeType.available,
+      'trống' || 'còn trống' || 'available' || 'ready' => StatusBadgeType.available,
       'đang thuê' ||
       'occupied' ||
       'checked_in' ||
       'checked in' ||
-      'đang ở' =>
+      'đang ở' ||
+      'đã check-in' ||
+      'đã kín lịch' ||
+      'đã kín ngày này' ||
+      'booked' =>
         StatusBadgeType.occupied,
-      'đã check-in' => StatusBadgeType.cleaning,
       'đã đặt' ||
       'reserved' ||
       'pending' ||
       'chờ check-in' ||
       'chờ xác nhận' ||
       'confirmed' ||
-      'đã xác nhận' =>
+      'đã xác nhận' ||
+      'held' ||
+      'compensated' ||
+      'compensating' ||
+      'thẻ tín dụng' =>
         StatusBadgeType.reserved,
-      'đang dọn' || 'cleaning' || 'maintenance' || 'bảo trì' =>
+      'đang dọn' ||
+      'cleaning' ||
+      'đang giữ chỗ' ||
+      'awaiting_payment' ||
+      'started' ||
+      'vietqr' =>
         StatusBadgeType.cleaning,
       'hoạt động' || 'active' || 'online' => StatusBadgeType.active,
       'bị khóa' ||
@@ -68,10 +80,12 @@ class StatusBadge extends StatelessWidget {
       'hoàn thành' ||
       'đã hoàn thành' ||
       'đã hoàn tất' ||
-      'thành công' =>
+      'thành công' ||
+      'tiền mặt' =>
         StatusBadgeType.paid,
       'đặt cọc' || 'deposit' || 'deposited' => StatusBadgeType.deposit,
       'đã xác minh' || 'verified' => StatusBadgeType.verified,
+      'bảo trì' || 'maintenance' || 'hết hạn giữ chỗ' => StatusBadgeType.neutral,
       _ => StatusBadgeType.neutral,
     };
 
@@ -90,36 +104,39 @@ class StatusBadge extends StatelessWidget {
   final IconData? icon;
   final bool compact;
 
-  ({Color background, Color foreground}) get _palette => switch (type) {
+  ({Color background, Color foreground, Color dot}) get _palette => switch (type) {
         StatusBadgeType.available ||
         StatusBadgeType.active ||
-        StatusBadgeType.paid => (
-            background: AppColors.successLight,
-            foreground: AppColors.successDark,
-          ),
+        StatusBadgeType.paid ||
         StatusBadgeType.verified => (
-            background: AppColors.successLight,
-            foreground: AppColors.verifiedDark,
+            background: AppColors.statusAvailableBg,
+            foreground: AppColors.statusAvailableText,
+            dot: AppColors.statusAvailableDot,
           ),
         StatusBadgeType.occupied || StatusBadgeType.locked => (
-            background: AppColors.dangerLight,
-            foreground: AppColors.dangerDark,
+            background: AppColors.statusOccupiedBg,
+            foreground: AppColors.statusOccupiedText,
+            dot: AppColors.statusOccupiedDot,
           ),
         StatusBadgeType.reserved => (
-            background: AppColors.warningLight,
-            foreground: AppColors.warningDark,
+            background: AppColors.statusPendingBg,
+            foreground: AppColors.statusPendingText,
+            dot: AppColors.statusPendingDot,
           ),
         StatusBadgeType.cleaning => (
-            background: AppColors.infoLight,
-            foreground: AppColors.infoDark,
+            background: AppColors.statusInfoBg,
+            foreground: AppColors.statusInfoText,
+            dot: AppColors.statusInfoDot,
           ),
         StatusBadgeType.deposit => (
-            background: AppColors.purpleLight,
-            foreground: AppColors.purpleDark,
+            background: AppColors.primarySoft,
+            foreground: AppColors.primary,
+            dot: AppColors.primary,
           ),
         StatusBadgeType.neutral => (
-            background: const Color(0xFFF1F5F9),
-            foreground: AppColors.textSecondary,
+            background: AppColors.statusNeutralBg,
+            foreground: AppColors.statusNeutralText,
+            dot: AppColors.statusNeutralDot,
           ),
       };
 
@@ -129,8 +146,8 @@ class StatusBadge extends StatelessWidget {
 
     return Container(
       padding: EdgeInsets.symmetric(
-        horizontal: compact ? 10 : 12,
-        vertical: compact ? 4 : 6,
+        horizontal: compact ? 8 : 10,
+        vertical: compact ? 3 : 5,
       ),
       decoration: BoxDecoration(
         color: colors.background,
@@ -144,10 +161,10 @@ class StatusBadge extends StatelessWidget {
             const SizedBox(width: 5),
           ] else if (showDot) ...[
             Container(
-              width: 7,
-              height: 7,
+              width: 6,
+              height: 6,
               decoration: BoxDecoration(
-                color: colors.foreground,
+                color: colors.dot,
                 shape: BoxShape.circle,
               ),
             ),
@@ -160,9 +177,9 @@ class StatusBadge extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 color: colors.foreground,
-                fontSize: compact ? 11.5 : 12.0,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 0.3,
+                fontSize: compact ? 11.0 : 12.0,
+                fontWeight: FontWeight.w600,
+                letterSpacing: 0.1,
               ),
             ),
           ),

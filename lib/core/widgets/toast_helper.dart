@@ -40,27 +40,27 @@ abstract final class ToastHelper {
   }) {
     final config = switch (type) {
       ToastType.gold => (
-          color: AppColors.goldPrimary,
-          icon: Icons.workspace_premium_rounded,
+          color: AppColors.primary,
+          icon: Icons.verified_rounded,
           defaultTitle: 'Thông báo',
         ),
       ToastType.success => (
-          color: AppColors.success,
+          color: AppColors.statusAvailableDot,
           icon: Icons.check_circle_rounded,
           defaultTitle: 'Thành công',
         ),
       ToastType.danger => (
-          color: AppColors.danger,
+          color: AppColors.statusOccupiedDot,
           icon: Icons.error_rounded,
           defaultTitle: 'Lỗi',
         ),
       ToastType.warning => (
-          color: AppColors.warning,
+          color: AppColors.statusPendingDot,
           icon: Icons.warning_amber_rounded,
           defaultTitle: 'Cảnh báo',
         ),
       ToastType.info => (
-          color: AppColors.info,
+          color: AppColors.statusInfoDot,
           icon: Icons.info_rounded,
           defaultTitle: 'Thông tin',
         ),
@@ -78,23 +78,24 @@ abstract final class ToastHelper {
           padding: EdgeInsets.zero,
           content: Container(
             decoration: BoxDecoration(
-              color: AppColors.surfaceWhite,
-              borderRadius: BorderRadius.circular(AppColors.radiusMd),
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(AppColors.radiusControl),
+              border: Border.all(color: AppColors.hairline),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.16),
+                  color: AppColors.onSurface.withValues(alpha: 0.12),
                   blurRadius: 24,
-                  offset: const Offset(0, 10),
+                  offset: const Offset(0, 8),
                 ),
               ],
             ),
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(AppColors.radiusMd),
+              borderRadius: BorderRadius.circular(AppColors.radiusControl),
               child: IntrinsicHeight(
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Container(width: 5, color: config.color),
+                    Container(width: 4, color: config.color),
                     Expanded(
                       child: Padding(
                         padding: const EdgeInsets.symmetric(

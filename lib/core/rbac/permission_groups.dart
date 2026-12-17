@@ -60,6 +60,7 @@ abstract final class AdminTabIds {
   static const String dashboard = 'dashboard';
   static const String roomsManagement = 'rooms-management';
   static const String bookingsManagement = 'bookings-management';
+  static const String sagaMonitor = 'saga-monitor';
   static const String financialLedger = 'financial-ledger';
   static const String usersManagement = 'users-management';
   static const String permissionsConfig = 'permissions-config';
@@ -68,6 +69,7 @@ abstract final class AdminTabIds {
     dashboard,
     roomsManagement,
     bookingsManagement,
+    sagaMonitor,
     financialLedger,
     usersManagement,
     permissionsConfig,

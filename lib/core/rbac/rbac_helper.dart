@@ -144,6 +144,9 @@ abstract final class RbacHelper {
             checkPermission(PermissionKeys.roomCleaning),
       AdminTabIds.bookingsManagement =>
         checkPermission(PermissionKeys.manageBookings),
+      AdminTabIds.sagaMonitor =>
+        checkPermission(PermissionKeys.manageBookings) ||
+            checkPermission(PermissionKeys.configPermissions),
       AdminTabIds.financialLedger =>
         checkPermission(PermissionKeys.manageFinances),
       AdminTabIds.usersManagement =>

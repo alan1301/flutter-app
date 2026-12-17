@@ -1,71 +1,108 @@
 import 'package:flutter/material.dart';
 
-/// 5-star luxury color palette & design tokens derived from `project_fe/src/index.css`.
+/// Architectural Light Luxury color palette & design tokens matching `project_fe/DESIGN.md`.
 abstract final class AppColors {
-  // Navy surfaces
-  static const Color navyDark = Color(0xFF0A0F1D);
-  static const Color navyCard = Color(0xFF131B2E);
-  static const Color navySidebar = Color(0xFF0E1626);
-  static const Color navyAccent = Color(0xFF1E293B);
+  // Brand Emerald Accent (`DESIGN.md`)
+  static const Color primary = Color(0xFF0F5132);
+  static const Color primaryHover = Color(0xFF0B3D26);
+  static const Color primarySoft = Color(0xFFECFDF5);
+  static const Color primaryBorder = Color(0xFFA7F3D0);
+  static const Color onPrimary = Color(0xFFFFFFFF);
 
-  // Gold accents
-  static const Color goldPrimary = Color(0xFFD4AF37);
-  static const Color goldLight = Color(0xFFF6E6B4);
-  static const Color goldDark = Color(0xFFB38E22);
-  static const Color goldDeep = Color(0xFFAA8214);
-  static const Color goldGlow = Color(0x47D4AF37);
-  static const Color textOnGold = Color(0xFF0B111E);
+  // Cool-Neutral Surfaces & Typography (`DESIGN.md`)
+  static const Color canvas = Color(0xFFF8F9FA);
+  static const Color surface = Color(0xFFFFFFFF);
+  static const Color surfaceRecessed = Color(0xFFF1F3F5);
+  static const Color onSurface = Color(0xFF18181B);
+  static const Color onSurfaceMuted = Color(0xFF52525B);
+  static const Color onSurfaceSubtle = Color(0xFF71717A);
+  static const Color hairline = Color(0xFFE4E4E7);
+
+  // Semantic Status Pill Tokens (`DESIGN.md` / `StatusPill.jsx`)
+  static const Color statusAvailableBg = Color(0xFFDCFCE7);
+  static const Color statusAvailableText = Color(0xFF166534);
+  static const Color statusAvailableDot = Color(0xFF16A34A);
+
+  static const Color statusOccupiedBg = Color(0xFFFEE2E2);
+  static const Color statusOccupiedText = Color(0xFF991B1B);
+  static const Color statusOccupiedDot = Color(0xFFDC2626);
+
+  static const Color statusPendingBg = Color(0xFFFEF3C7);
+  static const Color statusPendingText = Color(0xFF92400E);
+  static const Color statusPendingDot = Color(0xFFD97706);
+
+  static const Color statusInfoBg = Color(0xFFE0F2FE);
+  static const Color statusInfoText = Color(0xFF1E3A5F);
+  static const Color statusInfoDot = Color(0xFF0284C7);
+
+  static const Color statusNeutralBg = Color(0xFFF1F3F5);
+  static const Color statusNeutralText = Color(0xFF52525B);
+  static const Color statusNeutralDot = Color(0xFF71717A);
+
+  // Shape Consistency Lock
+  static const double radiusControl = 10.0;
+  static const double radiusCard = 16.0;
+  static const double radiusFull = 9999.0;
+
+  // Legacy token aliases preserved for compatibility across existing screens
+  static const Color navyDark = onSurface;
+  static const Color navyCard = Color(0xFF27272A);
+  static const Color navySidebar = onSurface;
+  static const Color navyAccent = Color(0xFF3F3F46);
+
+  static const Color goldPrimary = primary;
+  static const Color goldLight = primarySoft;
+  static const Color goldDark = primaryHover;
+  static const Color goldDeep = primaryHover;
+  static const Color goldGlow = Color(0x2E0F5132);
+  static const Color textOnGold = onPrimary;
 
   static const LinearGradient goldGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [goldPrimary, goldLight, goldDeep],
-    stops: [0.0, 0.5, 1.0],
+    colors: [primary, primaryHover],
   );
 
-  // Light surfaces & typography
-  static const Color backgroundLight = Color(0xFFF8FAFC);
-  static const Color surfaceWhite = Color(0xFFFFFFFF);
-  static const Color textMain = Color(0xFF0F172A);
-  static const Color textSecondary = Color(0xFF475569);
-  static const Color textMuted = Color(0xFF94A3B8);
-  static const Color borderColor = Color(0xFFE2E8F0);
+  static const Color backgroundLight = canvas;
+  static const Color surfaceWhite = surface;
+  static const Color textMain = onSurface;
+  static const Color textSecondary = onSurfaceMuted;
+  static const Color textMuted = onSurfaceSubtle;
+  static const Color borderColor = hairline;
 
-  // Semantic status colors
-  static const Color success = Color(0xFF10B981);
-  static const Color successLight = Color(0xFFD1FAE5);
-  static const Color successDark = Color(0xFF065F46);
-  static const Color verifiedDark = Color(0xFF047857);
+  // Semantic status aliases
+  static const Color success = statusAvailableDot;
+  static const Color successLight = statusAvailableBg;
+  static const Color successDark = statusAvailableText;
+  static const Color verifiedDark = primary;
 
-  static const Color warning = Color(0xFFF59E0B);
-  static const Color warningLight = Color(0xFFFEF3C7);
-  static const Color warningDark = Color(0xFF92400E);
+  static const Color warning = statusPendingDot;
+  static const Color warningLight = statusPendingBg;
+  static const Color warningDark = statusPendingText;
 
-  static const Color danger = Color(0xFFEF4444);
-  static const Color dangerLight = Color(0xFFFEE2E2);
-  static const Color dangerDark = Color(0xFF991B1B);
+  static const Color danger = statusOccupiedDot;
+  static const Color dangerLight = statusOccupiedBg;
+  static const Color dangerDark = statusOccupiedText;
 
-  static const Color info = Color(0xFF3B82F6);
-  static const Color infoLight = Color(0xFFDBEAFE);
-  static const Color infoDark = Color(0xFF1E40AF);
+  static const Color info = statusInfoDot;
+  static const Color infoLight = statusInfoBg;
+  static const Color infoDark = statusInfoText;
 
-  static const Color purple = Color(0xFF8B5CF6);
+  static const Color purple = Color(0xFF7C3AED);
   static const Color purpleLight = Color(0xFFEDE9FE);
-  static const Color purpleDark = Color(0xFF6D28D9);
+  static const Color purpleDark = Color(0xFF5B21B6);
 
   // Action variants
-  static const Color blueAction = Color(0xFF2563EB);
-  static const Color emeraldAction = Color(0xFF059669);
+  static const Color blueAction = Color(0xFF0284C7);
+  static const Color emeraldAction = primary;
 
-  // Border radii
-  static const double radiusMd = 12.0;
-  static const double radiusLg = 20.0;
-  static const double radiusFull = 9999.0;
+  static const double radiusMd = radiusControl;
+  static const double radiusLg = radiusCard;
 
   /// Parses `#RRGGBB`, `#RGB`, or `RRGGBB` hex strings into a [Color] with [fallback].
   static Color parseHexColor(
     String? hex, {
-    Color fallback = const Color(0xFF64748B),
+    Color fallback = const Color(0xFF52525B),
   }) {
     if (hex == null) return fallback;
     var cleaned = hex.trim();

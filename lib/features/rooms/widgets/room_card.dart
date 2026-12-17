@@ -1,6 +1,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
+import 'package:hotel_mobile_app/core/theme/app_theme.dart';
 import 'package:hotel_mobile_app/core/utils/currency_formatter.dart';
 import 'package:hotel_mobile_app/core/widgets/base64_image_view.dart';
 import 'package:hotel_mobile_app/core/widgets/luxury_button.dart';
@@ -39,12 +40,71 @@ StatusBadge buildRoomStatusBadge(
       compact: compact,
     );
   }
+  if (normalized == RoomStatus.maintenance) {
+    return StatusBadge(
+      key: key,
+      label: 'Bảo trì',
+      type: StatusBadgeType.neutral,
+      compact: compact,
+    );
+  }
   return StatusBadge(
     key: key,
     label: normalized.isNotEmpty ? normalized : 'Đang dọn',
     type: StatusBadgeType.cleaning,
     compact: compact,
   );
+}
+
+/// Maps date-range `availabilityState` (or falls back to physical `status`) to a [StatusBadge].
+StatusBadge buildRoomAvailabilityBadge(
+  RoomModel room, {
+  Key? key,
+  bool compact = false,
+}) {
+  final rawState = room.availabilityState?.trim().toUpperCase();
+  if (rawState == null || rawState.isEmpty) {
+    return buildRoomStatusBadge(room.status, key: key, compact: compact);
+  }
+  return switch (rawState) {
+    RoomAvailabilityState.available => StatusBadge(
+        key: key,
+        label: 'Còn trống',
+        type: StatusBadgeType.available,
+        compact: compact,
+      ),
+    RoomAvailabilityState.held => StatusBadge(
+        key: key,
+        label: 'Đang giữ chỗ',
+        type: StatusBadgeType.reserved,
+        compact: compact,
+      ),
+    RoomAvailabilityState.booked => StatusBadge(
+        key: key,
+        label: 'Đã kín ngày này',
+        type: StatusBadgeType.occupied,
+        compact: compact,
+      ),
+    RoomAvailabilityState.occupied => StatusBadge(
+        key: key,
+        label: 'Đang thuê',
+        type: StatusBadgeType.occupied,
+        compact: compact,
+      ),
+    RoomAvailabilityState.cleaning => StatusBadge(
+        key: key,
+        label: 'Đang dọn',
+        type: StatusBadgeType.cleaning,
+        compact: compact,
+      ),
+    RoomAvailabilityState.maintenance => StatusBadge(
+        key: key,
+        label: 'Bảo trì',
+        type: StatusBadgeType.neutral,
+        compact: compact,
+      ),
+    _ => buildRoomStatusBadge(room.status, key: key, compact: compact),
+  };
 }
 
 /// Renders a room image from HTTP(S) via [CachedNetworkImage] or Base64 via [Base64ImageView].
@@ -66,31 +126,25 @@ class RoomImageView extends StatelessWidget {
     return Container(
       width: width,
       height: height,
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [AppColors.navyDark, AppColors.navyAccent],
-        ),
-      ),
+      color: AppColors.surfaceRecessed,
       alignment: Alignment.center,
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         mainAxisSize: MainAxisSize.min,
-        children: [
+        children: const [
           Icon(
             Icons.hotel_class_rounded,
-            size: 38,
-            color: AppColors.goldPrimary.withValues(alpha: 0.78),
+            size: 36,
+            color: AppColors.primary,
           ),
-          const SizedBox(height: 6),
+          SizedBox(height: 6),
           Text(
             'GRAND HOTEL',
             style: TextStyle(
-              color: AppColors.goldLight.withValues(alpha: 0.8),
+              color: AppColors.onSurfaceMuted,
               fontSize: 10.5,
               fontWeight: FontWeight.w700,
-              letterSpacing: 1.4,
+              letterSpacing: 1.2,
             ),
           ),
         ],
@@ -102,12 +156,12 @@ class RoomImageView extends StatelessWidget {
     return Container(
       width: width,
       height: height,
-      color: AppColors.navyCard,
+      color: AppColors.surfaceRecessed,
       alignment: Alignment.center,
-      child: Icon(
+      child: const Icon(
         Icons.bed_rounded,
-        size: 34,
-        color: AppColors.goldPrimary.withValues(alpha: 0.45),
+        size: 32,
+        color: AppColors.onSurfaceSubtle,
       ),
     );
   }
@@ -144,18 +198,22 @@ class RoomImageView extends StatelessWidget {
   }
 }
 
-/// 5-star room catalog card matching `LandingRoomsView.jsx`.
+/// Architectural Light Luxury room catalog card matching `LandingRoomsView.jsx`.
 class RoomCard extends StatelessWidget {
   const RoomCard({
     required this.room,
     required this.onTap,
     required this.onBookPressed,
+    this.onViewCalendarPressed,
+    this.onApplySuggestedDate,
     super.key,
   });
 
   final RoomModel room;
   final VoidCallback onTap;
   final VoidCallback onBookPressed;
+  final VoidCallback? onViewCalendarPressed;
+  final void Function(String nextDate, int nights)? onApplySuggestedDate;
 
   @override
   Widget build(BuildContext context) {
@@ -168,6 +226,20 @@ class RoomCard extends StatelessWidget {
     final viewText = (room.view != null && room.view!.trim().isNotEmpty)
         ? room.view!.trim()
         : 'Hướng biển & thành phố';
+
+    final rawAvail = room.availabilityState?.trim().toUpperCase();
+    final hasRangeData = rawAvail != null && rawAvail.isNotEmpty;
+    final canBook = hasRangeData
+        ? rawAvail == RoomAvailabilityState.available
+        : room.isAvailable;
+    final isHeld = rawAvail == RoomAvailabilityState.held;
+    final isBooked = rawAvail == RoomAvailabilityState.booked;
+    final isOccupied = rawAvail == RoomAvailabilityState.occupied;
+    final isCleaning = rawAvail == RoomAvailabilityState.cleaning;
+    final isDateBlocked = isBooked || isOccupied || isCleaning;
+    final isMaintenance = rawAvail == RoomAvailabilityState.maintenance ||
+        room.isMaintenance;
+    final nights = room.nights ?? 1;
 
     return Card(
       key: Key('room_card_${room.id}'),
@@ -188,26 +260,10 @@ class RoomCard extends StatelessWidget {
                     width: double.infinity,
                     height: 196,
                   ),
-                  Positioned.fill(
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [
-                            Colors.black.withValues(alpha: 0.12),
-                            Colors.transparent,
-                            AppColors.navyDark.withValues(alpha: 0.72),
-                          ],
-                          stops: const [0.0, 0.45, 1.0],
-                        ),
-                      ),
-                    ),
-                  ),
                   Positioned(
                     top: 12,
                     right: 12,
-                    child: buildRoomStatusBadge(room.status, compact: true),
+                    child: buildRoomAvailabilityBadge(room, compact: true),
                   ),
                   Positioned(
                     left: 12,
@@ -218,12 +274,10 @@ class RoomCard extends StatelessWidget {
                         vertical: 5,
                       ),
                       decoration: BoxDecoration(
-                        color: AppColors.navyDark.withValues(alpha: 0.82),
+                        color: AppColors.surface.withValues(alpha: 0.94),
                         borderRadius:
                             BorderRadius.circular(AppColors.radiusFull),
-                        border: Border.all(
-                          color: AppColors.goldPrimary.withValues(alpha: 0.5),
-                        ),
+                        border: Border.all(color: AppColors.hairline),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
@@ -231,16 +285,16 @@ class RoomCard extends StatelessWidget {
                           const Icon(
                             Icons.vpn_key_rounded,
                             size: 13,
-                            color: AppColors.goldPrimary,
+                            color: AppColors.primary,
                           ),
                           const SizedBox(width: 6),
                           Text(
                             'PHÒNG ${room.id}',
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: 0.8,
+                            style: AppTheme.monoStyle(
+                              fontSize: 11,
+                              color: AppColors.onSurface,
+                              fontWeight: FontWeight.w600,
+                              letterSpacing: 0.6,
                             ),
                           ),
                         ],
@@ -257,11 +311,11 @@ class RoomCard extends StatelessWidget {
                 children: [
                   Text(
                     room.type.toUpperCase(),
-                    style: const TextStyle(
-                      color: AppColors.goldDark,
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 1.4,
+                    style: AppTheme.monoStyle(
+                      fontSize: 11,
+                      color: AppColors.primary,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 1.0,
                     ),
                   ),
                   const SizedBox(height: 4),
@@ -269,9 +323,9 @@ class RoomCard extends StatelessWidget {
                     room.name,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                          color: AppColors.navyDark,
-                          fontSize: 20,
+                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                          color: AppColors.onSurface,
+                          fontSize: 19,
                         ),
                   ),
                   const SizedBox(height: 12),
@@ -310,6 +364,62 @@ class RoomCard extends StatelessWidget {
                       ),
                     ],
                   ),
+                  if (isHeld) ...[
+                    const SizedBox(height: 12),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 8,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.statusPendingBg,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: const Text(
+                        'Có khách đang chờ thanh toán VietQR',
+                        style: TextStyle(
+                          color: AppColors.statusPendingText,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ] else if (isDateBlocked && room.nextAvailableDate != null) ...[
+                    const SizedBox(height: 12),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 8,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.surfaceRecessed,
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: AppColors.hairline),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.event_available_rounded,
+                            size: 15,
+                            color: AppColors.primary,
+                          ),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              'Trống lại từ ${room.nextAvailableDate}',
+                              style: AppTheme.monoStyle(
+                                fontSize: 12,
+                                color: AppColors.onSurface,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 14),
                   const Divider(),
                   const SizedBox(height: 12),
@@ -321,17 +431,21 @@ class RoomCard extends StatelessWidget {
                           children: [
                             Text(
                               CurrencyFormatter.formatVND(room.price),
-                              style: const TextStyle(
-                                color: AppColors.navyDark,
-                                fontSize: 18,
-                                fontWeight: FontWeight.w800,
+                              style: AppTheme.monoStyle(
+                                fontSize: 17.5,
+                                color: AppColors.onSurface,
+                                fontWeight: FontWeight.w700,
                               ),
                             ),
                             const SizedBox(height: 2),
-                            const Text(
-                              'mỗi đêm (chưa VAT)',
-                              style: TextStyle(
-                                color: AppColors.textMuted,
+                            Text(
+                              hasRangeData && room.estimatedTotal != null
+                                  ? 'Tổng dự kiến ($nights đêm): ${CurrencyFormatter.formatVND(room.estimatedTotal!)}'
+                                  : 'mỗi đêm (chưa VAT)',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: AppColors.onSurfaceSubtle,
                                 fontSize: 11.5,
                               ),
                             ),
@@ -339,7 +453,7 @@ class RoomCard extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 10),
-                      if (room.isAvailable)
+                      if (canBook)
                         LuxuryButton(
                           key: Key('room_book_btn_${room.id}'),
                           label: 'Đặt Ngay',
@@ -348,10 +462,55 @@ class RoomCard extends StatelessWidget {
                           isSmall: true,
                           onPressed: onBookPressed,
                         )
+                      else if (isHeld)
+                        LuxuryButton(
+                          key: Key('room_calendar_btn_${room.id}'),
+                          label: 'Xem lịch ngày khác',
+                          icon: Icons.calendar_today_rounded,
+                          variant: LuxuryButtonVariant.outlineGold,
+                          isSmall: true,
+                          onPressed: onViewCalendarPressed ?? onBookPressed,
+                        )
+                      else if (isDateBlocked &&
+                          room.nextAvailableDate != null &&
+                          onApplySuggestedDate != null)
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            LuxuryButton(
+                              key: Key('room_suggest_date_btn_${room.id}'),
+                              label: 'Đổi ${room.nextAvailableDate!.substring(5)}',
+                              icon: Icons.event_repeat_rounded,
+                              variant: LuxuryButtonVariant.gold,
+                              isSmall: true,
+                              onPressed: () => onApplySuggestedDate!(
+                                room.nextAvailableDate!,
+                                nights,
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            LuxuryButton(
+                              key: Key('room_calendar_btn_${room.id}'),
+                              label: 'Lịch',
+                              variant: LuxuryButtonVariant.outlineGold,
+                              isSmall: true,
+                              onPressed: onViewCalendarPressed ?? onBookPressed,
+                            ),
+                          ],
+                        )
+                      else if (isDateBlocked)
+                        LuxuryButton(
+                          key: Key('room_calendar_btn_${room.id}'),
+                          label: 'Xem lịch',
+                          icon: Icons.calendar_today_rounded,
+                          variant: LuxuryButtonVariant.outlineGold,
+                          isSmall: true,
+                          onPressed: onViewCalendarPressed ?? onBookPressed,
+                        )
                       else
                         LuxuryButton(
                           key: Key('room_unavailable_btn_${room.id}'),
-                          label: 'Hết phòng',
+                          label: isMaintenance ? 'Bảo trì' : 'Hết phòng',
                           icon: Icons.lock_outline_rounded,
                           variant: LuxuryButtonVariant.dark,
                           isSmall: true,
@@ -382,7 +541,7 @@ class _AmenityLine extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Icon(icon, size: 15, color: AppColors.goldDark),
+        Icon(icon, size: 15, color: AppColors.primary),
         const SizedBox(width: 6),
         Expanded(
           child: Text(
@@ -390,7 +549,7 @@ class _AmenityLine extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(
-              color: AppColors.textSecondary,
+              color: AppColors.onSurfaceMuted,
               fontSize: 12.5,
               fontWeight: FontWeight.w500,
             ),
@@ -410,8 +569,8 @@ class RoomShimmerCard extends StatelessWidget {
     return Card(
       clipBehavior: Clip.antiAlias,
       child: Shimmer.fromColors(
-        baseColor: const Color(0xFFE2E8F0),
-        highlightColor: const Color(0xFFF8FAFC),
+        baseColor: AppColors.surfaceRecessed,
+        highlightColor: AppColors.surface,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -454,7 +613,8 @@ class RoomShimmerCard extends StatelessWidget {
                         width: 110,
                         decoration: BoxDecoration(
                           color: Colors.white,
-                          borderRadius: BorderRadius.circular(8),
+                          borderRadius:
+                              BorderRadius.circular(AppColors.radiusControl),
                         ),
                       ),
                     ],

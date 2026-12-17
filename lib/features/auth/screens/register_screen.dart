@@ -87,8 +87,8 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
         return Theme(
           data: Theme.of(context).copyWith(
             colorScheme: Theme.of(context).colorScheme.copyWith(
-                  primary: AppColors.navyDark,
-                  onPrimary: AppColors.goldPrimary,
+                  primary: AppColors.primary,
+                  onPrimary: Colors.white,
                 ),
           ),
           child: child!,

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
@@ -12,6 +13,7 @@ import 'package:hotel_mobile_app/core/rbac/permission_groups.dart';
 import 'package:hotel_mobile_app/core/storage/prefs_service.dart';
 import 'package:hotel_mobile_app/core/storage/secure_storage_service.dart';
 import 'package:hotel_mobile_app/core/theme/app_theme.dart';
+import 'package:hotel_mobile_app/core/widgets/luxury_refresh_indicator.dart';
 import 'package:hotel_mobile_app/features/admin/bookings/admin_bookings_screen.dart';
 import 'package:hotel_mobile_app/features/admin/dashboard/admin_dashboard_screen.dart';
 import 'package:hotel_mobile_app/features/admin/ledger/admin_ledger_screen.dart';
@@ -1078,5 +1080,58 @@ void main() {
       );
       expect(overflowErrors, isEmpty);
     });
+
+    testWidgets(
+      'LuxuryRefreshIndicator shows pull/armed/refresh pill without stretching and cleans up',
+      (tester) async {
+        final completer = Completer<void>();
+        var refreshCount = 0;
+
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.lightTheme,
+            scrollBehavior: const LuxuryScrollBehavior(),
+            home: Scaffold(
+              body: LuxuryRefreshIndicator(
+                onRefresh: () {
+                  refreshCount++;
+                  return completer.future;
+                },
+                child: ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  children: const [
+                    SizedBox(height: 120, child: Center(child: Text('Item 1'))),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+        expect(find.byType(RefreshIndicator), findsOneWidget);
+        expect(find.byKey(const Key('luxury_refresh_pill')), findsNothing);
+
+        final gesture = await tester.startGesture(const Offset(200, 120));
+        await gesture.moveBy(const Offset(0, 70));
+        await tester.pump();
+        expect(find.byKey(const Key('luxury_refresh_pill')), findsOneWidget);
+        expect(find.text('Kéo xuống để làm mới'), findsOneWidget);
+
+        await gesture.moveBy(const Offset(0, 160));
+        await tester.pump();
+        expect(find.text('Thả ra để làm mới'), findsOneWidget);
+
+        await gesture.up();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+        await tester.pump();
+        expect(refreshCount, 1);
+        expect(find.text('Đang cập nhật...'), findsOneWidget);
+
+        completer.complete();
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('luxury_refresh_pill')), findsNothing);
+      },
+    );
   });
 }

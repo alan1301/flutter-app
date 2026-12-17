@@ -244,7 +244,7 @@ class RoomStatusKpiSummary {
 /// Pure Dart port of `project_fe/src/models/RevenueModel.js` and `DashboardView.jsx` analytics.
 abstract final class RevenueCalculator {
   static const List<int> _roomPalette = [
-    0xFFD4AF37,
+    0xFF0F5132,
     0xFF0284C7,
     0xFF8B5CF6,
     0xFF10B981,

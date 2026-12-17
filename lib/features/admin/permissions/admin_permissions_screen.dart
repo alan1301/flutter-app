@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hotel_mobile_app/core/rbac/permission_groups.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
 import 'package:hotel_mobile_app/core/widgets/luxury_button.dart';
+import 'package:hotel_mobile_app/core/widgets/luxury_refresh_indicator.dart';
 import 'package:hotel_mobile_app/core/widgets/toast_helper.dart';
 import 'package:hotel_mobile_app/core/widgets/ux_state_widgets.dart';
 import 'package:hotel_mobile_app/features/admin/permissions/create_role_sheet.dart';
@@ -125,8 +126,7 @@ class _AdminPermissionsScreenState
 
     return Scaffold(
       backgroundColor: Colors.transparent,
-      body: RefreshIndicator(
-        color: AppColors.goldPrimary,
+      body: LuxuryRefreshIndicator(
         onRefresh: () => ref.read(rolesProvider.notifier).loadRoles(force: true),
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),

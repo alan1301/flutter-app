@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
 
-/// Visual style variants for [LuxuryButton] mirroring the web CSS `.btn-*` classes.
+/// Visual style variants for [LuxuryButton] aligned with `project_fe/src/components/ui/Button.jsx`.
 enum LuxuryButtonVariant {
   gold,
   outlineGold,
@@ -11,7 +11,7 @@ enum LuxuryButtonVariant {
   danger,
 }
 
-/// 5-star luxury button supporting gold gradients, outlined gold, and semantic actions.
+/// Architectural action button supporting Emerald primary, outlined, dark, and semantic actions.
 class LuxuryButton extends StatelessWidget {
   const LuxuryButton({
     required this.label,
@@ -35,51 +35,39 @@ class LuxuryButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isEnabled = onPressed != null && !isLoading;
-    final borderRadius = BorderRadius.circular(isSmall ? 8.0 : AppColors.radiusMd);
+    final borderRadius = BorderRadius.circular(AppColors.radiusControl);
     final padding = isSmall
         ? const EdgeInsets.symmetric(horizontal: 12, vertical: 8)
-        : const EdgeInsets.symmetric(horizontal: 22, vertical: 13);
-    final fontSize = isSmall ? 13.0 : 14.5;
+        : const EdgeInsets.symmetric(horizontal: 18, vertical: 12);
+    final minHeight = isSmall ? 36.0 : 44.0;
+    final fontSize = isSmall ? 13.0 : 14.0;
 
     final foregroundColor = switch (variant) {
-      LuxuryButtonVariant.gold => AppColors.textOnGold,
-      LuxuryButtonVariant.outlineGold => AppColors.goldPrimary,
+      LuxuryButtonVariant.gold ||
       LuxuryButtonVariant.dark ||
       LuxuryButtonVariant.blue ||
       LuxuryButtonVariant.emerald ||
       LuxuryButtonVariant.danger =>
         Colors.white,
+      LuxuryButtonVariant.outlineGold => AppColors.primary,
     };
 
     final decoration = switch (variant) {
-      LuxuryButtonVariant.gold => BoxDecoration(
-          gradient: AppColors.goldGradient,
+      LuxuryButtonVariant.gold || LuxuryButtonVariant.emerald => BoxDecoration(
+          color: AppColors.primary,
           borderRadius: borderRadius,
-          boxShadow: isEnabled
-              ? [
-                  BoxShadow(
-                    color: AppColors.goldPrimary.withValues(alpha: 0.30),
-                    blurRadius: 15,
-                    offset: const Offset(0, 4),
-                  ),
-                ]
-              : null,
         ),
       LuxuryButtonVariant.outlineGold => BoxDecoration(
-          color: Colors.transparent,
+          color: AppColors.surface,
           borderRadius: borderRadius,
-          border: Border.all(color: AppColors.goldPrimary, width: 1.5),
+          border: Border.all(color: AppColors.primaryBorder, width: 1),
         ),
       LuxuryButtonVariant.dark => BoxDecoration(
-          color: AppColors.navyDark,
+          color: AppColors.onSurface,
           borderRadius: borderRadius,
         ),
       LuxuryButtonVariant.blue => BoxDecoration(
           color: AppColors.blueAction,
-          borderRadius: borderRadius,
-        ),
-      LuxuryButtonVariant.emerald => BoxDecoration(
-          color: AppColors.emeraldAction,
           borderRadius: borderRadius,
         ),
       LuxuryButtonVariant.danger => BoxDecoration(
@@ -94,8 +82,8 @@ class LuxuryButton extends StatelessWidget {
       children: [
         if (isLoading) ...[
           SizedBox(
-            width: 18,
-            height: 18,
+            width: 16,
+            height: 16,
             child: CircularProgressIndicator(
               strokeWidth: 2,
               valueColor: AlwaysStoppedAnimation<Color>(foregroundColor),
@@ -103,7 +91,7 @@ class LuxuryButton extends StatelessWidget {
           ),
           const SizedBox(width: 8),
         ] else if (icon != null) ...[
-          Icon(icon, size: isSmall ? 15 : 18, color: foregroundColor),
+          Icon(icon, size: isSmall ? 15 : 17, color: foregroundColor),
           const SizedBox(width: 8),
         ],
         Flexible(
@@ -114,10 +102,8 @@ class LuxuryButton extends StatelessWidget {
             style: TextStyle(
               color: foregroundColor,
               fontSize: fontSize,
-              fontWeight: variant == LuxuryButtonVariant.gold
-                  ? FontWeight.w700
-                  : FontWeight.w600,
-              letterSpacing: 0.2,
+              fontWeight: FontWeight.w600,
+              letterSpacing: 0.1,
             ),
           ),
         ),
@@ -126,7 +112,7 @@ class LuxuryButton extends StatelessWidget {
 
     return AnimatedOpacity(
       duration: const Duration(milliseconds: 180),
-      opacity: isEnabled ? 1.0 : 0.55,
+      opacity: isEnabled ? 1.0 : 0.5,
       child: Material(
         color: Colors.transparent,
         borderRadius: borderRadius,
@@ -136,9 +122,16 @@ class LuxuryButton extends StatelessWidget {
           child: InkWell(
             borderRadius: borderRadius,
             onTap: isEnabled ? onPressed : null,
-            child: Padding(
-              padding: padding,
-              child: childContent,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: minHeight),
+              child: Padding(
+                padding: padding,
+                child: Center(
+                  widthFactor: fullWidth ? null : 1,
+                  heightFactor: 1,
+                  child: childContent,
+                ),
+              ),
             ),
           ),
         ),

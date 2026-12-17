@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hotel_mobile_app/core/router/app_router.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
+import 'package:hotel_mobile_app/core/theme/app_theme.dart';
 import 'package:hotel_mobile_app/core/utils/currency_formatter.dart';
 import 'package:hotel_mobile_app/core/widgets/luxury_button.dart';
 import 'package:hotel_mobile_app/core/widgets/toast_helper.dart';
@@ -12,7 +13,7 @@ import 'package:hotel_mobile_app/features/rooms/rooms_provider.dart';
 import 'package:hotel_mobile_app/features/rooms/widgets/room_card.dart';
 import 'package:hotel_mobile_app/models/room_model.dart';
 
-/// Full-bleed luxury room detail screen with 5-star deposit policy and sticky booking bar.
+/// Architectural Light Luxury room detail screen with 5-star deposit policy and sticky booking bar.
 class RoomDetailScreen extends ConsumerStatefulWidget {
   const RoomDetailScreen({
     required this.roomId,
@@ -51,7 +52,15 @@ class _RoomDetailScreenState extends ConsumerState<RoomDetailScreen> {
     });
   }
 
-  void _handleBookRoom(RoomModel room) {
+  bool _isBookable(RoomModel room) {
+    final raw = room.availabilityState?.trim().toUpperCase();
+    if (raw != null && raw.isNotEmpty) {
+      return raw == RoomAvailabilityState.available;
+    }
+    return room.isAvailable;
+  }
+
+  void _handleBookRoom(RoomModel room, {bool allowCalendarInspect = false}) {
     final authState = ref.read(authProvider);
     if (!authState.isAuthenticated) {
       ToastHelper.info(
@@ -63,7 +72,7 @@ class _RoomDetailScreenState extends ConsumerState<RoomDetailScreen> {
       return;
     }
 
-    if (!room.isAvailable) {
+    if (!allowCalendarInspect && !_isBookable(room)) {
       ToastHelper.error(
         context,
         'Phòng này hiện không còn khả dụng.',
@@ -86,15 +95,15 @@ class _RoomDetailScreenState extends ConsumerState<RoomDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final roomsState = ref.watch(roomsProvider);
-    final room = roomsState.findById(widget.roomId) ?? widget.initialRoom;
+    final room = roomsState.findDisplayRoomById(widget.roomId) ?? widget.initialRoom;
 
     if (room == null) {
       return Scaffold(
-        backgroundColor: AppColors.backgroundLight,
+        backgroundColor: AppColors.canvas,
         appBar: AppBar(title: Text('PHÒNG ${widget.roomId}')),
         body: Center(
           child: roomsState.isLoading
-              ? const CircularProgressIndicator(color: AppColors.goldPrimary)
+              ? const CircularProgressIndicator(color: AppColors.primary)
               : Padding(
                   padding: const EdgeInsets.all(24),
                   child: Column(
@@ -103,7 +112,7 @@ class _RoomDetailScreenState extends ConsumerState<RoomDetailScreen> {
                       const Icon(
                         Icons.hotel_rounded,
                         size: 46,
-                        color: AppColors.goldDark,
+                        color: AppColors.primary,
                       ),
                       const SizedBox(height: 12),
                       Text(
@@ -135,23 +144,33 @@ class _RoomDetailScreenState extends ConsumerState<RoomDetailScreen> {
         ? room.view!.trim()
         : 'Hướng biển & thành phố';
 
+    final rawAvail = room.availabilityState?.trim().toUpperCase();
+    final hasRangeData = rawAvail != null && rawAvail.isNotEmpty;
+    final canBook = _isBookable(room);
+    final canPickOtherDates =
+        rawAvail == RoomAvailabilityState.held ||
+        rawAvail == RoomAvailabilityState.booked ||
+        rawAvail == RoomAvailabilityState.occupied ||
+        rawAvail == RoomAvailabilityState.cleaning;
+
     return Scaffold(
-      backgroundColor: AppColors.backgroundLight,
+      backgroundColor: AppColors.canvas,
       body: CustomScrollView(
         slivers: [
           SliverAppBar(
-            expandedHeight: 300,
+            expandedHeight: 280,
             pinned: true,
-            backgroundColor: AppColors.navyDark,
+            backgroundColor: AppColors.surface,
+            foregroundColor: AppColors.onSurface,
             leading: Padding(
               padding: const EdgeInsets.all(8),
               child: CircleAvatar(
-                backgroundColor: AppColors.navyDark.withValues(alpha: 0.72),
+                backgroundColor: AppColors.surface.withValues(alpha: 0.92),
                 child: IconButton(
                   key: const Key('room_detail_back_btn'),
                   icon: const Icon(
                     Icons.arrow_back_rounded,
-                    color: AppColors.goldPrimary,
+                    color: AppColors.onSurface,
                   ),
                   onPressed: () => context.pop(),
                   tooltip: 'Quay lại',
@@ -165,26 +184,12 @@ class _RoomDetailScreenState extends ConsumerState<RoomDetailScreen> {
                   RoomImageView(
                     imageSource: room.image,
                     width: double.infinity,
-                    height: 300,
-                  ),
-                  DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [
-                          AppColors.navyDark.withValues(alpha: 0.45),
-                          Colors.transparent,
-                          AppColors.navyDark.withValues(alpha: 0.82),
-                        ],
-                        stops: const [0.0, 0.42, 1.0],
-                      ),
-                    ),
+                    height: 280,
                   ),
                   Positioned(
-                    left: 20,
-                    right: 20,
-                    bottom: 18,
+                    left: 16,
+                    right: 16,
+                    bottom: 16,
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
@@ -195,13 +200,10 @@ class _RoomDetailScreenState extends ConsumerState<RoomDetailScreen> {
                               vertical: 6,
                             ),
                             decoration: BoxDecoration(
-                              color: AppColors.navyDark.withValues(alpha: 0.85),
+                              color: AppColors.surface.withValues(alpha: 0.94),
                               borderRadius:
                                   BorderRadius.circular(AppColors.radiusFull),
-                              border: Border.all(
-                                color: AppColors.goldPrimary
-                                    .withValues(alpha: 0.65),
-                              ),
+                              border: Border.all(color: AppColors.hairline),
                             ),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
@@ -209,7 +211,7 @@ class _RoomDetailScreenState extends ConsumerState<RoomDetailScreen> {
                                 const Icon(
                                   Icons.vpn_key_rounded,
                                   size: 14,
-                                  color: AppColors.goldPrimary,
+                                  color: AppColors.primary,
                                 ),
                                 const SizedBox(width: 6),
                                 Flexible(
@@ -217,11 +219,11 @@ class _RoomDetailScreenState extends ConsumerState<RoomDetailScreen> {
                                     'PHÒNG ${room.id}',
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      color: Colors.white,
+                                    style: AppTheme.monoStyle(
                                       fontSize: 12,
+                                      color: AppColors.onSurface,
                                       fontWeight: FontWeight.w700,
-                                      letterSpacing: 1.0,
+                                      letterSpacing: 0.8,
                                     ),
                                   ),
                                 ),
@@ -231,7 +233,7 @@ class _RoomDetailScreenState extends ConsumerState<RoomDetailScreen> {
                         ),
                         const SizedBox(width: 8),
                         Flexible(
-                          child: buildRoomStatusBadge(room.status),
+                          child: buildRoomAvailabilityBadge(room),
                         ),
                       ],
                     ),
@@ -252,11 +254,11 @@ class _RoomDetailScreenState extends ConsumerState<RoomDetailScreen> {
                         room.type.toUpperCase(),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: AppColors.goldDark,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 1.5,
+                        style: AppTheme.monoStyle(
+                          fontSize: 11.5,
+                          color: AppColors.primary,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: 1.2,
                         ),
                       ),
                     ),
@@ -269,9 +271,10 @@ class _RoomDetailScreenState extends ConsumerState<RoomDetailScreen> {
                           vertical: 4,
                         ),
                         decoration: BoxDecoration(
-                          color: AppColors.goldPrimary.withValues(alpha: 0.14),
+                          color: AppColors.primarySoft,
                           borderRadius:
                               BorderRadius.circular(AppColors.radiusFull),
+                          border: Border.all(color: AppColors.primaryBorder),
                         ),
                         child: const Row(
                           mainAxisSize: MainAxisSize.min,
@@ -279,7 +282,7 @@ class _RoomDetailScreenState extends ConsumerState<RoomDetailScreen> {
                             Icon(
                               Icons.star_rounded,
                               size: 15,
-                              color: AppColors.goldDark,
+                              color: AppColors.primary,
                             ),
                             SizedBox(width: 4),
                             Flexible(
@@ -288,9 +291,9 @@ class _RoomDetailScreenState extends ConsumerState<RoomDetailScreen> {
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
-                                  color: AppColors.navyDark,
+                                  color: AppColors.primary,
                                   fontSize: 11.5,
-                                  fontWeight: FontWeight.w700,
+                                  fontWeight: FontWeight.w600,
                                 ),
                               ),
                             ),
@@ -304,10 +307,42 @@ class _RoomDetailScreenState extends ConsumerState<RoomDetailScreen> {
                 Text(
                   room.name,
                   style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                        color: AppColors.navyDark,
-                        fontSize: 26,
+                        color: AppColors.onSurface,
+                        fontSize: 25,
                       ),
                 ),
+                if (hasRangeData && !canBook && room.nextAvailableDate != null) ...[
+                  const SizedBox(height: 12),
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: AppColors.surface,
+                      borderRadius:
+                          BorderRadius.circular(AppColors.radiusControl),
+                      border: Border.all(color: AppColors.hairline),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.event_available_rounded,
+                          size: 18,
+                          color: AppColors.primary,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'Khoảng ngày đang chọn đã kín. Gợi ý trống lại từ ${room.nextAvailableDate}.',
+                            style: const TextStyle(
+                              color: AppColors.onSurface,
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 18),
                 GridView.count(
                   crossAxisCount: 2,
@@ -343,14 +378,14 @@ class _RoomDetailScreenState extends ConsumerState<RoomDetailScreen> {
                 Text(
                   'Không Gian & Trải Nghiệm',
                   style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        color: AppColors.navyDark,
+                        color: AppColors.onSurface,
                       ),
                 ),
                 const SizedBox(height: 8),
                 Text(
                   '${room.name} (${room.type}) được thiết kế tinh tế với nội thất gỗ quý, ánh sáng tự nhiên ngập tràn và đầy đủ tiện nghi đẳng cấp hoàng gia dành cho kỳ nghỉ dưỡng trọn vẹn tại Grand Hotel & Resorts.',
                   style: const TextStyle(
-                    color: AppColors.textSecondary,
+                    color: AppColors.onSurfaceMuted,
                     fontSize: 14,
                     height: 1.55,
                   ),
@@ -359,7 +394,7 @@ class _RoomDetailScreenState extends ConsumerState<RoomDetailScreen> {
                 Text(
                   'Tiện Nghi Chi Tiết 5 Sao',
                   style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        color: AppColors.navyDark,
+                        color: AppColors.onSurface,
                       ),
                 ),
                 const SizedBox(height: 12),
@@ -374,10 +409,10 @@ class _RoomDetailScreenState extends ConsumerState<RoomDetailScreen> {
                             vertical: 8,
                           ),
                           decoration: BoxDecoration(
-                            color: AppColors.surfaceWhite,
+                            color: AppColors.surface,
                             borderRadius:
-                                BorderRadius.circular(AppColors.radiusMd),
-                            border: Border.all(color: AppColors.borderColor),
+                                BorderRadius.circular(AppColors.radiusControl),
+                            border: Border.all(color: AppColors.hairline),
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
@@ -385,15 +420,15 @@ class _RoomDetailScreenState extends ConsumerState<RoomDetailScreen> {
                               Icon(
                                 item.icon,
                                 size: 16,
-                                color: AppColors.goldDark,
+                                color: AppColors.primary,
                               ),
                               const SizedBox(width: 6),
                               Text(
                                 item.label,
                                 style: const TextStyle(
-                                  color: AppColors.textMain,
+                                  color: AppColors.onSurface,
                                   fontSize: 12.5,
-                                  fontWeight: FontWeight.w600,
+                                  fontWeight: FontWeight.w500,
                                 ),
                               ),
                             ],
@@ -406,21 +441,21 @@ class _RoomDetailScreenState extends ConsumerState<RoomDetailScreen> {
                 Container(
                   padding: const EdgeInsets.all(18),
                   decoration: BoxDecoration(
-                    color: AppColors.goldPrimary.withValues(alpha: 0.08),
-                    borderRadius: BorderRadius.circular(AppColors.radiusLg),
+                    color: AppColors.primarySoft,
+                    borderRadius: BorderRadius.circular(AppColors.radiusCard),
                     border: Border.all(
-                      color: AppColors.goldPrimary.withValues(alpha: 0.7),
-                      width: 1.5,
+                      color: AppColors.primaryBorder,
+                      width: 1,
                     ),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Row(
+                    children: const [
+                      Row(
                         children: [
                           Icon(
                             Icons.verified_user_rounded,
-                            color: AppColors.goldDark,
+                            color: AppColors.primary,
                             size: 20,
                           ),
                           SizedBox(width: 8),
@@ -428,31 +463,31 @@ class _RoomDetailScreenState extends ConsumerState<RoomDetailScreen> {
                             child: Text(
                               'Chính Sách Đặt Cọc 5 Sao',
                               style: TextStyle(
-                                color: AppColors.navyDark,
+                                color: AppColors.onSurface,
                                 fontSize: 15.5,
-                                fontWeight: FontWeight.w800,
+                                fontWeight: FontWeight.w600,
                               ),
                             ),
                           ),
                         ],
                       ),
-                      const SizedBox(height: 12),
-                      const _PolicyBullet(
+                      SizedBox(height: 12),
+                      _PolicyBullet(
                         text:
                             'Linh hoạt lựa chọn đặt cọc 50% giữ phòng ngay, thanh toán 100%, hoặc 0% cọc (thanh toán khi nhận phòng).',
                       ),
-                      const SizedBox(height: 8),
-                      const _PolicyBullet(
+                      SizedBox(height: 8),
+                      _PolicyBullet(
                         text:
-                            'Hỗ trợ thanh toán chuẩn NAPAS 24/7 qua VietQR, Thẻ tín dụng quốc tế hoặc Tiền mặt tại quầy lễ tân.',
+                            'Thanh toán VietQR giữ chỗ phòng tự động trong 10 phút với đối soát giao dịch an toàn qua Saga.',
                       ),
-                      const SizedBox(height: 8),
-                      const _PolicyBullet(
+                      SizedBox(height: 8),
+                      _PolicyBullet(
                         text:
                             'Giờ nhận phòng (Check-in): 14:00 • Giờ trả phòng (Check-out): 12:00 trưa ngày hôm sau.',
                       ),
-                      const SizedBox(height: 8),
-                      const _PolicyBullet(
+                      SizedBox(height: 8),
+                      _PolicyBullet(
                         text:
                             'Quý khách vui lòng định danh CCCD / Hộ chiếu hợp lệ để hoàn tất đăng ký tạm trú theo quy định.',
                       ),
@@ -465,16 +500,9 @@ class _RoomDetailScreenState extends ConsumerState<RoomDetailScreen> {
         ],
       ),
       bottomNavigationBar: Container(
-        decoration: BoxDecoration(
-          color: AppColors.surfaceWhite,
-          border: const Border(top: BorderSide(color: AppColors.borderColor)),
-          boxShadow: [
-            BoxShadow(
-              color: AppColors.navyDark.withValues(alpha: 0.08),
-              blurRadius: 16,
-              offset: const Offset(0, -4),
-            ),
-          ],
+        decoration: const BoxDecoration(
+          color: AppColors.surface,
+          border: Border(top: BorderSide(color: AppColors.hairline)),
         ),
         child: SafeArea(
           top: false,
@@ -491,9 +519,9 @@ class _RoomDetailScreenState extends ConsumerState<RoomDetailScreen> {
                       const Text(
                         'Giá mỗi đêm',
                         style: TextStyle(
-                          color: AppColors.textMuted,
+                          color: AppColors.onSurfaceSubtle,
                           fontSize: 11.5,
-                          fontWeight: FontWeight.w600,
+                          fontWeight: FontWeight.w500,
                         ),
                       ),
                       const SizedBox(height: 2),
@@ -502,10 +530,10 @@ class _RoomDetailScreenState extends ConsumerState<RoomDetailScreen> {
                         alignment: Alignment.centerLeft,
                         child: Text(
                           CurrencyFormatter.formatVND(room.price),
-                          style: const TextStyle(
-                            color: AppColors.navyDark,
-                            fontSize: 19,
-                            fontWeight: FontWeight.w800,
+                          style: AppTheme.monoStyle(
+                            fontSize: 18,
+                            color: AppColors.onSurface,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
                       ),
@@ -514,7 +542,7 @@ class _RoomDetailScreenState extends ConsumerState<RoomDetailScreen> {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          color: AppColors.textSecondary,
+                          color: AppColors.onSurfaceMuted,
                           fontSize: 11,
                         ),
                       ),
@@ -524,7 +552,7 @@ class _RoomDetailScreenState extends ConsumerState<RoomDetailScreen> {
                 const SizedBox(width: 10),
                 Flexible(
                   flex: 3,
-                  child: room.isAvailable
+                  child: canBook
                       ? LuxuryButton(
                           key: const Key('room_detail_book_btn'),
                           label: 'Đặt Phòng Ngay',
@@ -533,14 +561,26 @@ class _RoomDetailScreenState extends ConsumerState<RoomDetailScreen> {
                           isSmall: MediaQuery.sizeOf(context).width < 360,
                           onPressed: () => _handleBookRoom(room),
                         )
-                      : LuxuryButton(
-                          key: const Key('room_detail_unavailable_btn'),
-                          label: 'Hết phòng',
-                          icon: Icons.lock_outline_rounded,
-                          variant: LuxuryButtonVariant.dark,
-                          isSmall: MediaQuery.sizeOf(context).width < 360,
-                          onPressed: null,
-                        ),
+                      : canPickOtherDates
+                          ? LuxuryButton(
+                              key: const Key('room_detail_calendar_btn'),
+                              label: 'Xem Lịch Ngày Khác',
+                              icon: Icons.calendar_today_rounded,
+                              variant: LuxuryButtonVariant.outlineGold,
+                              isSmall: MediaQuery.sizeOf(context).width < 360,
+                              onPressed: () => _handleBookRoom(
+                                room,
+                                allowCalendarInspect: true,
+                              ),
+                            )
+                          : LuxuryButton(
+                              key: const Key('room_detail_unavailable_btn'),
+                              label: room.isMaintenance ? 'Bảo trì' : 'Hết phòng',
+                              icon: Icons.lock_outline_rounded,
+                              variant: LuxuryButtonVariant.dark,
+                              isSmall: MediaQuery.sizeOf(context).width < 360,
+                              onPressed: null,
+                            ),
                 ),
               ],
             ),
@@ -567,9 +607,9 @@ class _SpecTile extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: AppColors.surfaceWhite,
-        borderRadius: BorderRadius.circular(AppColors.radiusMd),
-        border: Border.all(color: AppColors.borderColor),
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppColors.radiusControl),
+        border: Border.all(color: AppColors.hairline),
       ),
       child: Row(
         children: [
@@ -577,10 +617,10 @@ class _SpecTile extends StatelessWidget {
             width: 34,
             height: 34,
             decoration: BoxDecoration(
-              color: AppColors.goldPrimary.withValues(alpha: 0.14),
+              color: AppColors.primarySoft,
               borderRadius: BorderRadius.circular(8),
             ),
-            child: Icon(icon, size: 18, color: AppColors.goldDark),
+            child: Icon(icon, size: 18, color: AppColors.primary),
           ),
           const SizedBox(width: 10),
           Expanded(
@@ -591,9 +631,9 @@ class _SpecTile extends StatelessWidget {
                 Text(
                   label,
                   style: const TextStyle(
-                    color: AppColors.textMuted,
+                    color: AppColors.onSurfaceSubtle,
                     fontSize: 11,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
                 const SizedBox(height: 2),
@@ -602,9 +642,9 @@ class _SpecTile extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    color: AppColors.navyDark,
+                    color: AppColors.onSurface,
                     fontSize: 12.5,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ],
@@ -631,7 +671,7 @@ class _PolicyBullet extends StatelessWidget {
           child: Icon(
             Icons.check_circle_rounded,
             size: 15,
-            color: AppColors.goldDark,
+            color: AppColors.primary,
           ),
         ),
         const SizedBox(width: 8),
@@ -639,7 +679,7 @@ class _PolicyBullet extends StatelessWidget {
           child: Text(
             text,
             style: const TextStyle(
-              color: AppColors.textMain,
+              color: AppColors.onSurface,
               fontSize: 13,
               height: 1.4,
             ),

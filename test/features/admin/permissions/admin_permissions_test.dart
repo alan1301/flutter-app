@@ -21,6 +21,7 @@ import 'package:hotel_mobile_app/features/admin/permissions/admin_permissions_sc
 import 'package:hotel_mobile_app/features/admin/permissions/create_role_sheet.dart';
 import 'package:hotel_mobile_app/features/admin/permissions/roles_provider.dart';
 import 'package:hotel_mobile_app/features/admin/rooms/admin_rooms_screen.dart';
+import 'package:hotel_mobile_app/features/admin/saga/admin_saga_monitor_screen.dart';
 import 'package:hotel_mobile_app/features/admin/shell/admin_shell_screen.dart';
 import 'package:hotel_mobile_app/features/admin/staff/admin_staff_screen.dart';
 import 'package:hotel_mobile_app/features/auth/auth_provider.dart';
@@ -221,7 +222,16 @@ void main() {
       await tester.pumpAndSettle();
       final permDrawerItem =
           find.byKey(const Key('drawer_tab_permissions-config'));
+      final drawerScrollable = find
+          .descendant(
+            of: find.byType(Drawer),
+            matching: find.byType(Scrollable),
+          )
+          .first;
+      await tester.drag(drawerScrollable, const Offset(0, -160));
+      await tester.pumpAndSettle();
       await tester.ensureVisible(permDrawerItem);
+      await tester.pumpAndSettle();
       await tester.tap(permDrawerItem);
       await tester.pumpAndSettle();
       expect(find.byType(AdminPermissionsScreen), findsOneWidget);
@@ -485,12 +495,44 @@ void main() {
       // 6. Permissions via Drawer
       await tester.tap(find.byKey(const Key('admin_drawer_btn')));
       await tester.pumpAndSettle();
+      await tester.drag(
+        find
+            .descendant(
+              of: find.byType(Drawer),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+        const Offset(0, -160),
+      );
+      await tester.pumpAndSettle();
       await tester.ensureVisible(
         find.byKey(const Key('drawer_tab_permissions-config')),
       );
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('drawer_tab_permissions-config')));
       await tester.pumpAndSettle();
       expect(find.byType(AdminPermissionsScreen), findsOneWidget);
+
+      // 7. Saga Monitor via Drawer
+      await tester.tap(find.byKey(const Key('admin_drawer_btn')));
+      await tester.pumpAndSettle();
+      await tester.drag(
+        find
+            .descendant(
+              of: find.byType(Drawer),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+        const Offset(0, -180),
+      );
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(
+        find.byKey(const Key('drawer_tab_saga-monitor')),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('drawer_tab_saga-monitor')));
+      await tester.pumpAndSettle();
+      expect(find.byType(AdminSagaMonitorScreen), findsOneWidget);
 
       // Deep-link routes in appRouterProvider resolve to their real screens
       final container = ProviderScope.containerOf(
@@ -517,6 +559,10 @@ void main() {
       router.go(AppRoutes.adminBookings);
       await tester.pumpAndSettle();
       expect(find.byType(AdminBookingsScreen), findsOneWidget);
+
+      router.go(AppRoutes.adminSagas);
+      await tester.pumpAndSettle();
+      expect(find.byType(AdminSagaMonitorScreen), findsOneWidget);
 
       router.go(AppRoutes.adminDashboard);
       await tester.pumpAndSettle();

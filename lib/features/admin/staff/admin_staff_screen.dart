@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hotel_mobile_app/core/rbac/permission_groups.dart';
 import 'package:hotel_mobile_app/core/rbac/rbac_helper.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
+import 'package:hotel_mobile_app/core/widgets/luxury_refresh_indicator.dart';
 import 'package:hotel_mobile_app/core/widgets/status_badge.dart';
 import 'package:hotel_mobile_app/core/widgets/toast_helper.dart';
 import 'package:hotel_mobile_app/core/widgets/ux_state_widgets.dart';
@@ -187,8 +188,7 @@ class _AdminStaffScreenState extends ConsumerState<AdminStaffScreen> {
               onPressed: () => showStaffFormSheet(context),
             )
           : null,
-      body: RefreshIndicator(
-        color: AppColors.goldPrimary,
+      body: LuxuryRefreshIndicator(
         onRefresh: () =>
             ref.read(adminNotificationsProvider.notifier).manualSync(),
         child: ListView(

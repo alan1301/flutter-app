@@ -7,6 +7,7 @@ import 'package:hotel_mobile_app/core/constants/addon_prices.dart';
 import 'package:hotel_mobile_app/core/network/api_exception.dart';
 import 'package:hotel_mobile_app/core/router/app_router.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
+import 'package:hotel_mobile_app/core/theme/app_theme.dart';
 import 'package:hotel_mobile_app/core/utils/booking_price_calculator.dart';
 import 'package:hotel_mobile_app/core/utils/currency_formatter.dart';
 import 'package:hotel_mobile_app/core/widgets/luxury_button.dart';
@@ -18,14 +19,18 @@ import 'package:hotel_mobile_app/features/auth/widgets/cccd_upload_picker.dart';
 import 'package:hotel_mobile_app/features/booking/booking_args.dart';
 import 'package:hotel_mobile_app/features/booking/bookings_provider.dart';
 import 'package:hotel_mobile_app/features/booking/bookings_repository.dart';
+import 'package:hotel_mobile_app/features/booking/widgets/room_availability_calendar.dart';
 import 'package:hotel_mobile_app/features/rooms/rooms_provider.dart';
 import 'package:hotel_mobile_app/features/rooms/widgets/room_card.dart';
+import 'package:hotel_mobile_app/models/booking_conflict_model.dart';
 import 'package:hotel_mobile_app/models/booking_model.dart';
 import 'package:hotel_mobile_app/models/room_model.dart';
 import 'package:hotel_mobile_app/models/transaction_model.dart';
 import 'package:intl/intl.dart';
 
-/// Multi-section booking confirmation screen matching `BookingModal` in `ModalsView.jsx`.
+/// Multi-section booking confirmation screen matching `BookingModal.jsx`,
+/// featuring interactive per-room calendar, guest count, `X-Idempotency-Key`,
+/// VietQR 10-minute hold Saga initiation, and 409 Conflict recovery.
 class BookingFlowScreen extends ConsumerStatefulWidget {
   const BookingFlowScreen({
     required this.args,
@@ -42,7 +47,7 @@ class _BookingFlowScreenState extends ConsumerState<BookingFlowScreen> {
   static const List<({int value, String label})> _depositOptions = [
     (value: 50, label: 'Đặt Cọc 50% (Đảm bảo giữ phòng 5 sao)'),
     (value: 100, label: 'Thanh Toán Toàn Bộ 100%'),
-    (value: 0, label: 'Thanh Toán Khi Nhận Phòng (0% cọc)'),
+    (value: 0, label: 'Không Đặt Cọc – Thanh Toán Khi Trả Phòng (0%)'),
   ];
 
   static const List<({String value, String label})> _paymentOptions = [
@@ -51,7 +56,13 @@ class _BookingFlowScreenState extends ConsumerState<BookingFlowScreen> {
     (value: PaymentMethod.cash, label: 'Tiền Mặt Khi Check-in'),
   ];
 
+  static const List<({String value, String label})>
+      _onlineDepositPaymentOptions = [
+    (value: PaymentMethod.vietQr, label: 'Chuyển Khoản VietQR (Quét mã)'),
+  ];
+
   final _formKey = GlobalKey<FormState>();
+  final _conflictCardKey = GlobalKey();
   final _customerNameController = TextEditingController();
   final _phoneController = TextEditingController();
   final _cccdController = TextEditingController();
@@ -62,8 +73,10 @@ class _BookingFlowScreenState extends ConsumerState<BookingFlowScreen> {
   String? _cccdFrontBase64;
   String? _cccdBackBase64;
   String? _selectedRoomId;
+  RoomModel? _overrideRoom;
   late String _checkIn;
   late String _checkOut;
+  late int _guestCount;
   String? _dateError;
 
   bool _breakfast = true;
@@ -72,6 +85,10 @@ class _BookingFlowScreenState extends ConsumerState<BookingFlowScreen> {
   int _depositPercent = 50;
   String _paymentMethod = PaymentMethod.vietQr;
   bool _isSubmitting = false;
+
+  String _idempotencyKey = generateUniqueBookingCode('IDEMP-');
+  String? _conflictMessage;
+  BookingConflictPayload? _conflictPayload;
 
   @override
   void initState() {
@@ -114,6 +131,10 @@ class _BookingFlowScreenState extends ConsumerState<BookingFlowScreen> {
       _checkIn = defaultFilter.checkIn;
       _checkOut = defaultFilter.checkOut;
     }
+
+    final activeMax = widget.args.room?.maxGuests ?? 2;
+    final requestedGuests = roomsState.filter.guests;
+    _guestCount = requestedGuests.clamp(1, activeMax > 0 ? activeMax : 2);
   }
 
   @override
@@ -127,7 +148,14 @@ class _BookingFlowScreenState extends ConsumerState<BookingFlowScreen> {
     super.dispose();
   }
 
+  void _refreshIdempotencyAndClearConflict() {
+    _idempotencyKey = generateUniqueBookingCode('IDEMP-');
+    _conflictMessage = null;
+    _conflictPayload = null;
+  }
+
   RoomModel? _resolveActiveRoom(List<RoomModel> rooms) {
+    if (_overrideRoom != null) return _overrideRoom;
     if (widget.args.isWalkIn) {
       if (_selectedRoomId != null) {
         for (final r in rooms) {
@@ -179,8 +207,8 @@ class _BookingFlowScreenState extends ConsumerState<BookingFlowScreen> {
         return Theme(
           data: Theme.of(context).copyWith(
             colorScheme: Theme.of(context).colorScheme.copyWith(
-                  primary: AppColors.navyDark,
-                  onPrimary: AppColors.goldPrimary,
+                  primary: AppColors.primary,
+                  onPrimary: Colors.white,
                 ),
           ),
           child: child!,
@@ -199,6 +227,7 @@ class _BookingFlowScreenState extends ConsumerState<BookingFlowScreen> {
       _dateError = RoomsFilter.isValidDateRange(_checkIn, _checkOut)
           ? null
           : 'Ngày trả phòng phải sau ngày nhận phòng.';
+      _refreshIdempotencyAndClearConflict();
     });
   }
 
@@ -223,8 +252,8 @@ class _BookingFlowScreenState extends ConsumerState<BookingFlowScreen> {
         return Theme(
           data: Theme.of(context).copyWith(
             colorScheme: Theme.of(context).colorScheme.copyWith(
-                  primary: AppColors.navyDark,
-                  onPrimary: AppColors.goldPrimary,
+                  primary: AppColors.primary,
+                  onPrimary: Colors.white,
                 ),
           ),
           child: child!,
@@ -236,6 +265,39 @@ class _BookingFlowScreenState extends ConsumerState<BookingFlowScreen> {
         controller.text = RoomsFilter.formatIsoDate(picked);
       });
     }
+  }
+
+  void _applyConflictSuggestedDate(String nextAvailableDate, int currentNights) {
+    final nights = currentNights > 0 ? currentNights : 1;
+    final nextCheckOut = RoomsFilter.addDaysToIso(nextAvailableDate, nights);
+    setState(() {
+      _checkIn = nextAvailableDate;
+      _checkOut = nextCheckOut;
+      _dateError = null;
+      _refreshIdempotencyAndClearConflict();
+    });
+    ToastHelper.info(
+      context,
+      'Đã chuyển ngày sang $nextAvailableDate → $nextCheckOut ($nights đêm).',
+      title: 'Cập nhật ngày nhận phòng',
+    );
+  }
+
+  void _selectAlternativeRoom(RoomModel altRoom) {
+    setState(() {
+      _overrideRoom = altRoom;
+      _selectedRoomId = altRoom.id;
+      final maxG = altRoom.maxGuests > 0 ? altRoom.maxGuests : 2;
+      if (_guestCount > maxG) {
+        _guestCount = maxG;
+      }
+      _refreshIdempotencyAndClearConflict();
+    });
+    ToastHelper.info(
+      context,
+      'Đã chuyển sang Phòng ${altRoom.id} - ${altRoom.name}.',
+      title: 'Đã chọn phòng thay thế',
+    );
   }
 
   Future<void> _submitBooking(RoomModel room) async {
@@ -260,6 +322,15 @@ class _BookingFlowScreenState extends ConsumerState<BookingFlowScreen> {
     final now = DateTime.now();
     final bookingId = generateUniqueBookingCode('BK-');
     final isWalkIn = widget.args.isWalkIn;
+    final isOnlineNoDeposit = !isWalkIn && _depositPercent == 0;
+    final resolvedPaymentPlan = _depositPercent == 0
+        ? 'PAY_AT_HOTEL'
+        : (_depositPercent == 100 ? 'PREPAID_100' : 'DEPOSIT_50');
+    final resolvedDepositMethod = isWalkIn
+        ? _paymentMethod
+        : (isOnlineNoDeposit ? PaymentMethod.payAtHotel : PaymentMethod.vietQr);
+    final resolvedDepositAmount =
+        isOnlineNoDeposit ? 0.0 : breakdown.depositNeeded;
     final initialPaidAmount = isWalkIn ? breakdown.depositNeeded : 0.0;
     final initialRemainingAmount = isWalkIn
         ? math.max(0.0, breakdown.grandTotal - initialPaidAmount)
@@ -285,29 +356,29 @@ class _BookingFlowScreenState extends ConsumerState<BookingFlowScreen> {
       addons: selectedAddons,
       minibar: 0.0,
       totalAmount: breakdown.grandTotal,
-      depositAmount: breakdown.depositNeeded,
-      depositMethod: _paymentMethod,
+      depositAmount: resolvedDepositAmount,
+      depositMethod: resolvedDepositMethod,
+      paymentPlan: resolvedPaymentPlan,
       paidAmount: initialPaidAmount,
       remainingAmount: initialRemainingAmount,
       status: isWalkIn ? BookingStatus.checkedIn : BookingStatus.pendingCheckIn,
       createdAt: DateFormat('dd/MM/yyyy HH:mm').format(now),
       createdAtInstant: now.toUtc(),
+      guestCount: _guestCount,
     );
 
-    if (!isWalkIn &&
-        _paymentMethod == PaymentMethod.vietQr &&
-        breakdown.depositNeeded > 0) {
-      context.push(
-        AppRoutes.vietQrPayment,
-        extra: PendingVietQrBooking(booking: booking, room: room),
-      );
-      return;
-    }
+    setState(() {
+      _isSubmitting = true;
+      _conflictMessage = null;
+      _conflictPayload = null;
+    });
 
-    setState(() => _isSubmitting = true);
     try {
       final bookingsRepo = ref.read(bookingsRepositoryProvider);
-      final savedBooking = await bookingsRepo.createBooking(booking);
+      final savedBooking = await bookingsRepo.createBooking(
+        booking,
+        idempotencyKey: _idempotencyKey,
+      );
 
       if (isWalkIn && breakdown.depositNeeded > 0) {
         final effectiveDeposit = savedBooking.depositAmount > 0
@@ -345,7 +416,18 @@ class _BookingFlowScreenState extends ConsumerState<BookingFlowScreen> {
               .catchError((_) {}),
       ]);
       if (!mounted) return;
-      if (isWalkIn) {
+
+      if (savedBooking.isHolding && savedBooking.depositAmount > 0) {
+        ToastHelper.info(
+          context,
+          'Đã giữ chỗ Phòng ${room.id} trong 10 phút (${savedBooking.id}). Vui lòng quét mã VietQR để hoàn tất.',
+          title: 'Đang giữ chỗ VietQR',
+        );
+        context.push(
+          AppRoutes.vietQrPayment,
+          extra: PendingVietQrBooking(booking: savedBooking, room: room),
+        );
+      } else if (isWalkIn) {
         ToastHelper.success(
           context,
           'Check-in Walk-in hoàn tất! Mã đơn: ${savedBooking.id} (Phòng ${room.id}).',
@@ -369,6 +451,25 @@ class _BookingFlowScreenState extends ConsumerState<BookingFlowScreen> {
         );
         context.go(AppRoutes.myBookings);
       }
+    } on BookingConflictApiException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _conflictMessage = e.message;
+        _conflictPayload = e.conflict;
+      });
+      ToastHelper.error(context, e.message, title: 'Trùng lịch đặt phòng');
+      ref.read(roomsProvider.notifier).loadAvailability();
+      Future.delayed(const Duration(milliseconds: 100), () {
+        if (!mounted) return;
+        final ctx = _conflictCardKey.currentContext;
+        if (ctx != null && ctx.mounted) {
+          Scrollable.ensureVisible(
+            ctx,
+            duration: const Duration(milliseconds: 300),
+            curve: Curves.easeOut,
+          );
+        }
+      });
     } on ApiException catch (e) {
       if (!mounted) return;
       ToastHelper.error(context, e.message, title: 'Đặt phòng thất bại');
@@ -392,7 +493,7 @@ class _BookingFlowScreenState extends ConsumerState<BookingFlowScreen> {
     final room = _resolveActiveRoom(allRooms);
     if (room == null) {
       return Scaffold(
-        backgroundColor: AppColors.backgroundLight,
+        backgroundColor: AppColors.canvas,
         appBar: AppBar(
           title: Text(
             widget.args.isWalkIn ? 'ĐẶT PHÒNG WALK-IN' : 'XÁC NHẬN ĐẶT PHÒNG',
@@ -404,7 +505,7 @@ class _BookingFlowScreenState extends ConsumerState<BookingFlowScreen> {
             child: Text(
               'Hiện chưa có phòng khả dụng để thực hiện đặt phòng.',
               textAlign: TextAlign.center,
-              style: TextStyle(color: AppColors.textSecondary, fontSize: 15),
+              style: TextStyle(color: AppColors.onSurfaceMuted, fontSize: 15),
             ),
           ),
         ),
@@ -413,12 +514,21 @@ class _BookingFlowScreenState extends ConsumerState<BookingFlowScreen> {
 
     final breakdown = _computeBreakdown(room);
     final isWalkIn = widget.args.isWalkIn;
-    final needsVietQr = !isWalkIn &&
-        _paymentMethod == PaymentMethod.vietQr &&
-        breakdown.depositNeeded > 0;
+    final isOnlineNoDeposit = !isWalkIn && _depositPercent == 0;
+    final needsVietQr =
+        !isWalkIn && _depositPercent > 0 && breakdown.depositNeeded > 0;
+    final availablePaymentOptions =
+        isWalkIn ? _paymentOptions : _onlineDepositPaymentOptions;
+    final dropdownPaymentMethod =
+        availablePaymentOptions.any((opt) => opt.value == _paymentMethod)
+            ? _paymentMethod
+            : availablePaymentOptions.first.value;
+    final maxGuests = room.maxGuests > 0 ? room.maxGuests : 2;
+    final safeGuestCount = _guestCount.clamp(1, maxGuests);
+    final todayIso = RoomsFilter.formatIsoDate(DateTime.now());
 
     return Scaffold(
-      backgroundColor: AppColors.backgroundLight,
+      backgroundColor: AppColors.canvas,
       appBar: AppBar(
         title: Text(isWalkIn ? 'ĐẶT PHÒNG WALK-IN' : 'XÁC NHẬN ĐẶT PHÒNG'),
       ),
@@ -427,6 +537,13 @@ class _BookingFlowScreenState extends ConsumerState<BookingFlowScreen> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
           children: [
+            if (_conflictMessage != null) ...[
+              _buildConflictRecoveryCard(
+                context: context,
+                currentNights: breakdown.nights,
+              ),
+              const SizedBox(height: 16),
+            ],
             if (isWalkIn) ...[
               _buildWalkInRoomSelectorCard(allRooms, room),
               const SizedBox(height: 16),
@@ -448,7 +565,7 @@ class _BookingFlowScreenState extends ConsumerState<BookingFlowScreen> {
                       labelText: 'Tên quý khách (In hoa như CCCD) *',
                       prefixIcon: Icon(
                         Icons.person_rounded,
-                        color: AppColors.goldDark,
+                        color: AppColors.primary,
                       ),
                     ),
                     validator: (v) => (v == null || v.trim().isEmpty)
@@ -465,7 +582,7 @@ class _BookingFlowScreenState extends ConsumerState<BookingFlowScreen> {
                       labelText: 'Số điện thoại liên hệ *',
                       prefixIcon: Icon(
                         Icons.phone_rounded,
-                        color: AppColors.goldDark,
+                        color: AppColors.primary,
                       ),
                     ),
                     validator: (v) => (v == null || v.trim().isEmpty)
@@ -484,7 +601,7 @@ class _BookingFlowScreenState extends ConsumerState<BookingFlowScreen> {
                             labelText: 'Số CCCD / Hộ chiếu *',
                             prefixIcon: Icon(
                               Icons.credit_card_rounded,
-                              color: AppColors.goldDark,
+                              color: AppColors.primary,
                             ),
                           ),
                           validator: (v) => (v == null || v.trim().isEmpty)
@@ -508,7 +625,7 @@ class _BookingFlowScreenState extends ConsumerState<BookingFlowScreen> {
                             hintText: 'YYYY-MM-DD',
                             prefixIcon: Icon(
                               Icons.cake_outlined,
-                              color: AppColors.goldDark,
+                              color: AppColors.primary,
                             ),
                           ),
                         ),
@@ -521,9 +638,9 @@ class _BookingFlowScreenState extends ConsumerState<BookingFlowScreen> {
                         ? 'Ảnh chụp CCCD đối chiếu (tùy chọn khi nhận phòng trực tiếp):'
                         : 'Ảnh chụp CCCD đối chiếu (tự động đồng bộ từ hồ sơ):',
                     style: const TextStyle(
-                      color: AppColors.textSecondary,
+                      color: AppColors.onSurfaceMuted,
                       fontSize: 12.5,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
                   const SizedBox(height: 10),
@@ -557,20 +674,21 @@ class _BookingFlowScreenState extends ConsumerState<BookingFlowScreen> {
             ),
             const SizedBox(height: 16),
             _buildSectionCard(
-              title: '2. Thời Gian Lưu Trú',
+              title: '2. Thời Gian Lưu Trú & Lịch Phòng Trống',
               icon: Icons.calendar_month_rounded,
               trailing: Container(
                 padding:
                     const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
-                  color: AppColors.navyDark,
+                  color: AppColors.primarySoft,
                   borderRadius: BorderRadius.circular(AppColors.radiusFull),
+                  border: Border.all(color: AppColors.primaryBorder),
                 ),
                 child: Text(
                   '${breakdown.nights} đêm',
-                  style: const TextStyle(
-                    color: AppColors.goldLight,
+                  style: AppTheme.monoStyle(
                     fontSize: 12,
+                    color: AppColors.primary,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -605,17 +723,63 @@ class _BookingFlowScreenState extends ConsumerState<BookingFlowScreen> {
                       ),
                     ],
                   ),
+                  const SizedBox(height: 12),
+                  DropdownButtonFormField<int>(
+                    key: const Key('booking_guest_count_selector'),
+                    initialValue: safeGuestCount,
+                    isExpanded: true,
+                    decoration: InputDecoration(
+                      labelText: 'Số khách lưu trú (tối đa $maxGuests khách)',
+                      prefixIcon: const Icon(
+                        Icons.group_rounded,
+                        color: AppColors.primary,
+                      ),
+                    ),
+                    items: List.generate(maxGuests, (idx) => idx + 1)
+                        .map(
+                          (count) => DropdownMenuItem<int>(
+                            value: count,
+                            child: Text(
+                              '$count khách',
+                              style: const TextStyle(fontSize: 13.5),
+                            ),
+                          ),
+                        )
+                        .toList(),
+                    onChanged: _isSubmitting
+                        ? null
+                        : (val) {
+                            if (val != null) {
+                              setState(() => _guestCount = val);
+                            }
+                          },
+                  ),
                   if (_dateError != null) ...[
                     const SizedBox(height: 10),
                     Text(
                       _dateError!,
                       style: const TextStyle(
-                        color: AppColors.dangerDark,
+                        color: AppColors.statusOccupiedText,
                         fontSize: 12.5,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
                   ],
+                  const SizedBox(height: 14),
+                  RoomAvailabilityCalendar(
+                    roomId: room.id,
+                    checkIn: _checkIn,
+                    checkOut: _checkOut,
+                    minDate: isWalkIn ? null : todayIso,
+                    onSelectRange: ({required checkIn, required checkOut}) {
+                      setState(() {
+                        _checkIn = checkIn;
+                        _checkOut = checkOut;
+                        _dateError = null;
+                        _refreshIdempotencyAndClearConflict();
+                      });
+                    },
+                  ),
                 ],
               ),
             ),
@@ -661,7 +825,7 @@ class _BookingFlowScreenState extends ConsumerState<BookingFlowScreen> {
             _buildSectionCard(
               title: '4. Mức Cọc & Phương Thức Thanh Toán',
               icon: Icons.payments_rounded,
-              borderColor: AppColors.goldPrimary.withValues(alpha: 0.7),
+              borderColor: AppColors.primaryBorder,
               child: Column(
                 children: [
                   DropdownButtonFormField<int>(
@@ -672,7 +836,7 @@ class _BookingFlowScreenState extends ConsumerState<BookingFlowScreen> {
                       labelText: 'Mức đặt cọc',
                       prefixIcon: Icon(
                         Icons.percent_rounded,
-                        color: AppColors.goldDark,
+                        color: AppColors.primary,
                       ),
                     ),
                     items: _depositOptions
@@ -691,42 +855,85 @@ class _BookingFlowScreenState extends ConsumerState<BookingFlowScreen> {
                         ? null
                         : (val) {
                             if (val != null) {
-                              setState(() => _depositPercent = val);
+                              setState(() {
+                                _depositPercent = val;
+                                if (!isWalkIn && val > 0) {
+                                  _paymentMethod = PaymentMethod.vietQr;
+                                }
+                              });
                             }
                           },
                   ),
                   const SizedBox(height: 12),
-                  DropdownButtonFormField<String>(
-                    key: const Key('booking_payment_method_selector'),
-                    initialValue: _paymentMethod,
-                    isExpanded: true,
-                    decoration: const InputDecoration(
-                      labelText: 'Phương thức thanh toán cọc',
-                      prefixIcon: Icon(
-                        Icons.account_balance_wallet_rounded,
-                        color: AppColors.goldDark,
+                  if (isOnlineNoDeposit)
+                    Container(
+                      key: const Key('booking_pay_at_hotel_notice'),
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 12,
                       ),
-                    ),
-                    items: _paymentOptions
-                        .map(
-                          (opt) => DropdownMenuItem<String>(
-                            value: opt.value,
+                      decoration: BoxDecoration(
+                        color: AppColors.primarySoft,
+                        borderRadius: BorderRadius.circular(
+                          AppColors.radiusControl,
+                        ),
+                        border: Border.all(color: AppColors.primaryBorder),
+                      ),
+                      child: const Row(
+                        children: [
+                          Icon(
+                            Icons.info_outline_rounded,
+                            size: 18,
+                            color: AppColors.primary,
+                          ),
+                          SizedBox(width: 10),
+                          Expanded(
                             child: Text(
-                              opt.label,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(fontSize: 13.5),
+                              'Thanh toán 0 ₫ hôm nay — thanh toán toàn bộ khi trả phòng tại khách sạn',
+                              style: TextStyle(
+                                color: AppColors.onSurface,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w500,
+                                height: 1.35,
+                              ),
                             ),
                           ),
-                        )
-                        .toList(),
-                    onChanged: _isSubmitting
-                        ? null
-                        : (val) {
-                            if (val != null) {
-                              setState(() => _paymentMethod = val);
-                            }
-                          },
-                  ),
+                        ],
+                      ),
+                    )
+                  else
+                    DropdownButtonFormField<String>(
+                      key: const Key('booking_payment_method_selector'),
+                      initialValue: dropdownPaymentMethod,
+                      isExpanded: true,
+                      decoration: const InputDecoration(
+                        labelText: 'Phương thức thanh toán cọc',
+                        prefixIcon: Icon(
+                          Icons.account_balance_wallet_rounded,
+                          color: AppColors.primary,
+                        ),
+                      ),
+                      items: availablePaymentOptions
+                          .map(
+                            (opt) => DropdownMenuItem<String>(
+                              value: opt.value,
+                              child: Text(
+                                opt.label,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(fontSize: 13.5),
+                              ),
+                            ),
+                          )
+                          .toList(),
+                      onChanged: _isSubmitting
+                          ? null
+                          : (val) {
+                              if (val != null) {
+                                setState(() => _paymentMethod = val);
+                              }
+                            },
+                    ),
                 ],
               ),
             ),
@@ -738,7 +945,7 @@ class _BookingFlowScreenState extends ConsumerState<BookingFlowScreen> {
               label: isWalkIn
                   ? 'Xác Nhận Walk-in & Check-in Ngay'
                   : (needsVietQr
-                      ? 'Tiếp Tục Thanh Toán VietQR'
+                      ? 'Tiến hành đặt phòng & Nhận mã QR'
                       : 'Xác Nhận Đặt Phòng'),
               icon: isWalkIn
                   ? Icons.how_to_reg_rounded
@@ -752,6 +959,165 @@ class _BookingFlowScreenState extends ConsumerState<BookingFlowScreen> {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildConflictRecoveryCard({
+    required BuildContext context,
+    required int currentNights,
+  }) {
+    final conflict = _conflictPayload;
+    final altRooms = (conflict?.alternativeRooms ?? const <RoomModel>[])
+        .take(3)
+        .toList(growable: false);
+
+    return Container(
+      key: _conflictCardKey,
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.statusOccupiedBg,
+        borderRadius: BorderRadius.circular(AppColors.radiusCard),
+        border: Border.all(color: const Color(0xFFFCA5A5), width: 1.5),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(
+                Icons.event_busy_rounded,
+                color: AppColors.statusOccupiedText,
+                size: 20,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Phòng bị trùng lịch đặt phòng',
+                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                        color: AppColors.statusOccupiedText,
+                        fontWeight: FontWeight.w700,
+                      ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            _conflictMessage!,
+            style: const TextStyle(
+              color: AppColors.statusOccupiedText,
+              fontSize: 13,
+              height: 1.4,
+            ),
+          ),
+          if (conflict != null && conflict.conflictingDates.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: conflict.conflictingDates
+                  .map(
+                    (d) => Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(6),
+                        border: Border.all(color: const Color(0xFFFCA5A5)),
+                      ),
+                      child: Text(
+                        d,
+                        style: AppTheme.monoStyle(
+                          fontSize: 11,
+                          color: AppColors.statusOccupiedText,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  )
+                  .toList(),
+            ),
+          ],
+          if (conflict?.nextAvailableDate != null) ...[
+            const SizedBox(height: 12),
+            LuxuryButton(
+              key: const Key('booking_conflict_apply_date_btn'),
+              label:
+                  'Đổi sang ngày trống gần nhất (${conflict!.nextAvailableDate})',
+              icon: Icons.event_repeat_rounded,
+              variant: LuxuryButtonVariant.gold,
+              isSmall: true,
+              fullWidth: true,
+              onPressed: () => _applyConflictSuggestedDate(
+                conflict.nextAvailableDate!,
+                currentNights,
+              ),
+            ),
+          ],
+          if (altRooms.isNotEmpty) ...[
+            const SizedBox(height: 14),
+            const Text(
+              'Phòng trống thay thế cùng thời gian:',
+              style: TextStyle(
+                color: AppColors.onSurface,
+                fontSize: 12.5,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const SizedBox(height: 8),
+            for (final alt in altRooms)
+              Container(
+                margin: const EdgeInsets.only(bottom: 8),
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(AppColors.radiusControl),
+                  border: Border.all(color: AppColors.hairline),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Phòng ${alt.id} • ${alt.name}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: AppColors.onSurface,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            '${alt.type} · ${CurrencyFormatter.formatVND(alt.price)}/đêm',
+                            style: AppTheme.monoStyle(
+                              fontSize: 11.5,
+                              color: AppColors.onSurfaceMuted,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    LuxuryButton(
+                      key: Key('booking_conflict_alt_room_${alt.id}'),
+                      label: 'Chọn phòng này',
+                      variant: LuxuryButtonVariant.outlineGold,
+                      isSmall: true,
+                      onPressed: () => _selectAlternativeRoom(alt),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ],
       ),
     );
   }
@@ -770,7 +1136,7 @@ class _BookingFlowScreenState extends ConsumerState<BookingFlowScreen> {
     return _buildSectionCard(
       title: 'Chọn Phòng Walk-in Cho Khách',
       icon: Icons.meeting_room_rounded,
-      borderColor: AppColors.goldPrimary.withValues(alpha: 0.7),
+      borderColor: AppColors.primaryBorder,
       child: DropdownButtonFormField<String>(
         key: const Key('walkin_room_selector'),
         initialValue: activeRoom.id,
@@ -779,7 +1145,7 @@ class _BookingFlowScreenState extends ConsumerState<BookingFlowScreen> {
           labelText: 'Phòng lưu trú',
           prefixIcon: Icon(
             Icons.vpn_key_rounded,
-            color: AppColors.goldDark,
+            color: AppColors.primary,
           ),
         ),
         items: options
@@ -798,7 +1164,11 @@ class _BookingFlowScreenState extends ConsumerState<BookingFlowScreen> {
             ? null
             : (val) {
                 if (val != null) {
-                  setState(() => _selectedRoomId = val);
+                  setState(() {
+                    _overrideRoom = null;
+                    _selectedRoomId = val;
+                    _refreshIdempotencyAndClearConflict();
+                  });
                 }
               },
       ),
@@ -826,11 +1196,11 @@ class _BookingFlowScreenState extends ConsumerState<BookingFlowScreen> {
                 children: [
                   Text(
                     room.type.toUpperCase(),
-                    style: const TextStyle(
-                      color: AppColors.goldDark,
+                    style: AppTheme.monoStyle(
                       fontSize: 11,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 1.2,
+                      color: AppColors.primary,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 1.0,
                     ),
                   ),
                   const SizedBox(height: 3),
@@ -839,17 +1209,17 @@ class _BookingFlowScreenState extends ConsumerState<BookingFlowScreen> {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          color: AppColors.navyDark,
-                          fontWeight: FontWeight.w700,
+                          color: AppColors.onSurface,
+                          fontWeight: FontWeight.w600,
                         ),
                   ),
                   const SizedBox(height: 4),
                   Text(
                     '${CurrencyFormatter.formatVND(room.price)} / đêm',
-                    style: const TextStyle(
-                      color: AppColors.goldDark,
+                    style: AppTheme.monoStyle(
                       fontSize: 13.5,
-                      fontWeight: FontWeight.w800,
+                      color: AppColors.primary,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                 ],
@@ -870,8 +1240,8 @@ class _BookingFlowScreenState extends ConsumerState<BookingFlowScreen> {
   }) {
     return Card(
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppColors.radiusLg),
-        side: BorderSide(color: borderColor ?? AppColors.borderColor),
+        borderRadius: BorderRadius.circular(AppColors.radiusCard),
+        side: BorderSide(color: borderColor ?? AppColors.hairline),
       ),
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -880,15 +1250,15 @@ class _BookingFlowScreenState extends ConsumerState<BookingFlowScreen> {
           children: [
             Row(
               children: [
-                Icon(icon, size: 19, color: AppColors.goldDark),
+                Icon(icon, size: 19, color: AppColors.primary),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     title,
                     style: const TextStyle(
-                      color: AppColors.navyDark,
+                      color: AppColors.onSurface,
                       fontSize: 14.5,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),
@@ -915,15 +1285,15 @@ class _BookingFlowScreenState extends ConsumerState<BookingFlowScreen> {
                 Icon(
                   Icons.receipt_long_rounded,
                   size: 19,
-                  color: AppColors.goldDark,
+                  color: AppColors.primary,
                 ),
                 SizedBox(width: 8),
                 Text(
                   'Tóm Tắt Chi Phí Dự Kiến',
                   style: TextStyle(
-                    color: AppColors.navyDark,
+                    color: AppColors.onSurface,
                     fontSize: 14.5,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ],
@@ -952,14 +1322,15 @@ class _BookingFlowScreenState extends ConsumerState<BookingFlowScreen> {
               label: 'Tổng giá trị đơn phòng',
               value: CurrencyFormatter.formatVND(breakdown.grandTotal),
               isStrong: true,
-              valueColor: AppColors.navyDark,
+              valueColor: AppColors.onSurface,
             ),
             const SizedBox(height: 12),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
               decoration: BoxDecoration(
-                color: AppColors.warningLight,
-                borderRadius: BorderRadius.circular(AppColors.radiusMd),
+                color: AppColors.primarySoft,
+                borderRadius: BorderRadius.circular(AppColors.radiusControl),
+                border: Border.all(color: AppColors.primaryBorder),
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -968,19 +1339,19 @@ class _BookingFlowScreenState extends ConsumerState<BookingFlowScreen> {
                     child: Text(
                       'Số Tiền Cần Đặt Cọc Ngay:',
                       style: TextStyle(
-                        color: AppColors.warningDark,
+                        color: AppColors.primary,
                         fontSize: 13.5,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),
                   Text(
                     CurrencyFormatter.formatVND(breakdown.depositNeeded),
                     key: const Key('booking_deposit_amount_text'),
-                    style: const TextStyle(
-                      color: AppColors.warningDark,
+                    style: AppTheme.monoStyle(
                       fontSize: 17,
-                      fontWeight: FontWeight.w800,
+                      color: AppColors.primary,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                 ],
@@ -1016,20 +1387,20 @@ class _StayDateTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(AppColors.radiusMd),
+      borderRadius: BorderRadius.circular(AppColors.radiusControl),
       child: InputDecorator(
         decoration: InputDecoration(
           labelText: label,
-          prefixIcon: Icon(icon, color: AppColors.goldDark, size: 18),
+          prefixIcon: Icon(icon, color: AppColors.primary, size: 18),
           contentPadding:
               const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
         ),
         child: Text(
           value,
-          style: const TextStyle(
-            color: AppColors.navyDark,
-            fontSize: 13.5,
-            fontWeight: FontWeight.w700,
+          style: AppTheme.monoStyle(
+            fontSize: 13,
+            color: AppColors.onSurface,
+            fontWeight: FontWeight.w600,
           ),
         ),
       ),
@@ -1058,20 +1429,20 @@ class _AddonCheckboxTile extends StatelessWidget {
       onChanged: onChanged,
       contentPadding: EdgeInsets.zero,
       controlAffinity: ListTileControlAffinity.leading,
-      activeColor: AppColors.goldDark,
+      activeColor: AppColors.primary,
       title: Text(
         title,
         style: const TextStyle(
-          color: AppColors.navyDark,
+          color: AppColors.onSurface,
           fontSize: 13.5,
-          fontWeight: FontWeight.w700,
+          fontWeight: FontWeight.w600,
         ),
       ),
       subtitle: Text(
         subtitle,
-        style: const TextStyle(
-          color: AppColors.goldDark,
-          fontSize: 12.5,
+        style: AppTheme.monoStyle(
+          fontSize: 12,
+          color: AppColors.primary,
           fontWeight: FontWeight.w600,
         ),
       ),
@@ -1100,16 +1471,16 @@ class _SummaryRow extends StatelessWidget {
         Text(
           label,
           style: const TextStyle(
-            color: AppColors.textSecondary,
+            color: AppColors.onSurfaceMuted,
             fontSize: 13.5,
           ),
         ),
         Text(
           value,
-          style: TextStyle(
-            color: valueColor ?? AppColors.textMain,
+          style: AppTheme.monoStyle(
             fontSize: isStrong ? 14.5 : 13.5,
-            fontWeight: isStrong ? FontWeight.w800 : FontWeight.w600,
+            color: valueColor ?? AppColors.onSurface,
+            fontWeight: isStrong ? FontWeight.w700 : FontWeight.w500,
           ),
         ),
       ],

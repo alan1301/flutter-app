@@ -3,14 +3,14 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
 import 'package:hotel_mobile_app/core/theme/app_theme.dart';
 
-/// Luxury splash screen shown while `AuthNotifier.initialize()` checks JWT & `/auth/me`.
+/// Architectural Light Luxury splash screen shown while `AuthNotifier.initialize()` checks JWT & `/auth/me`.
 class SplashScreen extends StatelessWidget {
   const SplashScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.navyDark,
+      backgroundColor: AppColors.canvas,
       body: SafeArea(
         child: Center(
           child: Padding(
@@ -22,24 +22,18 @@ class SplashScreen extends StatelessWidget {
                   width: 84,
                   height: 84,
                   decoration: BoxDecoration(
-                    color: AppColors.navyCard,
+                    color: AppColors.primarySoft,
                     shape: BoxShape.circle,
                     border: Border.all(
-                      color: AppColors.goldPrimary.withValues(alpha: 0.65),
-                      width: 2,
+                      color: AppColors.primaryBorder,
+                      width: 1.5,
                     ),
-                    boxShadow: const [
-                      BoxShadow(
-                        color: AppColors.goldGlow,
-                        blurRadius: 28,
-                      ),
-                    ],
                   ),
                   alignment: Alignment.center,
                   child: const FaIcon(
                     FontAwesomeIcons.crown,
-                    color: AppColors.goldPrimary,
-                    size: 34,
+                    color: AppColors.primary,
+                    size: 32,
                   ),
                 ),
                 const SizedBox(height: 24),
@@ -47,19 +41,21 @@ class SplashScreen extends StatelessWidget {
                   'GRAND HOTEL & RESORTS',
                   textAlign: TextAlign.center,
                   style: AppTheme.goldTitleStyle(
-                    fontSize: 22,
-                    letterSpacing: 2.2,
+                    fontSize: 20,
+                    color: AppColors.onSurface,
+                    letterSpacing: 0.8,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
                 const SizedBox(height: 8),
-                const Text(
-                  '5-STAR LUXURY EXPERIENCE',
+                Text(
+                  '5-STAR ARCHITECTURAL HOSPITALITY',
                   textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: AppColors.goldLight,
-                    fontSize: 11.5,
+                  style: AppTheme.monoStyle(
+                    fontSize: 11,
+                    color: AppColors.primary,
                     fontWeight: FontWeight.w600,
-                    letterSpacing: 3.0,
+                    letterSpacing: 1.6,
                   ),
                 ),
                 const SizedBox(height: 36),
@@ -68,14 +64,14 @@ class SplashScreen extends StatelessWidget {
                   height: 28,
                   child: CircularProgressIndicator(
                     strokeWidth: 2.5,
-                    color: AppColors.goldPrimary,
+                    color: AppColors.primary,
                   ),
                 ),
                 const SizedBox(height: 16),
                 const Text(
                   'Đang khởi tạo phiên làm việc...',
                   style: TextStyle(
-                    color: Colors.white70,
+                    color: AppColors.onSurfaceMuted,
                     fontSize: 13,
                   ),
                 ),

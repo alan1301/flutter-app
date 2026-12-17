@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
+import 'package:hotel_mobile_app/core/widgets/luxury_refresh_indicator.dart';
 import 'package:hotel_mobile_app/features/admin/shell/admin_notifications_provider.dart';
 import 'package:hotel_mobile_app/models/notification_model.dart';
 
@@ -90,28 +91,6 @@ class _AdminNotificationsSheetState
               _ConnectionStatusPill(
                 isRealtimeConnected: state.isRealtimeConnected,
               ),
-              const SizedBox(width: 4),
-              IconButton(
-                key: const Key('notif_sheet_refresh_btn'),
-                tooltip: 'Làm mới ngay',
-                onPressed: state.isSyncing
-                    ? null
-                    : () =>
-                        ref.read(adminNotificationsProvider.notifier).manualSync(),
-                icon: state.isSyncing
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: AppColors.goldDark,
-                        ),
-                      )
-                    : const Icon(
-                        Icons.refresh_rounded,
-                        color: AppColors.textSecondary,
-                      ),
-              ),
             ],
           ),
         ),
@@ -176,8 +155,7 @@ class _AdminNotificationsSheetState
         const SizedBox(height: 10),
         const Divider(height: 1),
         Expanded(
-          child: RefreshIndicator(
-            color: AppColors.goldPrimary,
+          child: LuxuryRefreshIndicator(
             onRefresh: () =>
                 ref.read(adminNotificationsProvider.notifier).manualSync(),
             child: visible.isEmpty

@@ -699,7 +699,9 @@ void main() {
         scrollable: drawerScrollable,
       );
       expect(find.byKey(const Key('admin_switch_customer_btn')), findsOneWidget);
-      expect(find.byKey(const Key('admin_drawer_sync_btn')), findsOneWidget);
+      expect(find.byKey(const Key('admin_realtime_badge')), findsOneWidget);
+      expect(find.byKey(const Key('admin_sync_btn')), findsNothing);
+      expect(find.byKey(const Key('admin_drawer_sync_btn')), findsNothing);
       expect(find.byKey(const Key('admin_logout_btn')), findsOneWidget);
 
       // Navigate to Drawer-only tab (Nhân sự) — BottomNavigationBar stays safe with unselected items

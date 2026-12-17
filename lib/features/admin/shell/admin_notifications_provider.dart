@@ -9,7 +9,10 @@ import 'package:hotel_mobile_app/core/rbac/permission_groups.dart';
 import 'package:hotel_mobile_app/core/utils/currency_formatter.dart';
 import 'package:hotel_mobile_app/core/widgets/toast_helper.dart';
 import 'package:hotel_mobile_app/features/admin/data/admin_transactions_provider.dart';
+import 'package:hotel_mobile_app/features/admin/permissions/roles_provider.dart';
+import 'package:hotel_mobile_app/features/admin/saga/sagas_provider.dart';
 import 'package:hotel_mobile_app/features/admin/shell/admin_context_provider.dart';
+import 'package:hotel_mobile_app/features/admin/staff/staff_provider.dart';
 import 'package:hotel_mobile_app/features/auth/auth_provider.dart';
 import 'package:hotel_mobile_app/features/booking/bookings_provider.dart';
 import 'package:hotel_mobile_app/features/rooms/rooms_provider.dart';
@@ -257,6 +260,7 @@ class AdminNotificationsNotifier extends Notifier<AdminNotificationsState>
       onOpen: () {
         if (!ref.mounted || !_isStarted || _isBackgrounded) return;
         state = state.copyWith(isRealtimeConnected: true);
+        unawaited(syncAll(lightSync: false, notifyNew: false));
       },
       onEvent: (eventJson) {
         if (!ref.mounted || !_isStarted || _isBackgrounded) return;
@@ -277,7 +281,12 @@ class AdminNotificationsNotifier extends Notifier<AdminNotificationsState>
     _pollTimer?.cancel();
     if (!_isStarted || _isBackgrounded) return;
     _pollTimer = Timer.periodic(pollInterval, (_) {
-      if (!_isStarted || _isBackgrounded || !ref.mounted) return;
+      if (!_isStarted ||
+          _isBackgrounded ||
+          !ref.mounted ||
+          state.isRealtimeConnected) {
+        return;
+      }
       unawaited(syncAll(lightSync: true, notifyNew: true));
     });
   }
@@ -388,6 +397,39 @@ class AdminNotificationsNotifier extends Notifier<AdminNotificationsState>
         unawaited(_syncRelatedData(bookings: true, rooms: true));
         break;
 
+      case NotificationEventType.bookingHeld:
+        if (entityId.isNotEmpty) {
+          _knownBookingIds.add(entityId);
+        }
+        _pushNotification(notif);
+        _emitToast(
+          title: notif.title,
+          message: notif.message,
+          type: ToastType.info,
+        );
+        unawaited(_syncRelatedData(bookings: true, rooms: true));
+        break;
+
+      case NotificationEventType.bookingExpired:
+        _pushNotification(notif);
+        _emitToast(
+          title: notif.title,
+          message: notif.message,
+          type: ToastType.warning,
+        );
+        unawaited(_syncRelatedData(bookings: true, rooms: true));
+        break;
+
+      case NotificationEventType.sagaCompensated:
+        _pushNotification(notif);
+        _emitToast(
+          title: notif.title,
+          message: notif.message,
+          type: ToastType.warning,
+        );
+        unawaited(_syncRelatedData(bookings: true, rooms: true, sagas: true));
+        break;
+
       case NotificationEventType.transactionCreated:
         if (entityId.isNotEmpty) {
           _knownTxIds.add(entityId);
@@ -444,6 +486,38 @@ class AdminNotificationsNotifier extends Notifier<AdminNotificationsState>
         unawaited(_syncRelatedData(rooms: true));
         break;
 
+      case NotificationEventType.roomDeleted:
+        _pushNotification(notif);
+        _emitToast(
+          title: notif.title,
+          message: notif.message,
+          type: ToastType.info,
+        );
+        unawaited(_syncRelatedData(rooms: true));
+        break;
+
+      case NotificationEventType.bookingDeleted:
+        _pushNotification(notif);
+        _emitToast(
+          title: notif.title,
+          message: notif.message,
+          type: ToastType.info,
+        );
+        unawaited(_syncRelatedData(bookings: true, rooms: true));
+        break;
+
+      case NotificationEventType.rolesUpdated:
+      case NotificationEventType.staffUpdated:
+      case NotificationEventType.staffDeleted:
+        _pushNotification(notif);
+        _emitToast(
+          title: notif.title,
+          message: notif.message,
+          type: ToastType.info,
+        );
+        unawaited(_syncRelatedData(staffAndRoles: true));
+        break;
+
       default:
         _pushNotification(notif);
         break;
@@ -454,6 +528,8 @@ class AdminNotificationsNotifier extends Notifier<AdminNotificationsState>
     bool rooms = false,
     bool bookings = false,
     bool transactions = false,
+    bool sagas = false,
+    bool staffAndRoles = false,
   }) async {
     if (!ref.mounted) return;
     if (_isSyncInFlight) {
@@ -472,6 +548,15 @@ class AdminNotificationsNotifier extends Notifier<AdminNotificationsState>
               .read(adminTransactionsProvider.notifier)
               .refresh()
               .catchError((_) {}),
+        if (sagas) ref.read(sagasProvider.notifier).refresh().catchError((_) {}),
+        if (staffAndRoles) ...[
+          ref
+              .read(adminContextProvider.notifier)
+              .loadStaffAndRoles()
+              .catchError((_) {}),
+          ref.read(staffProvider.notifier).loadStaff(force: true).catchError((_) {}),
+          ref.read(rolesProvider.notifier).loadRoles(force: true).catchError((_) {}),
+        ],
       ]);
       if (!ref.mounted) return;
 

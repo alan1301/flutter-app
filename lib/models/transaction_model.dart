@@ -13,8 +13,9 @@ abstract final class PaymentMethod {
   static const String vietQr = 'VietQR';
   static const String cash = 'Tiền mặt';
   static const String creditCard = 'Thẻ tín dụng';
+  static const String payAtHotel = 'Thanh toán tại khách sạn';
 
-  static const List<String> all = [vietQr, cash, creditCard];
+  static const List<String> all = [vietQr, cash, creditCard, payAtHotel];
 }
 
 /// Financial transaction entity matching `Transaction.java`.

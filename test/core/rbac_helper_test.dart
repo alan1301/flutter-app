@@ -286,5 +286,88 @@ void main() {
         isFalse,
       );
     });
+
+    test('AdminTabIds.sagaMonitor grants access for manage_bookings or config_permissions', () {
+      const rolesConfig = [
+        RoleModel(
+          id: 'ROLE_SYSADMIN',
+          name: 'SysAdmin',
+          permissions: {PermissionKeys.configPermissions: true},
+        ),
+        RoleModel(
+          id: 'ROLE_ADMIN',
+          name: 'Admin',
+          permissions: {PermissionKeys.manageBookings: true},
+        ),
+        RoleModel(
+          id: 'ROLE_RECEPTION',
+          name: 'Reception',
+          permissions: {PermissionKeys.manageBookings: true},
+        ),
+        RoleModel(
+          id: 'ROLE_ACCOUNTANT',
+          name: 'Accountant',
+          permissions: {PermissionKeys.manageFinances: true},
+        ),
+      ];
+
+      const sysAdmin = UserModel(
+        id: 'NV-1',
+        username: 'sys',
+        roleId: 'ROLE_SYSADMIN',
+        roles: ['ROLE_SYSADMIN'],
+      );
+      const adminUser = UserModel(
+        id: 'NV-2',
+        username: 'adm',
+        roleId: 'ROLE_ADMIN',
+        roles: ['ROLE_ADMIN'],
+      );
+      const reception = UserModel(
+        id: 'NV-3',
+        username: 'rec',
+        roleId: 'ROLE_RECEPTION',
+        roles: ['ROLE_RECEPTION'],
+      );
+      const accountant = UserModel(
+        id: 'NV-4',
+        username: 'acc',
+        roleId: 'ROLE_ACCOUNTANT',
+        roles: ['ROLE_ACCOUNTANT'],
+      );
+
+      expect(
+        RbacHelper.canAccessAdminTabForUser(
+          AdminTabIds.sagaMonitor,
+          sysAdmin,
+          rolesConfig,
+        ),
+        isTrue,
+      );
+      expect(
+        RbacHelper.canAccessAdminTabForUser(
+          AdminTabIds.sagaMonitor,
+          adminUser,
+          rolesConfig,
+        ),
+        isTrue,
+      );
+      expect(
+        RbacHelper.canAccessAdminTabForUser(
+          AdminTabIds.sagaMonitor,
+          reception,
+          rolesConfig,
+        ),
+        isTrue,
+      );
+      expect(
+        RbacHelper.canAccessAdminTabForUser(
+          AdminTabIds.sagaMonitor,
+          accountant,
+          rolesConfig,
+        ),
+        isFalse,
+      );
+    });
   });
 }

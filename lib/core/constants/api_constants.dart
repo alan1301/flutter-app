@@ -1,8 +1,10 @@
 /// API base URLs, timeouts, and endpoint paths matching the Spring Boot backend.
 abstract final class ApiConstants {
-  static const String baseUrl = 'http://103.82.26.60:2402/api';
-  static const String sseNotificationsUrl =
-      'http://103.82.26.60:2402/api/public/notifications/stream';
+  static const String baseUrl = String.fromEnvironment(
+    'API_BASE_URL',
+    defaultValue: 'http://10.0.2.2:2402/api',
+  );
+  static const String sseNotificationsUrl = '$baseUrl$publicNotificationsStream';
 
   // Request timeouts
   static const Duration connectTimeout = Duration(seconds: 20);
@@ -17,14 +19,21 @@ abstract final class ApiConstants {
 
   // Public / operations endpoints (PublicApiController)
   static const String publicRooms = '/public/rooms';
+  static const String publicRoomsAvailability = '/public/rooms/availability';
+  static String publicRoomCalendar(String id) =>
+      '/public/rooms/${Uri.encodeComponent(id)}/calendar';
   static String publicRoomById(String id) =>
       '/public/rooms/${Uri.encodeComponent(id)}';
 
   static const String publicBookings = '/public/bookings';
+  static String publicBookingConfirmPayment(String id) =>
+      '/public/bookings/${Uri.encodeComponent(id)}/confirm-payment';
   static String publicBookingStatus(String id) =>
       '/public/bookings/${Uri.encodeComponent(id)}/status';
   static String publicBookingById(String id) =>
       '/public/bookings/${Uri.encodeComponent(id)}';
+
+  static const String publicSagas = '/public/sagas';
 
   static const String publicTransactions = '/public/transactions';
   static String publicTransactionConfirm(String id) =>

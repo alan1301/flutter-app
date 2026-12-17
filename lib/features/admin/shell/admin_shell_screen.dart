@@ -17,6 +17,8 @@ import 'package:hotel_mobile_app/features/admin/ledger/admin_ledger_screen.dart'
 import 'package:hotel_mobile_app/features/admin/permissions/admin_permissions_screen.dart';
 import 'package:hotel_mobile_app/features/admin/permissions/roles_provider.dart';
 import 'package:hotel_mobile_app/features/admin/rooms/admin_rooms_screen.dart';
+import 'package:hotel_mobile_app/features/admin/saga/admin_saga_monitor_screen.dart';
+import 'package:hotel_mobile_app/features/admin/saga/sagas_provider.dart';
 import 'package:hotel_mobile_app/features/admin/shell/admin_context_provider.dart';
 import 'package:hotel_mobile_app/features/admin/shell/admin_notifications_provider.dart';
 import 'package:hotel_mobile_app/features/admin/shell/notifications_sheet.dart';
@@ -108,6 +110,11 @@ class _AdminShellScreenState extends ConsumerState<AdminShellScreen> {
       if (!rolesState.hasLoaded && !rolesState.isLoading) {
         unawaited(ref.read(rolesProvider.notifier).loadRoles());
       }
+    } else if (tabId == AdminTabIds.sagaMonitor) {
+      final sagasState = ref.read(sagasProvider);
+      if (!sagasState.hasLoaded && !sagasState.isLoading) {
+        unawaited(ref.read(sagasProvider.notifier).loadSagas());
+      }
     }
   }
 
@@ -176,7 +183,11 @@ class _AdminShellScreenState extends ConsumerState<AdminShellScreen> {
     );
 
     final pendingBookingsCount = bookings
-        .where((b) => b.status == BookingStatus.pendingCheckIn)
+        .where(
+          (b) =>
+              b.status == BookingStatus.pendingCheckIn ||
+              b.status == BookingStatus.holding,
+        )
         .length;
 
     final bottomTabs = adminCtx.bottomNavTabs;
@@ -226,22 +237,9 @@ class _AdminShellScreenState extends ConsumerState<AdminShellScreen> {
           ],
         ),
         actions: [
-          IconButton(
-            key: const Key('admin_sync_btn'),
-            tooltip: 'Đồng bộ dữ liệu',
-            onPressed: notifState.isSyncing
-                ? null
-                : () => _notificationsNotifier.manualSync(),
-            icon: notifState.isSyncing
-                ? const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: AppColors.goldPrimary,
-                    ),
-                  )
-                : const Icon(Icons.sync_rounded),
+          _RealtimeStatusChip(
+            key: const Key('admin_realtime_badge'),
+            isConnected: notifState.isRealtimeConnected,
           ),
           _NotificationBellButton(
             unreadCount: notifState.unreadCount,
@@ -272,10 +270,6 @@ class _AdminShellScreenState extends ConsumerState<AdminShellScreen> {
         onSwitchCustomer: () {
           Navigator.of(context).pop();
           context.go(AppRoutes.explore);
-        },
-        onManualSync: () {
-          Navigator.of(context).pop();
-          unawaited(_notificationsNotifier.manualSync());
         },
         onLogout: () {
           Navigator.of(context).pop();
@@ -314,8 +308,67 @@ class _AdminShellScreenState extends ConsumerState<AdminShellScreen> {
       AdminTabIds.financialLedger => const AdminLedgerScreen(),
       AdminTabIds.usersManagement => const AdminStaffScreen(),
       AdminTabIds.permissionsConfig => const AdminPermissionsScreen(),
+      AdminTabIds.sagaMonitor => const AdminSagaMonitorScreen(),
       _ => AdminDashboardScreen(onNavigateTab: _onSelectTab),
     };
+  }
+}
+
+class _RealtimeStatusChip extends StatelessWidget {
+  const _RealtimeStatusChip({
+    super.key,
+    required this.isConnected,
+  });
+
+  final bool isConnected;
+
+  @override
+  Widget build(BuildContext context) {
+    final bgColor =
+        isConnected ? AppColors.primarySoft : AppColors.statusPendingBg;
+    final borderColor =
+        isConnected ? AppColors.primaryBorder : AppColors.hairline;
+    final dotColor =
+        isConnected ? AppColors.primary : AppColors.statusPendingDot;
+    final textColor =
+        isConnected ? AppColors.primary : AppColors.statusPendingText;
+
+    return Tooltip(
+      message: isConnected
+          ? 'Đang đồng bộ thời gian thực qua SSE'
+          : 'Mất kết nối SSE — đang tự động kết nối lại',
+      child: Container(
+        margin: const EdgeInsets.symmetric(vertical: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        decoration: BoxDecoration(
+          color: bgColor,
+          borderRadius: BorderRadius.circular(AppColors.radiusFull),
+          border: Border.all(color: borderColor),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 7,
+              height: 7,
+              decoration: BoxDecoration(
+                color: dotColor,
+                shape: BoxShape.circle,
+              ),
+            ),
+            const SizedBox(width: 6),
+            Text(
+              isConnected ? 'Realtime' : 'Đang kết nối',
+              style: AppTheme.monoStyle(
+                fontSize: 11,
+                color: textColor,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }
 
@@ -357,7 +410,7 @@ class _NotificationBellButton extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: AppColors.danger,
                   borderRadius: BorderRadius.circular(99),
-                  border: Border.all(color: AppColors.navyDark, width: 1.2),
+                  border: Border.all(color: AppColors.surface, width: 1.2),
                 ),
                 alignment: Alignment.center,
                 child: Text(
@@ -383,7 +436,7 @@ class _NotificationBellButton extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: AppColors.success,
                   shape: BoxShape.circle,
-                  border: Border.all(color: AppColors.navyDark, width: 1.5),
+                  border: Border.all(color: AppColors.surface, width: 1.5),
                 ),
               ),
             ),
@@ -402,7 +455,6 @@ class _AdminDrawer extends StatelessWidget {
     required this.onSelectSimulatedStaff,
     required this.onOpenProfile,
     required this.onSwitchCustomer,
-    required this.onManualSync,
     required this.onLogout,
   });
 
@@ -413,7 +465,6 @@ class _AdminDrawer extends StatelessWidget {
   final ValueChanged<String> onSelectSimulatedStaff;
   final VoidCallback onOpenProfile;
   final VoidCallback onSwitchCustomer;
-  final VoidCallback onManualSync;
   final VoidCallback onLogout;
 
   @override
@@ -434,7 +485,7 @@ class _AdminDrawer extends StatelessWidget {
     ];
 
     return Drawer(
-      backgroundColor: AppColors.navySidebar,
+      backgroundColor: AppColors.surface,
       child: SafeArea(
         child: ListView(
           padding: EdgeInsets.zero,
@@ -447,14 +498,14 @@ class _AdminDrawer extends StatelessWidget {
                     width: 42,
                     height: 42,
                     decoration: BoxDecoration(
-                      color: AppColors.navyCard,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: AppColors.goldPrimary),
+                      color: AppColors.primarySoft,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: AppColors.primaryBorder),
                     ),
                     alignment: Alignment.center,
                     child: const FaIcon(
                       FontAwesomeIcons.crown,
-                      color: AppColors.goldPrimary,
+                      color: AppColors.primary,
                       size: 18,
                     ),
                   ),
@@ -467,13 +518,13 @@ class _AdminDrawer extends StatelessWidget {
                           'GRAND HOTEL',
                           style: AppTheme.goldTitleStyle(
                             fontSize: 15,
-                            color: AppColors.goldPrimary,
+                            color: AppColors.primary,
                           ),
                         ),
                         const Text(
                           'Quản Trị Khách Sạn',
                           style: TextStyle(
-                            color: AppColors.textMuted,
+                            color: AppColors.onSurfaceMuted,
                             fontSize: 11.5,
                           ),
                         ),
@@ -492,21 +543,19 @@ class _AdminDrawer extends StatelessWidget {
                 child: Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: AppColors.navyCard,
+                    color: AppColors.canvas,
                     borderRadius: BorderRadius.circular(14),
-                    border: Border.all(
-                      color: AppColors.goldPrimary.withValues(alpha: 0.35),
-                    ),
+                    border: Border.all(color: AppColors.hairline),
                   ),
                   child: Row(
                     children: [
                       CircleAvatar(
                         radius: 18,
-                        backgroundColor: AppColors.goldPrimary,
+                        backgroundColor: AppColors.primary,
                         child: Text(
                           avatarChar,
                           style: const TextStyle(
-                            color: AppColors.textOnGold,
+                            color: Colors.white,
                             fontWeight: FontWeight.w800,
                           ),
                         ),
@@ -521,7 +570,7 @@ class _AdminDrawer extends StatelessWidget {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
-                                color: Colors.white,
+                                color: AppColors.onSurface,
                                 fontSize: 13.5,
                                 fontWeight: FontWeight.w700,
                               ),
@@ -531,7 +580,7 @@ class _AdminDrawer extends StatelessWidget {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
-                                color: AppColors.goldLight,
+                                color: AppColors.primary,
                                 fontSize: 11.5,
                                 fontWeight: FontWeight.w600,
                               ),
@@ -541,7 +590,7 @@ class _AdminDrawer extends StatelessWidget {
                       ),
                       const Icon(
                         Icons.chevron_right_rounded,
-                        color: AppColors.textMuted,
+                        color: AppColors.onSurfaceSubtle,
                       ),
                     ],
                   ),
@@ -556,11 +605,9 @@ class _AdminDrawer extends StatelessWidget {
                   key: const Key('admin_role_simulator_box'),
                   padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
                   decoration: BoxDecoration(
-                    color: AppColors.navyAccent,
+                    color: AppColors.primarySoft,
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: AppColors.goldPrimary.withValues(alpha: 0.3),
-                    ),
+                    border: Border.all(color: AppColors.primaryBorder),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -570,7 +617,7 @@ class _AdminDrawer extends StatelessWidget {
                           Icon(
                             Icons.verified_user_outlined,
                             size: 14,
-                            color: AppColors.goldPrimary,
+                            color: AppColors.primary,
                           ),
                           SizedBox(width: 6),
                           Expanded(
@@ -579,7 +626,7 @@ class _AdminDrawer extends StatelessWidget {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                color: AppColors.goldLight,
+                                color: AppColors.primary,
                                 fontSize: 11,
                                 fontWeight: FontWeight.w700,
                               ),
@@ -591,14 +638,14 @@ class _AdminDrawer extends StatelessWidget {
                         child: DropdownButton<String>(
                           key: const Key('admin_role_simulator_dropdown'),
                           isExpanded: true,
-                          dropdownColor: AppColors.navyCard,
-                          iconEnabledColor: AppColors.goldPrimary,
+                          dropdownColor: AppColors.surface,
+                          iconEnabledColor: AppColors.primary,
                           value: simulatorChoices
                                   .any((s) => s.id == adminCtx.activeStaffId)
                               ? adminCtx.activeStaffId
                               : simulatorChoices.first.id,
                           style: const TextStyle(
-                            color: Colors.white,
+                            color: AppColors.onSurface,
                             fontSize: 12.5,
                             fontWeight: FontWeight.w600,
                           ),
@@ -627,15 +674,15 @@ class _AdminDrawer extends StatelessWidget {
               ),
             ],
             const SizedBox(height: 10),
-            const Divider(color: Colors.white12, height: 1),
+            const Divider(color: AppColors.hairline, height: 1),
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 10),
               child: Column(
                 children: adminCtx.allowedTabs.map((tab) {
                   final isSelected = tab.id == adminCtx.activeTabId;
                   int? badgeCount;
-                  Color badgeColor = AppColors.goldPrimary;
-                  Color badgeTextColor = AppColors.textOnGold;
+                  Color badgeColor = AppColors.primary;
+                  Color badgeTextColor = Colors.white;
 
                   if (tab.id == AdminTabIds.bookingsManagement &&
                       pendingBookingsCount > 0) {
@@ -656,21 +703,20 @@ class _AdminDrawer extends StatelessWidget {
                         borderRadius: BorderRadius.circular(12),
                       ),
                       selected: isSelected,
-                      selectedTileColor:
-                          AppColors.goldPrimary.withValues(alpha: 0.16),
+                      selectedTileColor: AppColors.primarySoft,
                       leading: Icon(
                         isSelected ? tab.activeIcon : tab.icon,
                         color: isSelected
-                            ? AppColors.goldPrimary
-                            : AppColors.textMuted,
+                            ? AppColors.primary
+                            : AppColors.onSurfaceSubtle,
                         size: 20,
                       ),
                       title: Text(
                         tab.label,
                         style: TextStyle(
                           color: isSelected
-                              ? AppColors.goldLight
-                              : Colors.white.withValues(alpha: 0.9),
+                              ? AppColors.primary
+                              : AppColors.onSurface,
                           fontSize: 13.5,
                           fontWeight:
                               isSelected ? FontWeight.w700 : FontWeight.w500,
@@ -702,7 +748,7 @@ class _AdminDrawer extends StatelessWidget {
                 }).toList(growable: false),
               ),
             ),
-            const Divider(color: Colors.white12, height: 1),
+            const Divider(color: AppColors.hairline, height: 1),
             Padding(
               padding: const EdgeInsets.fromLTRB(14, 10, 14, 14),
               child: Column(
@@ -712,8 +758,9 @@ class _AdminDrawer extends StatelessWidget {
                     key: const Key('admin_switch_customer_btn'),
                     onPressed: onSwitchCustomer,
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: AppColors.goldLight,
-                      side: const BorderSide(color: AppColors.goldPrimary),
+                      foregroundColor: AppColors.primary,
+                      side: const BorderSide(color: AppColors.primaryBorder),
+                      backgroundColor: AppColors.primarySoft,
                       padding: const EdgeInsets.symmetric(vertical: 11),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(10),
@@ -723,24 +770,6 @@ class _AdminDrawer extends StatelessWidget {
                     label: const Text(
                       'Xem Trang Khách',
                       style: TextStyle(fontWeight: FontWeight.w700),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  OutlinedButton.icon(
-                    key: const Key('admin_drawer_sync_btn'),
-                    onPressed: onManualSync,
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: Colors.white,
-                      side: const BorderSide(color: Colors.white24),
-                      padding: const EdgeInsets.symmetric(vertical: 11),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                    ),
-                    icon: const Icon(Icons.sync_rounded, size: 18),
-                    label: const Text(
-                      'Đồng bộ dữ liệu',
-                      style: TextStyle(fontWeight: FontWeight.w600),
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -781,8 +810,8 @@ class _AdminBottomNavBar extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: const BoxDecoration(
-        color: AppColors.navyDark,
-        border: Border(top: BorderSide(color: AppColors.navyAccent)),
+        color: AppColors.surface,
+        border: Border(top: BorderSide(color: AppColors.hairline)),
       ),
       child: SafeArea(
         top: false,
@@ -792,8 +821,8 @@ class _AdminBottomNavBar extends StatelessWidget {
             children: tabs.map((tab) {
               final selected = tab.id == activeTabId;
               int? badgeCount;
-              Color badgeColor = AppColors.goldPrimary;
-              Color badgeTextColor = AppColors.textOnGold;
+              Color badgeColor = AppColors.primary;
+              Color badgeTextColor = Colors.white;
 
               if (tab.id == AdminTabIds.bookingsManagement &&
                   pendingBookingsCount > 0) {
@@ -818,8 +847,8 @@ class _AdminBottomNavBar extends StatelessWidget {
                           Icon(
                             selected ? tab.activeIcon : tab.icon,
                             color: selected
-                                ? AppColors.goldPrimary
-                                : AppColors.textMuted,
+                                ? AppColors.primary
+                                : AppColors.onSurfaceSubtle,
                             size: 22,
                           ),
                           if (badgeCount != null)
@@ -857,8 +886,8 @@ class _AdminBottomNavBar extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           color: selected
-                              ? AppColors.goldPrimary
-                              : AppColors.textMuted,
+                              ? AppColors.primary
+                              : AppColors.onSurfaceSubtle,
                           fontSize: 11,
                           fontWeight:
                               selected ? FontWeight.w700 : FontWeight.w500,

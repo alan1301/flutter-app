@@ -66,6 +66,111 @@ class RoomsRepository {
     return apiResponse.data ?? const [];
   }
 
+  /// Fetches date-range room availability via `GET /public/rooms/availability`.
+  Future<List<RoomModel>> getRoomsAvailability({
+    required String checkIn,
+    required String checkOut,
+    String type = 'ALL',
+    int? guests,
+  }) async {
+    final response = await dioClient.get<dynamic>(
+      ApiConstants.publicRoomsAvailability,
+      queryParameters: <String, dynamic>{
+        'checkIn': checkIn.trim(),
+        'checkOut': checkOut.trim(),
+        'type': type.trim().isNotEmpty ? type.trim() : 'ALL',
+        if (guests != null && guests > 0) 'guests': guests,
+      },
+    );
+    final envelopeMap = _extractEnvelopeMap(
+      response.data,
+      fallbackError: 'Không thể kiểm tra lịch phòng trống lúc này.',
+    );
+
+    final apiResponse = ApiResponse<List<RoomModel>>.fromJson(
+      envelopeMap,
+      (data) {
+        if (data is! List) {
+          throw const ApiException(
+            message: 'Dữ liệu lịch phòng trống không hợp lệ.',
+            type: ApiErrorType.unknown,
+          );
+        }
+        return data.map((item) {
+          if (item is Map<String, dynamic>) {
+            return RoomModel.fromJson(item);
+          }
+          if (item is Map) {
+            return RoomModel.fromJson(Map<String, dynamic>.from(item));
+          }
+          throw const ApiException(
+            message: 'Dữ liệu phòng trống không đúng định dạng.',
+            type: ApiErrorType.unknown,
+          );
+        }).toList();
+      },
+    );
+
+    if (!apiResponse.success) {
+      final msg = apiResponse.message.trim().isNotEmpty
+          ? apiResponse.message.trim()
+          : 'Không thể kiểm tra lịch phòng trống.';
+      throw ApiException(
+        message: msg,
+        type: ApiErrorType.badRequest,
+      );
+    }
+
+    return apiResponse.data ?? const [];
+  }
+
+  /// Fetches per-room booked & held dates via `GET /public/rooms/{id}/calendar`.
+  Future<RoomCalendarModel> getRoomCalendar(
+    String roomId, {
+    String? from,
+    String? to,
+  }) async {
+    final response = await dioClient.get<dynamic>(
+      ApiConstants.publicRoomCalendar(roomId),
+      queryParameters: <String, dynamic>{
+        if (from != null && from.trim().isNotEmpty) 'from': from.trim(),
+        if (to != null && to.trim().isNotEmpty) 'to': to.trim(),
+      },
+    );
+    final envelopeMap = _extractEnvelopeMap(
+      response.data,
+      fallbackError: 'Không thể tải lịch trống của phòng.',
+    );
+
+    final apiResponse = ApiResponse<RoomCalendarModel>.fromJson(
+      envelopeMap,
+      (data) {
+        if (data is Map<String, dynamic>) {
+          return RoomCalendarModel.fromJson(data);
+        }
+        if (data is Map) {
+          return RoomCalendarModel.fromJson(Map<String, dynamic>.from(data));
+        }
+        throw const ApiException(
+          message: 'Dữ liệu lịch phòng không hợp lệ.',
+          type: ApiErrorType.unknown,
+        );
+      },
+    );
+
+    if (!apiResponse.success || apiResponse.data == null) {
+      final msg = apiResponse.message.trim().isNotEmpty
+          ? apiResponse.message.trim()
+          : 'Không thể tải lịch trống của phòng.';
+      throw ApiException(
+        message: msg,
+        type: ApiErrorType.badRequest,
+      );
+    }
+
+    return apiResponse.data!;
+  }
+
   /// Creates or updates a room via `POST /public/rooms`.
   Future<RoomModel> saveRoom(RoomModel room) async {
     final response = await dioClient.post<dynamic>(

@@ -42,6 +42,7 @@ abstract final class AppRoutes {
   static const String adminDashboard = '/admin/dashboard';
   static const String adminRooms = '/admin/rooms';
   static const String adminBookings = '/admin/bookings';
+  static const String adminSagas = '/admin/sagas';
   static const String adminLedger = '/admin/ledger';
   static const String adminStaff = '/admin/staff';
   static const String adminPermissions = '/admin/permissions';
@@ -223,6 +224,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.adminBookings,
         builder: (context, state) =>
             const AdminShellScreen(initialTabId: AdminTabIds.bookingsManagement),
+      ),
+      GoRoute(
+        path: AppRoutes.adminSagas,
+        builder: (context, state) =>
+            const AdminShellScreen(initialTabId: AdminTabIds.sagaMonitor),
       ),
       GoRoute(
         path: AppRoutes.adminLedger,

@@ -646,11 +646,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: AppColors.navyDark,
-        borderRadius: BorderRadius.circular(AppColors.radiusLg),
+        color: AppColors.primarySoft,
+        borderRadius: BorderRadius.circular(AppColors.radiusCard),
         border: Border.all(
-          color: AppColors.goldPrimary.withValues(alpha: 0.45),
-          width: 1.5,
+          color: AppColors.primaryBorder,
+          width: 1,
         ),
       ),
       child: Column(
@@ -660,14 +660,14 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             children: [
               const Icon(
                 Icons.workspace_premium_rounded,
-                color: AppColors.goldPrimary,
+                color: AppColors.primary,
               ),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   'Quyền Quản Trị & Vận Hành',
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        color: AppColors.goldLight,
+                        color: AppColors.onSurface,
                         fontWeight: FontWeight.w700,
                       ),
                 ),
@@ -678,7 +678,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           Text(
             'Tài khoản ${user.roleName.isNotEmpty ? user.roleName : user.normalizedRoleId} có quyền chuyển sang bảng điều khiển nội bộ.',
             style: const TextStyle(
-              color: Colors.white70,
+              color: AppColors.onSurfaceMuted,
               fontSize: 12.5,
               height: 1.4,
             ),

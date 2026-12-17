@@ -5,6 +5,25 @@ import 'package:hotel_mobile_app/core/theme/app_theme.dart';
 import 'package:hotel_mobile_app/core/widgets/toast_helper.dart';
 import 'package:hotel_mobile_app/features/auth/auth_provider.dart';
 
+/// Scroll behavior disabling Material 3 stretch overscroll distortion and
+/// enabling smooth elastic bounce physics across all scrollables.
+class LuxuryScrollBehavior extends MaterialScrollBehavior {
+  const LuxuryScrollBehavior();
+
+  @override
+  Widget buildOverscrollIndicator(
+    BuildContext context,
+    Widget child,
+    ScrollableDetails details,
+  ) {
+    return child;
+  }
+
+  @override
+  ScrollPhysics getScrollPhysics(BuildContext context) =>
+      const BouncingScrollPhysics();
+}
+
 /// Root application widget configured with luxury themes, auth bootstrap, and GoRouter.
 class GrandHotelApp extends ConsumerStatefulWidget {
   const GrandHotelApp({super.key});
@@ -56,6 +75,7 @@ class _GrandHotelAppState extends ConsumerState<GrandHotelApp> {
       title: 'Grand Hotel',
       scaffoldMessengerKey: _scaffoldMessengerKey,
       debugShowCheckedModeBanner: false,
+      scrollBehavior: const LuxuryScrollBehavior(),
       theme: AppTheme.lightTheme,
       darkTheme: AppTheme.darkTheme,
       themeMode: ThemeMode.light,

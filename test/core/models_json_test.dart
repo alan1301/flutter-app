@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hotel_mobile_app/core/rbac/permission_groups.dart';
+import 'package:hotel_mobile_app/models/booking_conflict_model.dart';
 import 'package:hotel_mobile_app/models/booking_model.dart';
+import 'package:hotel_mobile_app/models/booking_saga_model.dart';
 import 'package:hotel_mobile_app/models/notification_model.dart';
 import 'package:hotel_mobile_app/models/role_model.dart';
 import 'package:hotel_mobile_app/models/room_model.dart';
@@ -82,6 +84,58 @@ void main() {
 
       final cleaning = room.copyWith(status: RoomStatus.cleaning);
       expect(cleaning.isCleaning, isTrue);
+
+      final availRoom = RoomModel.fromJson({
+        'id': '102',
+        'name': 'Deluxe Availability DTO',
+        'type': 'Standard',
+        'price': 2000000,
+        'status': RoomStatus.available,
+        'availableForRange': false,
+        'availabilityState': RoomAvailabilityState.held,
+        'nights': 3,
+        'estimatedTotal': 6000000,
+        'nextAvailableDate': '2026-12-20',
+        'holdExpiresAt': '2026-12-10T12:00:00Z',
+        'conflictRanges': [
+          {
+            'checkIn': '2026-12-11',
+            'checkOut': '2026-12-14',
+            'status': 'HELD',
+            'bookingId': 'BK-HOLD-1',
+            'holdExpiresAt': '2026-12-10T12:00:00Z',
+          },
+        ],
+      });
+      expect(availRoom.availableForRange, isFalse);
+      expect(availRoom.availabilityState, RoomAvailabilityState.held);
+      expect(availRoom.nights, 3);
+      expect(availRoom.estimatedTotal, 6000000.0);
+      expect(availRoom.nextAvailableDate, '2026-12-20');
+      expect(availRoom.holdExpiresAt, DateTime.utc(2026, 12, 10, 12, 0));
+      expect(availRoom.conflictRanges, hasLength(1));
+      expect(availRoom.conflictRanges.first.bookingId, 'BK-HOLD-1');
+
+      final calendar = RoomCalendarModel.fromJson({
+        'roomId': '102',
+        'roomName': 'Deluxe Availability DTO',
+        'from': '2026-12-01',
+        'to': '2027-01-01',
+        'bookedDates': ['2026-12-05'],
+        'heldDates': ['2026-12-11', '2026-12-12'],
+        'ranges': [
+          {
+            'checkIn': '2026-12-11',
+            'checkOut': '2026-12-13',
+            'status': 'HELD',
+            'bookingId': 'BK-HOLD-1',
+          },
+        ],
+      });
+      expect(calendar.roomId, '102');
+      expect(calendar.bookedDates, ['2026-12-05']);
+      expect(calendar.heldDates, ['2026-12-11', '2026-12-12']);
+      expect(calendar.ranges.single.status, 'HELD');
     });
   });
 
@@ -128,6 +182,95 @@ void main() {
 
       final checkedIn = booking.copyWith(status: BookingStatus.checkedIn);
       expect(checkedIn.isCheckedIn, isTrue);
+
+      final heldBooking = BookingModel.fromJson({
+        'id': 'BK-HOLD-99',
+        'customerName': 'Phạm Minh C',
+        'roomId': '202',
+        'checkIn': '2026-12-15',
+        'checkOut': '2026-12-17',
+        'guestCount': 3,
+        'status': BookingStatus.holding,
+        'sagaId': 'SAGA-99',
+        'idempotencyKey': 'idem-key-99',
+        'holdExpiresAt': '2026-12-10T10:10:00Z',
+        'cancelReason': 'Hết thời gian giữ chỗ',
+        'cancelledAt': '2026-12-10T10:11:00Z',
+      });
+      expect(heldBooking.sagaId, 'SAGA-99');
+      expect(heldBooking.idempotencyKey, 'idem-key-99');
+      expect(heldBooking.guestCount, 3);
+      expect(heldBooking.holdExpiresAt, DateTime.utc(2026, 12, 10, 10, 10));
+      expect(heldBooking.cancelReason, 'Hết thời gian giữ chỗ');
+      expect(heldBooking.cancelledAt, DateTime.utc(2026, 12, 10, 10, 11));
+      expect(heldBooking.isHolding, isTrue);
+      expect(heldBooking.toJson()['guestCount'], 3);
+      expect(heldBooking.toJson().containsKey('holdExpiresAt'), isFalse);
+
+      final expired = heldBooking.copyWith(status: BookingStatus.expiredHold);
+      expect(expired.isExpiredHold, isTrue);
+    });
+  });
+
+  group('BookingConflictPayload & BookingSagaModel', () {
+    test('parses 409 conflict payload and Saga execution steps', () {
+      final conflict = BookingConflictPayload.fromJson({
+        'roomId': '101',
+        'requestedCheckIn': '2026-12-11',
+        'requestedCheckOut': '2026-12-13',
+        'conflictingDates': ['2026-12-11', '2026-12-12'],
+        'nextAvailableDate': '2026-12-14',
+        'alternativeRooms': [
+          {
+            'id': '102',
+            'name': 'Deluxe Garden',
+            'type': 'Standard',
+            'price': 2400000,
+            'status': RoomStatus.available,
+          },
+        ],
+      });
+      expect(conflict.roomId, '101');
+      expect(conflict.conflictingDates, ['2026-12-11', '2026-12-12']);
+      expect(conflict.nextAvailableDate, '2026-12-14');
+      expect(conflict.alternativeRooms.single.id, '102');
+
+      final saga = BookingSagaModel.fromJson({
+        'id': 'SAGA-500',
+        'sagaType': 'ONLINE_VIETQR_BOOKING',
+        'bookingId': 'BK-500',
+        'roomId': '101',
+        'checkIn': '2026-12-11',
+        'checkOut': '2026-12-13',
+        'idempotencyKey': 'idem-500',
+        'status': 'COMPENSATED',
+        'currentStep': 'RELEASE_LOCKS',
+        'failureReason': 'Giả lập lỗi thanh toán',
+        'createdAt': '2026-12-10T09:00:00.000Z',
+        'updatedAt': '2026-12-10T09:00:01.250Z',
+        'steps': [
+          {
+            'stepName': 'LOCK_INVENTORY',
+            'action': 'FORWARD',
+            'status': 'COMPLETED',
+            'detail': 'Đã khóa 2 đêm',
+            'timestamp': '2026-12-10T09:00:00.100Z',
+          },
+          {
+            'stepName': 'RELEASE_LOCKS',
+            'action': 'COMPENSATE',
+            'status': 'COMPLETED',
+            'detail': 'Đã giải phóng khóa',
+            'timestamp': '2026-12-10T09:00:01.200Z',
+          },
+        ],
+      });
+      expect(saga.id, 'SAGA-500');
+      expect(saga.status, 'COMPENSATED');
+      expect(saga.durationMs, 1250);
+      expect(saga.steps, hasLength(2));
+      expect(saga.steps[0].displayLabel, kSagaStepLabelsVi['LOCK_INVENTORY']);
+      expect(saga.steps[1].isCompensate, isTrue);
     });
   });
 
@@ -230,6 +373,90 @@ void main() {
       expect(roomUpd.category, 'room');
       expect(roomUpd.targetTab, AdminTabIds.roomsManagement);
       expect(NotificationModel.fromJson(roomUpd.toJson()), roomUpd);
+
+      final bkHeld = NotificationModel.fromSseEvent({
+        'eventId': 'evt-4',
+        'type': NotificationEventType.bookingHeld,
+        'timestamp': '2026-12-10T09:10:00Z',
+        'data': {
+          'id': 'BK-200',
+          'roomId': '202',
+          'customerName': 'Lê D',
+          'totalAmount': 2500000,
+        },
+      });
+      expect(bkHeld.id, 'bk-held-BK-200');
+      expect(bkHeld.title, 'Đang giữ chỗ VietQR');
+      expect(bkHeld.targetTab, AdminTabIds.bookingsManagement);
+
+      final bkExpired = NotificationModel.fromSseEvent({
+        'eventId': 'evt-5',
+        'type': NotificationEventType.bookingExpired,
+        'timestamp': '2026-12-10T09:20:00Z',
+        'data': {
+          'id': 'BK-200',
+          'roomId': '202',
+          'customerName': 'Lê D',
+        },
+      });
+      expect(bkExpired.id, 'bk-exp-BK-200');
+      expect(bkExpired.title, 'Hết hạn giữ chỗ VietQR');
+
+      final sagaComp = NotificationModel.fromSseEvent({
+        'eventId': 'evt-6',
+        'type': NotificationEventType.sagaCompensated,
+        'timestamp': '2026-12-10T09:25:00Z',
+        'data': {
+          'id': 'SAGA-200',
+          'bookingId': 'BK-200',
+          'roomId': '202',
+          'failureReason': 'Hết hạn giữ chỗ',
+        },
+      });
+      expect(sagaComp.id, 'saga-comp-SAGA-200');
+      expect(sagaComp.title, 'Saga Compensation đã kích hoạt');
+      expect(sagaComp.targetTab, AdminTabIds.sagaMonitor);
+
+      final roleUpd = NotificationModel.fromSseEvent({
+        'eventId': 'evt-7',
+        'type': NotificationEventType.rolesUpdated,
+        'timestamp': '2026-12-10T09:30:00Z',
+        'data': {
+          'id': 'ROLE_ADMIN',
+          'name': 'Giám Đốc',
+        },
+      });
+      expect(roleUpd.targetTab, AdminTabIds.permissionsConfig);
+      expect(roleUpd.message, contains('Giám Đốc'));
+
+      final staffUpd = NotificationModel.fromSseEvent({
+        'eventId': 'evt-8',
+        'type': NotificationEventType.staffUpdated,
+        'timestamp': '2026-12-10T09:31:00Z',
+        'data': {
+          'id': 'NV-10',
+          'name': 'Nguyễn Lê Tân',
+        },
+      });
+      expect(staffUpd.targetTab, AdminTabIds.usersManagement);
+
+      final roomDel = NotificationModel.fromSseEvent({
+        'eventId': 'evt-9',
+        'type': NotificationEventType.roomDeleted,
+        'timestamp': '2026-12-10T09:32:00Z',
+        'data': {'id': '502'},
+      });
+      expect(roomDel.id, 'room-del-502');
+      expect(roomDel.targetTab, AdminTabIds.roomsManagement);
+
+      final bkDel = NotificationModel.fromSseEvent({
+        'eventId': 'evt-10',
+        'type': NotificationEventType.bookingDeleted,
+        'timestamp': '2026-12-10T09:33:00Z',
+        'data': {'id': 'BK-999'},
+      });
+      expect(bkDel.id, 'bk-del-BK-999');
+      expect(bkDel.targetTab, AdminTabIds.bookingsManagement);
     });
   });
 }

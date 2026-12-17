@@ -7,6 +7,7 @@ enum ApiErrorType {
   unauthorized,
   forbidden,
   rateLimited,
+  conflict,
   badRequest,
   notFound,
   serverError,
@@ -23,6 +24,7 @@ class ApiException implements Exception {
     required this.type,
     this.statusCode,
     this.originalError,
+    this.rawData,
   });
 
   factory ApiException.fromDioException(DioException error) {
@@ -66,10 +68,13 @@ class ApiException implements Exception {
 
       case DioExceptionType.badResponse:
         final statusCode = error.response?.statusCode;
-        final serverMessage = _extractServerMessage(error.response?.data);
+        final responseData = error.response?.data;
+        final serverMessage = _extractServerMessage(responseData);
+        final rawData = _extractRawData(responseData);
         return _fromStatusCode(
           statusCode: statusCode,
           serverMessage: serverMessage,
+          rawData: rawData,
           originalError: error,
         );
 
@@ -104,16 +109,19 @@ class ApiException implements Exception {
   final int? statusCode;
   final ApiErrorType type;
   final Object? originalError;
+  final dynamic rawData;
 
   bool get isUnauthorized => type == ApiErrorType.unauthorized;
   bool get isForbidden => type == ApiErrorType.forbidden;
   bool get isRateLimited => type == ApiErrorType.rateLimited;
+  bool get isConflict => type == ApiErrorType.conflict;
   bool get isTimeout => type == ApiErrorType.timeout;
   bool get isNetworkError => type == ApiErrorType.noInternet;
 
   static ApiException _fromStatusCode({
     required int? statusCode,
     required String? serverMessage,
+    required dynamic rawData,
     required DioException originalError,
   }) {
     final localized = _localizeServerMessage(serverMessage, statusCode);
@@ -145,12 +153,23 @@ class ApiException implements Exception {
         originalError: originalError,
       );
     }
+    if (statusCode == 409) {
+      return ApiException(
+        message: localized ??
+            'Phòng đã có người đặt hoặc đang được giữ chỗ trong khoảng ngày đã chọn.',
+        type: ApiErrorType.conflict,
+        statusCode: 409,
+        originalError: originalError,
+        rawData: rawData,
+      );
+    }
     if (statusCode == 400) {
       return ApiException(
         message: localized ?? 'Dữ liệu yêu cầu không hợp lệ.',
         type: ApiErrorType.badRequest,
         statusCode: 400,
         originalError: originalError,
+        rawData: rawData,
       );
     }
     if (statusCode == 404) {
@@ -245,6 +264,26 @@ class ApiException implements Exception {
       }
       if (!trimmed.startsWith('<')) {
         return trimmed;
+      }
+    }
+    return null;
+  }
+
+  static dynamic _extractRawData(Object? data) {
+    if (data is Map) {
+      return data['data'];
+    }
+    if (data is String) {
+      final trimmed = data.trim();
+      if (trimmed.startsWith('{')) {
+        try {
+          final decoded = jsonDecode(trimmed);
+          if (decoded is Map) {
+            return decoded['data'];
+          }
+        } catch (_) {
+          // Ignore malformed JSON body
+        }
       }
     }
     return null;

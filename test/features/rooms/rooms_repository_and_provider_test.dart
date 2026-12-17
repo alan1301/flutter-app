@@ -220,17 +220,135 @@ void main() {
       expect(requests[1].method, 'DELETE');
       expect(requests[1].path, ApiConstants.publicRoomById('502'));
     });
+
+    test('getRoomsAvailability sends checkIn/checkOut/type/guests and parses availability DTO', () async {
+      late RequestOptions capturedOptions;
+      final client = DioClient(
+        secureStorage: _MemorySecureStorage(),
+        httpClientAdapter: _StubAdapter((options) async {
+          capturedOptions = options;
+          return _jsonResponse({
+            'success': true,
+            'message': 'OK',
+            'data': [
+              {
+                'id': '101',
+                'name': 'Deluxe Hướng Phố',
+                'type': 'Standard',
+                'price': 1500000,
+                'status': RoomStatus.available,
+                'availableForRange': false,
+                'availabilityState': RoomAvailabilityState.booked,
+                'nights': 2,
+                'estimatedTotal': 3000000,
+                'nextAvailableDate': '2026-12-15',
+                'conflictRanges': [
+                  {'checkIn': '2026-12-11', 'checkOut': '2026-12-13'},
+                ],
+              },
+            ],
+          });
+        }),
+      );
+
+      final repo = RoomsRepository(dioClient: client);
+      final rooms = await repo.getRoomsAvailability(
+        checkIn: '2026-12-11',
+        checkOut: '2026-12-13',
+        type: 'Suite',
+        guests: 2,
+      );
+
+      expect(capturedOptions.method, 'GET');
+      expect(capturedOptions.path, ApiConstants.publicRoomsAvailability);
+      expect(capturedOptions.queryParameters, {
+        'checkIn': '2026-12-11',
+        'checkOut': '2026-12-13',
+        'type': 'Suite',
+        'guests': 2,
+      });
+      expect(rooms, hasLength(1));
+      expect(rooms.first.availableForRange, isFalse);
+      expect(rooms.first.availabilityState, RoomAvailabilityState.booked);
+      expect(rooms.first.nights, 2);
+      expect(rooms.first.estimatedTotal, 3000000.0);
+      expect(rooms.first.nextAvailableDate, '2026-12-15');
+      expect(rooms.first.conflictRanges, hasLength(1));
+      expect(rooms.first.conflictRanges.first.checkIn, '2026-12-11');
+    });
+
+    test('getRoomCalendar fetches bookedDates and heldDates for month range', () async {
+      late RequestOptions capturedOptions;
+      final client = DioClient(
+        secureStorage: _MemorySecureStorage(),
+        httpClientAdapter: _StubAdapter((options) async {
+          capturedOptions = options;
+          return _jsonResponse({
+            'success': true,
+            'data': {
+              'roomId': '101',
+              'roomName': 'Deluxe Hướng Phố',
+              'from': '2026-12-01',
+              'to': '2027-01-01',
+              'bookedDates': ['2026-12-11', '2026-12-12'],
+              'heldDates': ['2026-12-14'],
+              'ranges': [
+                {
+                  'checkIn': '2026-12-11',
+                  'checkOut': '2026-12-13',
+                  'status': 'BOOKED',
+                  'bookingId': 'BK-1',
+                },
+                {
+                  'checkIn': '2026-12-14',
+                  'checkOut': '2026-12-15',
+                  'status': 'HELD',
+                  'bookingId': 'BK-2',
+                  'holdExpiresAt': '2026-12-10T10:15:00Z',
+                },
+              ],
+            },
+          });
+        }),
+      );
+
+      final repo = RoomsRepository(dioClient: client);
+      final calendar = await repo.getRoomCalendar(
+        '101',
+        from: '2026-12-01',
+        to: '2027-01-01',
+      );
+
+      expect(capturedOptions.method, 'GET');
+      expect(capturedOptions.path, ApiConstants.publicRoomCalendar('101'));
+      expect(
+        capturedOptions.queryParameters,
+        {'from': '2026-12-01', 'to': '2027-01-01'},
+      );
+      expect(calendar.roomId, '101');
+      expect(calendar.roomName, 'Deluxe Hướng Phố');
+      expect(calendar.bookedDates, ['2026-12-11', '2026-12-12']);
+      expect(calendar.heldDates, ['2026-12-14']);
+      expect(calendar.ranges, hasLength(2));
+      expect(calendar.ranges.first.status, 'BOOKED');
+      expect(calendar.ranges.last.bookingId, 'BK-2');
+    });
   });
 
   group('RoomsNotifier', () {
     test('loads rooms, filters by type and guests, validates dates, and refreshes', () async {
-      var callCount = 0;
+      var roomsCallCount = 0;
+      var availabilityCallCount = 0;
       final client = DioClient(
         secureStorage: _MemorySecureStorage(),
         httpClientAdapter: _StubAdapter((options) async {
-          callCount++;
+          if (options.path == ApiConstants.publicRoomsAvailability) {
+            availabilityCallCount++;
+            return _jsonResponse({'success': true, 'data': _sampleRoomsJson()});
+          }
+          roomsCallCount++;
           final rooms = _sampleRoomsJson();
-          if (callCount >= 2) {
+          if (roomsCallCount >= 2) {
             rooms[0]['status'] = RoomStatus.reserved;
           }
           return _jsonResponse({'success': true, 'data': rooms});
@@ -248,7 +366,7 @@ void main() {
 
       await notifier.loadRooms();
       await notifier.loadRooms(); // Skipped because hasLoaded == true
-      expect(callCount, 1);
+      expect(roomsCallCount, 1);
 
       var state = container.read(roomsProvider);
       expect(state.hasLoaded, isTrue);
@@ -288,9 +406,10 @@ void main() {
       notifier.resetFilters();
       expect(container.read(roomsProvider).filteredRooms, hasLength(4));
 
-      // Refresh reloads from server
+      // Refresh reloads from server and awaits availability sync
       await notifier.refresh();
-      expect(callCount, 2);
+      expect(roomsCallCount, 2);
+      expect(availabilityCallCount, greaterThanOrEqualTo(1));
       expect(container.read(roomsProvider).rooms.first.status, RoomStatus.reserved);
     });
 

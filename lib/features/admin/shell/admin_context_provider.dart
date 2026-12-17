@@ -63,6 +63,15 @@ const List<AdminNavTab> kAdminNavTabs = [
     inBottomNav: true,
   ),
   AdminNavTab(
+    id: AdminTabIds.sagaMonitor,
+    label: 'Giám Sát Saga',
+    shortLabel: 'Saga',
+    title: 'Giám Sát Saga & Giao Dịch Phân Tán',
+    icon: Icons.account_tree_outlined,
+    activeIcon: Icons.account_tree_rounded,
+    inBottomNav: false,
+  ),
+  AdminNavTab(
     id: AdminTabIds.financialLedger,
     label: 'Sổ Quỹ & Thu Chi',
     shortLabel: 'Sổ quỹ',

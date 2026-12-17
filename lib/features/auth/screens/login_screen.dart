@@ -249,13 +249,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final topPadding = MediaQuery.paddingOf(context).top;
     return Container(
       width: double.infinity,
-      padding: EdgeInsets.fromLTRB(24, topPadding + 28, 24, 30),
-      decoration: BoxDecoration(
-        color: AppColors.navyDark,
+      padding: EdgeInsets.fromLTRB(24, topPadding + 28, 24, 24),
+      decoration: const BoxDecoration(
+        color: AppColors.surface,
         border: Border(
           bottom: BorderSide(
-            color: AppColors.goldPrimary.withValues(alpha: 0.4),
-            width: 1.5,
+            color: AppColors.hairline,
+            width: 1,
           ),
         ),
       ),
@@ -265,23 +265,17 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             width: 66,
             height: 66,
             decoration: BoxDecoration(
-              color: AppColors.navyCard,
+              color: AppColors.primarySoft,
               shape: BoxShape.circle,
               border: Border.all(
-                color: AppColors.goldPrimary.withValues(alpha: 0.55),
+                color: AppColors.primaryBorder,
                 width: 1.5,
               ),
-              boxShadow: const [
-                BoxShadow(
-                  color: AppColors.goldGlow,
-                  blurRadius: 24,
-                ),
-              ],
             ),
             alignment: Alignment.center,
             child: const FaIcon(
               FontAwesomeIcons.crown,
-              color: AppColors.goldPrimary,
+              color: AppColors.primary,
               size: 26,
             ),
           ),
@@ -290,18 +284,20 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             'GRAND HOTEL & RESORTS',
             textAlign: TextAlign.center,
             style: AppTheme.goldTitleStyle(
-              fontSize: 21,
-              letterSpacing: 2.0,
+              fontSize: 20,
+              color: AppColors.onSurface,
+              letterSpacing: 0.8,
+              fontWeight: FontWeight.w700,
             ),
           ),
           const SizedBox(height: 6),
-          const Text(
-            '5-STAR LUXURY HOSPITALITY',
-            style: TextStyle(
-              color: AppColors.goldLight,
-              fontSize: 11,
+          Text(
+            '5-STAR ARCHITECTURAL HOSPITALITY',
+            style: AppTheme.monoStyle(
+              fontSize: 10.5,
+              color: AppColors.primary,
               fontWeight: FontWeight.w600,
-              letterSpacing: 3.0,
+              letterSpacing: 1.8,
             ),
           ),
         ],

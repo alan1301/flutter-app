@@ -23,7 +23,7 @@ class CustomerShellScreen extends StatelessWidget {
       bottomNavigationBar: Container(
         decoration: const BoxDecoration(
           border: Border(
-            top: BorderSide(color: AppColors.borderColor, width: 1),
+            top: BorderSide(color: AppColors.hairline, width: 1),
           ),
         ),
         child: BottomNavigationBar(
@@ -34,9 +34,9 @@ class CustomerShellScreen extends StatelessWidget {
               initialLocation: index == navigationShell.currentIndex,
             );
           },
-          backgroundColor: AppColors.surfaceWhite,
-          selectedItemColor: AppColors.goldDark,
-          unselectedItemColor: AppColors.textMuted,
+          backgroundColor: AppColors.surface,
+          selectedItemColor: AppColors.primary,
+          unselectedItemColor: AppColors.onSurfaceSubtle,
           selectedLabelStyle: const TextStyle(
             fontWeight: FontWeight.w700,
             fontSize: 12,
@@ -98,15 +98,13 @@ class AccountTabScreen extends ConsumerWidget {
                     width: 64,
                     height: 64,
                     decoration: BoxDecoration(
-                      color: AppColors.navyDark,
+                      color: AppColors.primarySoft,
                       shape: BoxShape.circle,
-                      border: Border.all(
-                        color: AppColors.goldPrimary.withValues(alpha: 0.6),
-                      ),
+                      border: Border.all(color: AppColors.primaryBorder),
                     ),
                     child: const Icon(
                       Icons.person_rounded,
-                      color: AppColors.goldPrimary,
+                      color: AppColors.primary,
                       size: 30,
                     ),
                   ),

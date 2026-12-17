@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hotel_mobile_app/core/rbac/permission_groups.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
 import 'package:hotel_mobile_app/core/utils/currency_formatter.dart';
+import 'package:hotel_mobile_app/core/widgets/luxury_refresh_indicator.dart';
 import 'package:hotel_mobile_app/core/widgets/status_badge.dart';
 import 'package:hotel_mobile_app/core/widgets/toast_helper.dart';
 import 'package:hotel_mobile_app/core/widgets/ux_state_widgets.dart';
@@ -98,8 +99,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
             historical.confirmedTransactions,
           );
 
-    return RefreshIndicator(
-      color: AppColors.goldPrimary,
+    return LuxuryRefreshIndicator(
       onRefresh: () => ref.read(adminNotificationsProvider.notifier).manualSync(),
       child: SingleChildScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
@@ -260,11 +260,9 @@ class _RevenueToolbarCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.navyDark,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(AppColors.radiusLg),
-        border: Border.all(
-          color: AppColors.goldPrimary.withValues(alpha: 0.4),
-        ),
+        border: Border.all(color: AppColors.hairline),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -274,13 +272,13 @@ class _RevenueToolbarCard extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: AppColors.navyCard,
+                  color: AppColors.primarySoft,
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: AppColors.goldPrimary),
+                  border: Border.all(color: AppColors.primaryBorder),
                 ),
                 child: const Icon(
                   Icons.bar_chart_rounded,
-                  color: AppColors.goldPrimary,
+                  color: AppColors.primary,
                   size: 20,
                 ),
               ),
@@ -292,7 +290,7 @@ class _RevenueToolbarCard extends StatelessWidget {
                     Text(
                       'BÁO CÁO DOANH THU 3 NĂM (2024 - 2026)',
                       style: TextStyle(
-                        color: AppColors.goldPrimary,
+                        color: AppColors.primary,
                         fontSize: 13.5,
                         fontWeight: FontWeight.w800,
                         letterSpacing: 0.3,
@@ -302,7 +300,7 @@ class _RevenueToolbarCard extends StatelessWidget {
                     Text(
                       'Thống kê thời gian thực & xuất báo cáo Excel 2 sheet',
                       style: TextStyle(
-                        color: AppColors.textMuted,
+                        color: AppColors.onSurfaceMuted,
                         fontSize: 12,
                       ),
                     ),
@@ -397,19 +395,17 @@ class _FilterDropdown extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12),
       decoration: BoxDecoration(
-        color: AppColors.navyCard,
+        color: AppColors.canvas,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(
-          color: AppColors.goldPrimary.withValues(alpha: 0.35),
-        ),
+        border: Border.all(color: AppColors.hairline),
       ),
       child: DropdownButtonHideUnderline(
         child: DropdownButton<String>(
           value: value,
-          dropdownColor: AppColors.navyCard,
-          iconEnabledColor: AppColors.goldPrimary,
+          dropdownColor: AppColors.surface,
+          iconEnabledColor: AppColors.primary,
           style: const TextStyle(
-            color: Colors.white,
+            color: AppColors.onSurface,
             fontSize: 12.5,
             fontWeight: FontWeight.w600,
           ),

@@ -4,13 +4,16 @@ import 'package:go_router/go_router.dart';
 import 'package:hotel_mobile_app/core/rbac/permission_groups.dart';
 import 'package:hotel_mobile_app/core/router/app_router.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
+import 'package:hotel_mobile_app/core/theme/app_theme.dart';
 import 'package:hotel_mobile_app/core/utils/currency_formatter.dart';
 import 'package:hotel_mobile_app/core/widgets/base64_image_view.dart';
 import 'package:hotel_mobile_app/core/widgets/luxury_button.dart';
+import 'package:hotel_mobile_app/core/widgets/luxury_refresh_indicator.dart';
 import 'package:hotel_mobile_app/core/widgets/status_badge.dart';
 import 'package:hotel_mobile_app/core/widgets/toast_helper.dart';
 import 'package:hotel_mobile_app/core/widgets/ux_state_widgets.dart';
 import 'package:hotel_mobile_app/features/admin/rooms/create_room_sheet.dart';
+import 'package:hotel_mobile_app/features/admin/rooms/room_timeline_view.dart';
 import 'package:hotel_mobile_app/features/admin/shell/admin_context_provider.dart';
 import 'package:hotel_mobile_app/features/admin/shell/admin_notifications_provider.dart';
 import 'package:hotel_mobile_app/features/booking/booking_args.dart';
@@ -19,7 +22,7 @@ import 'package:hotel_mobile_app/features/rooms/rooms_provider.dart';
 import 'package:hotel_mobile_app/models/booking_model.dart';
 import 'package:hotel_mobile_app/models/room_model.dart';
 
-/// Admin Room Status & Operations Console matching `project_fe/src/views/admin/RoomsView.jsx`.
+/// Admin Room Status, 14-day Timeline, and Operations Console matching `RoomsView.jsx`.
 class AdminRoomsScreen extends ConsumerStatefulWidget {
   const AdminRoomsScreen({super.key});
 
@@ -34,11 +37,13 @@ class _AdminRoomsScreenState extends ConsumerState<AdminRoomsScreen> {
     (value: RoomStatus.occupied, label: 'Đang thuê'),
     (value: RoomStatus.reserved, label: 'Đã đặt'),
     (value: RoomStatus.cleaning, label: 'Đang dọn'),
+    (value: RoomStatus.maintenance, label: 'Bảo trì'),
   ];
 
   final _searchController = TextEditingController();
   String _searchQuery = '';
   String _statusFilter = 'ALL';
+  String _viewMode = 'list'; // 'list' | 'timeline'
 
   @override
   void dispose() {
@@ -64,8 +69,25 @@ class _AdminRoomsScreenState extends ConsumerState<AdminRoomsScreen> {
     return rooms.where((r) => r.status == statusValue).length;
   }
 
-  Future<void> _handleConfirmCheckIn(RoomModel room) async {
-    final ok = await ref.read(roomsProvider.notifier).confirmCheckIn(room.id);
+  Map<String, int> _computeUpcomingCounts(List<BookingModel> bookings) {
+    final todayIso = RoomsFilter.formatIsoDate(DateTime.now());
+    final counts = <String, int>{};
+    for (final b in bookings) {
+      if ((b.isPendingCheckIn || b.isHolding) &&
+          b.checkOut.compareTo(todayIso) > 0) {
+        counts[b.roomId] = (counts[b.roomId] ?? 0) + 1;
+      }
+    }
+    return counts;
+  }
+
+  Future<void> _handleConfirmCheckIn(
+    RoomModel room, {
+    String? explicitBookingId,
+  }) async {
+    final ok = await ref
+        .read(roomsProvider.notifier)
+        .confirmCheckIn(room.id, bookingId: explicitBookingId);
     if (!mounted) return;
     if (ok) {
       ToastHelper.success(
@@ -93,6 +115,23 @@ class _AdminRoomsScreenState extends ConsumerState<AdminRoomsScreen> {
       final err = ref.read(roomsProvider).errorMessage ??
           'Không thể cập nhật trạng thái phòng.';
       ToastHelper.error(context, err, title: 'Cập nhật thất bại');
+    }
+  }
+
+  Future<void> _handleCancelBookingFromTimeline(BookingModel booking) async {
+    final updated =
+        await ref.read(bookingsProvider.notifier).cancelBooking(booking.id);
+    if (!mounted) return;
+    if (updated != null) {
+      ToastHelper.info(
+        context,
+        'Đã hủy đơn ${booking.id} (Phòng ${booking.roomId}).',
+        title: 'Đã hủy đơn',
+      );
+    } else {
+      final err = ref.read(bookingsProvider).errorMessage ??
+          'Không thể hủy đơn đặt phòng lúc này.';
+      ToastHelper.error(context, err, title: 'Thao tác thất bại');
     }
   }
 
@@ -164,21 +203,23 @@ class _AdminRoomsScreenState extends ConsumerState<AdminRoomsScreen> {
         adminCtx.checkPermission(PermissionKeys.roomCheckinCheckout);
     final canCreateBooking =
         adminCtx.checkPermission(PermissionKeys.createBooking);
+    final canCancel = adminCtx.checkPermission(PermissionKeys.cancelBooking);
     final canClean = adminCtx.checkPermission(PermissionKeys.roomCleaning);
 
     final filteredRooms = _applyFilters(roomsState.rooms);
+    final upcomingCountByRoom = _computeUpcomingCounts(bookings);
 
     return Scaffold(
       backgroundColor: Colors.transparent,
-      floatingActionButton: canManageRooms
+      floatingActionButton: canManageRooms && _viewMode == 'list'
           ? FloatingActionButton.extended(
               key: const Key('admin_rooms_add_fab'),
-              backgroundColor: AppColors.goldPrimary,
-              foregroundColor: AppColors.textOnGold,
+              backgroundColor: AppColors.primary,
+              foregroundColor: Colors.white,
               icon: const Icon(Icons.add_rounded),
               label: const Text(
                 'Thêm Phòng',
-                style: TextStyle(fontWeight: FontWeight.w700),
+                style: TextStyle(fontWeight: FontWeight.w600),
               ),
               onPressed: () => showCreateRoomSheet(context),
             )
@@ -187,83 +228,139 @@ class _AdminRoomsScreenState extends ConsumerState<AdminRoomsScreen> {
         children: [
           _buildSearchAndFilters(roomsState.rooms),
           Expanded(
-            child: RefreshIndicator(
-              color: AppColors.goldPrimary,
-              onRefresh: () =>
-                  ref.read(adminNotificationsProvider.notifier).manualSync(),
-              child: roomsState.isLoading &&
-                      !roomsState.hasLoaded &&
-                      roomsState.rooms.isEmpty
-                  ? const LuxuryListShimmer(
-                      key: Key('admin_rooms_shimmer'),
-                      variant: LuxuryShimmerVariant.room,
-                    )
-                  : (roomsState.errorMessage != null &&
-                          roomsState.rooms.isEmpty)
-                      ? ListView(
-                          physics: const AlwaysScrollableScrollPhysics(),
-                          padding: const EdgeInsets.fromLTRB(16, 12, 16, 92),
-                          children: [
-                            LuxuryErrorRetryCard(
-                              key: const Key('admin_rooms_error'),
-                              buttonKey: const Key('admin_rooms_retry_btn'),
-                              title: 'Không thể tải danh sách phòng',
-                              message: roomsState.errorMessage!,
-                              onRetry: () => ref
-                                  .read(roomsProvider.notifier)
-                                  .loadRooms(force: true),
-                            ),
-                          ],
-                        )
-                      : filteredRooms.isEmpty
-                          ? ListView(
-                              physics: const AlwaysScrollableScrollPhysics(),
-                              padding:
-                                  const EdgeInsets.fromLTRB(16, 12, 16, 92),
-                              children: [
-                                _EmptyRoomsCard(
-                                  hasFilters: _searchQuery.trim().isNotEmpty ||
-                                      _statusFilter != 'ALL',
-                                  onClearFilters: () {
-                                    _searchController.clear();
-                                    setState(() {
-                                      _searchQuery = '';
-                                      _statusFilter = 'ALL';
-                                    });
-                                  },
-                                ),
-                              ],
-                            )
-                          : ListView.separated(
-                      physics: const AlwaysScrollableScrollPhysics(),
-                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 92),
-                      itemCount: filteredRooms.length,
-                      separatorBuilder: (_, _) => const SizedBox(height: 12),
-                      itemBuilder: (context, index) {
-                        final room = filteredRooms[index];
-                        final isRoomBusy = roomsState.isMutating &&
-                            roomsState.busyRoomId == room.id;
-                        return _AdminRoomCard(
-                          room: room,
-                          canManageRooms: canManageRooms,
-                          canCheckInOut: canCheckInOut,
-                          canCreateBooking: canCreateBooking,
-                          canClean: canClean,
-                          isBusy: isRoomBusy,
-                          isAnyMutating: roomsState.isMutating,
-                          onWalkInCheckIn: () => context.push(
-                            AppRoutes.bookingFlow,
-                            extra: BookingFlowArgs(room: room, isWalkIn: true),
-                          ),
-                          onConfirmCheckIn: () => _handleConfirmCheckIn(room),
-                          onCheckout: () => _openCheckout(room, bookings),
-                          onCompleteCleaning: () =>
-                              _handleCompleteCleaning(room),
-                          onDelete: () => _confirmDeleteRoom(room),
-                        );
-                      },
+            child: _viewMode == 'timeline'
+                ? RoomTimelineView(
+                    rooms: filteredRooms,
+                    bookings: bookings,
+                    canCheckInOut: canCheckInOut,
+                    canCancel: canCancel,
+                    canCreateBooking: canCreateBooking,
+                    onQuickWalkIn: (room) => context.push(
+                      AppRoutes.bookingFlow,
+                      extra: BookingFlowArgs(room: room, isWalkIn: true),
                     ),
-            ),
+                    onCheckIn: (b) async {
+                      final r = roomsState.findById(b.roomId) ??
+                          RoomModel(
+                            id: b.roomId,
+                            name: b.roomName ?? 'Phòng ${b.roomId}',
+                            type: 'Standard',
+                            price: b.totalAmount,
+                          );
+                      await _handleConfirmCheckIn(r, explicitBookingId: b.id);
+                    },
+                    onCancelBooking: _handleCancelBookingFromTimeline,
+                    onOpenCheckout: (b) {
+                      final r = roomsState.findById(b.roomId) ??
+                          RoomModel(
+                            id: b.roomId,
+                            name: b.roomName ?? 'Phòng ${b.roomId}',
+                            type: 'Standard',
+                            price: b.totalAmount,
+                            status: RoomStatus.occupied,
+                            currentGuest: b.customerName,
+                          );
+                      context.push(
+                        AppRoutes.adminCheckout,
+                        extra: CheckoutBillingArgs(room: r, booking: b),
+                      );
+                    },
+                  )
+                : LuxuryRefreshIndicator(
+                    onRefresh: () => ref
+                        .read(adminNotificationsProvider.notifier)
+                        .manualSync(),
+                    child: roomsState.isLoading &&
+                            !roomsState.hasLoaded &&
+                            roomsState.rooms.isEmpty
+                        ? const LuxuryListShimmer(
+                            key: Key('admin_rooms_shimmer'),
+                            variant: LuxuryShimmerVariant.room,
+                          )
+                        : (roomsState.errorMessage != null &&
+                                roomsState.rooms.isEmpty)
+                            ? ListView(
+                                physics: const AlwaysScrollableScrollPhysics(),
+                                padding:
+                                    const EdgeInsets.fromLTRB(16, 12, 16, 92),
+                                children: [
+                                  LuxuryErrorRetryCard(
+                                    key: const Key('admin_rooms_error'),
+                                    buttonKey:
+                                        const Key('admin_rooms_retry_btn'),
+                                    title: 'Không thể tải danh sách phòng',
+                                    message: roomsState.errorMessage!,
+                                    onRetry: () => ref
+                                        .read(roomsProvider.notifier)
+                                        .loadRooms(force: true),
+                                  ),
+                                ],
+                              )
+                            : filteredRooms.isEmpty
+                                ? ListView(
+                                    physics:
+                                        const AlwaysScrollableScrollPhysics(),
+                                    padding: const EdgeInsets.fromLTRB(
+                                        16, 12, 16, 92),
+                                    children: [
+                                      _EmptyRoomsCard(
+                                        hasFilters:
+                                            _searchQuery.trim().isNotEmpty ||
+                                                _statusFilter != 'ALL',
+                                        onClearFilters: () {
+                                          _searchController.clear();
+                                          setState(() {
+                                            _searchQuery = '';
+                                            _statusFilter = 'ALL';
+                                          });
+                                        },
+                                      ),
+                                    ],
+                                  )
+                                : ListView.separated(
+                                    physics:
+                                        const AlwaysScrollableScrollPhysics(),
+                                    padding: const EdgeInsets.fromLTRB(
+                                        16, 8, 16, 92),
+                                    itemCount: filteredRooms.length,
+                                    separatorBuilder: (_, _) =>
+                                        const SizedBox(height: 12),
+                                    itemBuilder: (context, index) {
+                                      final room = filteredRooms[index];
+                                      final isRoomBusy = roomsState.isMutating &&
+                                          roomsState.busyRoomId == room.id;
+                                      return _AdminRoomCard(
+                                        room: room,
+                                        upcomingCount:
+                                            upcomingCountByRoom[room.id] ?? 0,
+                                        canManageRooms: canManageRooms,
+                                        canCheckInOut: canCheckInOut,
+                                        canCreateBooking: canCreateBooking,
+                                        canClean: canClean,
+                                        isBusy: isRoomBusy,
+                                        isAnyMutating: roomsState.isMutating,
+                                        onTapUpcoming: () => setState(
+                                          () => _viewMode = 'timeline',
+                                        ),
+                                        onWalkInCheckIn: () => context.push(
+                                          AppRoutes.bookingFlow,
+                                          extra: BookingFlowArgs(
+                                            room: room,
+                                            isWalkIn: true,
+                                          ),
+                                        ),
+                                        onConfirmCheckIn: () =>
+                                            _handleConfirmCheckIn(room),
+                                        onCheckout: () =>
+                                            _openCheckout(room, bookings),
+                                        onCompleteCleaning: () =>
+                                            _handleCompleteCleaning(room),
+                                        onDelete: () =>
+                                            _confirmDeleteRoom(room),
+                                      );
+                                    },
+                                  ),
+                  ),
           ),
         ],
       ),
@@ -272,11 +369,78 @@ class _AdminRoomsScreenState extends ConsumerState<AdminRoomsScreen> {
 
   Widget _buildSearchAndFilters(List<RoomModel> allRooms) {
     return Container(
-      color: AppColors.surfaceWhite,
+      decoration: const BoxDecoration(
+        color: AppColors.surface,
+        border: Border(bottom: BorderSide(color: AppColors.hairline)),
+      ),
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          Row(
+            children: [
+              Expanded(
+                child: ChoiceChip(
+                  key: const Key('admin_rooms_mode_list'),
+                  selected: _viewMode == 'list',
+                  selectedColor: AppColors.primary,
+                  backgroundColor: AppColors.canvas,
+                  side: BorderSide(
+                    color: _viewMode == 'list'
+                        ? AppColors.primary
+                        : AppColors.hairline,
+                  ),
+                  showCheckmark: false,
+                  label: SizedBox(
+                    width: double.infinity,
+                    child: Text(
+                      'Danh sách phòng',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: _viewMode == 'list'
+                            ? Colors.white
+                            : AppColors.onSurface,
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  onSelected: (_) => setState(() => _viewMode = 'list'),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: ChoiceChip(
+                  key: const Key('admin_rooms_mode_timeline'),
+                  selected: _viewMode == 'timeline',
+                  selectedColor: AppColors.primary,
+                  backgroundColor: AppColors.canvas,
+                  side: BorderSide(
+                    color: _viewMode == 'timeline'
+                        ? AppColors.primary
+                        : AppColors.hairline,
+                  ),
+                  showCheckmark: false,
+                  label: SizedBox(
+                    width: double.infinity,
+                    child: Text(
+                      'Lịch 14 ngày (Timeline)',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: _viewMode == 'timeline'
+                            ? Colors.white
+                            : AppColors.onSurface,
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  onSelected: (_) => setState(() => _viewMode = 'timeline'),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
           TextField(
             key: const Key('admin_rooms_search_field'),
             controller: _searchController,
@@ -285,7 +449,7 @@ class _AdminRoomsScreenState extends ConsumerState<AdminRoomsScreen> {
               hintText: 'Tìm số phòng, tên phòng hoặc hạng phòng...',
               prefixIcon: const Icon(
                 Icons.search_rounded,
-                color: AppColors.goldDark,
+                color: AppColors.primary,
               ),
               suffixIcon: _searchQuery.isNotEmpty
                   ? IconButton(
@@ -311,21 +475,22 @@ class _AdminRoomsScreenState extends ConsumerState<AdminRoomsScreen> {
                     child: ChoiceChip(
                       key: Key('admin_rooms_filter_${chip.value}'),
                       selected: _statusFilter == chip.value,
-                      selectedColor: AppColors.navyDark,
-                      backgroundColor: AppColors.backgroundLight,
+                      selectedColor: AppColors.primary,
+                      backgroundColor: AppColors.canvas,
                       side: BorderSide(
                         color: _statusFilter == chip.value
-                            ? AppColors.goldPrimary
-                            : AppColors.borderColor,
+                            ? AppColors.primary
+                            : AppColors.hairline,
                       ),
+                      showCheckmark: false,
                       label: Text(
                         '${chip.label} (${_countForStatus(allRooms, chip.value)})',
                         style: TextStyle(
                           color: _statusFilter == chip.value
-                              ? AppColors.goldLight
-                              : AppColors.textMain,
+                              ? Colors.white
+                              : AppColors.onSurface,
                           fontSize: 12.5,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                       onSelected: (_) =>
@@ -345,12 +510,14 @@ class _AdminRoomsScreenState extends ConsumerState<AdminRoomsScreen> {
 class _AdminRoomCard extends StatelessWidget {
   const _AdminRoomCard({
     required this.room,
+    required this.upcomingCount,
     required this.canManageRooms,
     required this.canCheckInOut,
     required this.canCreateBooking,
     required this.canClean,
     required this.isBusy,
     required this.isAnyMutating,
+    required this.onTapUpcoming,
     required this.onWalkInCheckIn,
     required this.onConfirmCheckIn,
     required this.onCheckout,
@@ -359,12 +526,14 @@ class _AdminRoomCard extends StatelessWidget {
   });
 
   final RoomModel room;
+  final int upcomingCount;
   final bool canManageRooms;
   final bool canCheckInOut;
   final bool canCreateBooking;
   final bool canClean;
   final bool isBusy;
   final bool isAnyMutating;
+  final VoidCallback onTapUpcoming;
   final VoidCallback onWalkInCheckIn;
   final VoidCallback onConfirmCheckIn;
   final VoidCallback onCheckout;
@@ -447,7 +616,10 @@ class _AdminRoomCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 4,
+                        crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
                           Container(
                             padding: const EdgeInsets.symmetric(
@@ -455,25 +627,44 @@ class _AdminRoomCard extends StatelessWidget {
                               vertical: 3,
                             ),
                             decoration: BoxDecoration(
-                              color: AppColors.navyDark,
+                              color: AppColors.surfaceRecessed,
                               borderRadius: BorderRadius.circular(6),
+                              border: Border.all(color: AppColors.hairline),
                             ),
                             child: Text(
                               'Phòng ${room.id}',
-                              style: const TextStyle(
-                                color: AppColors.goldLight,
+                              style: AppTheme.monoStyle(
                                 fontSize: 12,
-                                fontWeight: FontWeight.w800,
+                                color: AppColors.onSurface,
+                                fontWeight: FontWeight.w700,
                               ),
                             ),
                           ),
-                          const SizedBox(width: 8),
-                          Flexible(
-                            child: StatusBadge.fromStatus(
-                              room.status,
-                              compact: true,
+                          StatusBadge.fromStatus(room.status, compact: true),
+                          if (upcomingCount > 0)
+                            InkWell(
+                              key: Key('room_upcoming_badge_${room.id}'),
+                              onTap: onTapUpcoming,
+                              borderRadius: BorderRadius.circular(99),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 3,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: AppColors.statusInfoBg,
+                                  borderRadius: BorderRadius.circular(99),
+                                ),
+                                child: Text(
+                                  '+$upcomingCount lịch sắp tới',
+                                  style: const TextStyle(
+                                    color: AppColors.statusInfoText,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
                             ),
-                          ),
                         ],
                       ),
                       const SizedBox(height: 6),
@@ -482,18 +673,18 @@ class _AdminRoomCard extends StatelessWidget {
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                          color: AppColors.navyDark,
+                          color: AppColors.onSurface,
                           fontSize: 15,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                       const SizedBox(height: 2),
                       Text(
                         '${room.type} • ${CurrencyFormatter.formatVND(room.price)} / đêm',
-                        style: const TextStyle(
-                          color: AppColors.goldDark,
+                        style: AppTheme.monoStyle(
                           fontSize: 12.5,
-                          fontWeight: FontWeight.w700,
+                          color: AppColors.primary,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                     ],
@@ -518,22 +709,22 @@ class _AdminRoomCard extends StatelessWidget {
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
               decoration: BoxDecoration(
-                color: AppColors.backgroundLight,
+                color: AppColors.canvas,
                 borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: AppColors.borderColor),
+                border: Border.all(color: AppColors.hairline),
               ),
               child: Row(
                 children: [
                   const Icon(
                     Icons.person_outline_rounded,
                     size: 16,
-                    color: AppColors.textSecondary,
+                    color: AppColors.onSurfaceMuted,
                   ),
                   const SizedBox(width: 6),
                   const Text(
                     'Khách đang ở: ',
                     style: TextStyle(
-                      color: AppColors.textSecondary,
+                      color: AppColors.onSurfaceMuted,
                       fontSize: 12.5,
                     ),
                   ),
@@ -544,10 +735,10 @@ class _AdminRoomCard extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         color: guestName == '---'
-                            ? AppColors.textMuted
-                            : AppColors.navyDark,
+                            ? AppColors.onSurfaceSubtle
+                            : AppColors.onSurface,
                         fontSize: 12.5,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),
@@ -574,18 +765,12 @@ class _CompactRoomThumbnail extends StatelessWidget {
     return Container(
       width: 68,
       height: 68,
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [AppColors.navyDark, AppColors.navyAccent],
-        ),
-      ),
+      color: AppColors.surfaceRecessed,
       alignment: Alignment.center,
-      child: Icon(
+      child: const Icon(
         Icons.meeting_room_rounded,
         size: 28,
-        color: AppColors.goldPrimary.withValues(alpha: 0.85),
+        color: AppColors.primary,
       ),
     );
   }
@@ -623,17 +808,17 @@ class _EmptyRoomsCard extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 32),
         child: Column(
           children: [
-            Icon(
+            const Icon(
               Icons.meeting_room_outlined,
               size: 46,
-              color: AppColors.textMuted.withValues(alpha: 0.7),
+              color: AppColors.onSurfaceSubtle,
             ),
             const SizedBox(height: 12),
             const Text(
               'Không tìm thấy phòng nào phù hợp với bộ lọc hiện tại.',
               textAlign: TextAlign.center,
               style: TextStyle(
-                color: AppColors.textSecondary,
+                color: AppColors.onSurfaceMuted,
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
               ),

@@ -3,14 +3,20 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hotel_mobile_app/core/router/app_router.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
+import 'package:hotel_mobile_app/core/theme/app_theme.dart';
 import 'package:hotel_mobile_app/core/widgets/luxury_button.dart';
+import 'package:hotel_mobile_app/core/widgets/luxury_refresh_indicator.dart';
+import 'package:hotel_mobile_app/core/widgets/toast_helper.dart';
 import 'package:hotel_mobile_app/features/auth/auth_provider.dart';
+import 'package:hotel_mobile_app/features/booking/booking_args.dart';
 import 'package:hotel_mobile_app/features/booking/bookings_provider.dart';
 import 'package:hotel_mobile_app/features/booking/widgets/booking_card.dart';
+import 'package:hotel_mobile_app/features/rooms/rooms_provider.dart';
 import 'package:hotel_mobile_app/models/booking_model.dart';
+import 'package:hotel_mobile_app/models/room_model.dart';
 
 /// Customer "Đơn của tôi" tab showing Guest onboarding CTA or authenticated booking history
-/// with status filter chips, Pull-to-Refresh, and Shimmer loading states.
+/// with all 7 status filter chips, VietQR hold resume/cancel, Pull-to-Refresh, and Shimmer loading.
 class MyBookingsScreen extends ConsumerStatefulWidget {
   const MyBookingsScreen({super.key});
 
@@ -22,6 +28,16 @@ class _MyBookingsScreenState extends ConsumerState<MyBookingsScreen> {
   static const List<({String value, String label, String keySuffix})>
       _filterChips = [
     (value: BookingFilterStatus.all, label: 'Tất cả', keySuffix: 'ALL'),
+    (
+      value: BookingFilterStatus.holding,
+      label: 'Đang giữ chỗ',
+      keySuffix: 'holding',
+    ),
+    (
+      value: BookingStatus.pendingPaymentVerification,
+      label: 'Chờ xác nhận thanh toán',
+      keySuffix: 'pending_payment_verification',
+    ),
     (
       value: BookingFilterStatus.pendingCheckIn,
       label: 'Chờ check-in',
@@ -38,6 +54,11 @@ class _MyBookingsScreenState extends ConsumerState<MyBookingsScreen> {
       keySuffix: 'completed',
     ),
     (
+      value: BookingFilterStatus.expiredHold,
+      label: 'Hết hạn giữ chỗ',
+      keySuffix: 'expired',
+    ),
+    (
       value: BookingFilterStatus.cancelled,
       label: 'Đã hủy',
       keySuffix: 'cancelled',
@@ -52,6 +73,39 @@ class _MyBookingsScreenState extends ConsumerState<MyBookingsScreen> {
         ref.read(bookingsProvider.notifier).loadBookings();
       }
     });
+  }
+
+  void _resumeQrPayment(BookingModel booking) {
+    final roomsState = ref.read(roomsProvider);
+    final room = roomsState.findById(booking.roomId) ??
+        RoomModel(
+          id: booking.roomId,
+          name: booking.roomName ?? 'Phòng ${booking.roomId}',
+          type: 'Standard',
+          price: booking.totalAmount,
+        );
+    context.push(
+      AppRoutes.vietQrPayment,
+      extra: PendingVietQrBooking(booking: booking, room: room),
+    );
+  }
+
+  Future<void> _cancelHeldBooking(BookingModel booking) async {
+    final updated = await ref
+        .read(bookingsProvider.notifier)
+        .cancelHeldBooking(booking.id);
+    if (!mounted) return;
+    if (updated != null) {
+      ToastHelper.info(
+        context,
+        'Đã hủy giữ chỗ đơn ${booking.id}.',
+        title: 'Đã hủy giữ chỗ',
+      );
+    } else {
+      final err = ref.read(bookingsProvider).errorMessage ??
+          'Không thể hủy giữ chỗ lúc này.';
+      ToastHelper.error(context, err, title: 'Thao tác thất bại');
+    }
   }
 
   @override
@@ -75,11 +129,9 @@ class _MyBookingsScreenState extends ConsumerState<MyBookingsScreen> {
     final filteredBookings = ref.watch(filteredMyBookingsProvider);
 
     return Scaffold(
-      backgroundColor: AppColors.backgroundLight,
+      backgroundColor: AppColors.canvas,
       appBar: AppBar(title: const Text('ĐƠN ĐẶT PHÒNG CỦA TÔI')),
-      body: RefreshIndicator(
-        color: AppColors.goldDark,
-        backgroundColor: AppColors.surfaceWhite,
+      body: LuxuryRefreshIndicator(
         onRefresh: () => ref.read(bookingsProvider.notifier).refresh(),
         child: CustomScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
@@ -93,21 +145,21 @@ class _MyBookingsScreenState extends ConsumerState<MyBookingsScreen> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text(
+                        Text(
                           'QUẢN LÝ LƯU TRÚ',
-                          style: TextStyle(
-                            color: AppColors.goldDark,
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 1.5,
+                          style: AppTheme.monoStyle(
+                            fontSize: 11,
+                            color: AppColors.primary,
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: 1.2,
                           ),
                         ),
                         if (bookingsState.hasLoaded)
                           Text(
                             '${filteredBookings.length} đơn',
-                            style: const TextStyle(
-                              color: AppColors.textSecondary,
+                            style: AppTheme.monoStyle(
                               fontSize: 12.5,
+                              color: AppColors.onSurfaceMuted,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
@@ -118,13 +170,13 @@ class _MyBookingsScreenState extends ConsumerState<MyBookingsScreen> {
                       'Lịch Sử Đặt Phòng',
                       style:
                           Theme.of(context).textTheme.headlineSmall?.copyWith(
-                                color: AppColors.navyDark,
+                                color: AppColors.onSurface,
                                 fontSize: 22,
                               ),
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'Theo dõi xác nhận cọc VietQR và trạng thái nhận phòng của ${authState.user!.displayName}.',
+                      'Theo dõi giữ chỗ VietQR, xác nhận cọc và trạng thái nhận phòng của ${authState.user!.displayName}.',
                       style: Theme.of(context).textTheme.bodyMedium,
                     ),
                   ],
@@ -134,45 +186,21 @@ class _MyBookingsScreenState extends ConsumerState<MyBookingsScreen> {
             SliverToBoxAdapter(
               child: SizedBox(
                 height: 44,
-                child: ListView.separated(
+                child: SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
                   padding: const EdgeInsets.symmetric(horizontal: 20),
-                  itemCount: _filterChips.length,
-                  separatorBuilder: (_, _) => const SizedBox(width: 8),
-                  itemBuilder: (context, index) {
-                    final chip = _filterChips[index];
-                    final isSelected =
-                        bookingsState.selectedStatusFilter == chip.value;
-                    return ChoiceChip(
-                      key: Key('my_bookings_chip_${chip.keySuffix}'),
-                      label: Text(chip.label),
-                      selected: isSelected,
-                      onSelected: (_) => ref
-                          .read(bookingsProvider.notifier)
-                          .setStatusFilter(chip.value),
-                      selectedColor: AppColors.navyDark,
-                      backgroundColor: AppColors.surfaceWhite,
-                      side: BorderSide(
-                        color: isSelected
-                            ? AppColors.goldPrimary
-                            : AppColors.borderColor,
-                        width: isSelected ? 1.5 : 1,
-                      ),
-                      labelStyle: TextStyle(
-                        color: isSelected
-                            ? AppColors.goldLight
-                            : AppColors.textMain,
-                        fontSize: 13,
-                        fontWeight:
-                            isSelected ? FontWeight.w700 : FontWeight.w600,
-                      ),
-                      showCheckmark: false,
-                      shape: RoundedRectangleBorder(
-                        borderRadius:
-                            BorderRadius.circular(AppColors.radiusFull),
-                      ),
-                    );
-                  },
+                  child: Row(
+                    children: [
+                      for (int i = 0; i < _filterChips.length; i++) ...[
+                        if (i > 0) const SizedBox(width: 8),
+                        _buildFilterChip(
+                          _filterChips[i],
+                          bookingsState.selectedStatusFilter ==
+                              _filterChips[i].value,
+                        ),
+                      ],
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -190,9 +218,37 @@ class _MyBookingsScreenState extends ConsumerState<MyBookingsScreen> {
     );
   }
 
+  Widget _buildFilterChip(
+    ({String value, String label, String keySuffix}) chip,
+    bool isSelected,
+  ) {
+    return ChoiceChip(
+      key: Key('my_bookings_chip_${chip.keySuffix}'),
+      label: Text(chip.label),
+      selected: isSelected,
+      onSelected: (_) =>
+          ref.read(bookingsProvider.notifier).setStatusFilter(chip.value),
+      selectedColor: AppColors.primary,
+      backgroundColor: AppColors.surface,
+      side: BorderSide(
+        color: isSelected ? AppColors.primary : AppColors.hairline,
+        width: 1,
+      ),
+      labelStyle: TextStyle(
+        color: isSelected ? Colors.white : AppColors.onSurface,
+        fontSize: 13,
+        fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+      ),
+      showCheckmark: false,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppColors.radiusFull),
+      ),
+    );
+  }
+
   Widget _buildGuestEmptyState(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.backgroundLight,
+      backgroundColor: AppColors.canvas,
       appBar: AppBar(title: const Text('ĐƠN ĐẶT PHÒNG CỦA TÔI')),
       body: Center(
         child: Padding(
@@ -207,16 +263,16 @@ class _MyBookingsScreenState extends ConsumerState<MyBookingsScreen> {
                     width: 68,
                     height: 68,
                     decoration: BoxDecoration(
-                      color: AppColors.navyDark,
+                      color: AppColors.primarySoft,
                       shape: BoxShape.circle,
                       border: Border.all(
-                        color: AppColors.goldPrimary.withValues(alpha: 0.65),
+                        color: AppColors.primaryBorder,
                         width: 1.5,
                       ),
                     ),
                     child: const Icon(
                       Icons.calendar_month_rounded,
-                      color: AppColors.goldPrimary,
+                      color: AppColors.primary,
                       size: 32,
                     ),
                   ),
@@ -227,7 +283,7 @@ class _MyBookingsScreenState extends ConsumerState<MyBookingsScreen> {
                     style: Theme.of(context)
                         .textTheme
                         .titleLarge
-                        ?.copyWith(color: AppColors.navyDark),
+                        ?.copyWith(color: AppColors.onSurface),
                   ),
                   const SizedBox(height: 8),
                   Text(
@@ -285,13 +341,13 @@ class _MyBookingsScreenState extends ConsumerState<MyBookingsScreen> {
                     const Icon(
                       Icons.wifi_off_rounded,
                       size: 38,
-                      color: AppColors.goldDark,
+                      color: AppColors.primary,
                     ),
                     const SizedBox(height: 12),
                     Text(
                       'Không thể tải danh sách đơn',
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            color: AppColors.navyDark,
+                            color: AppColors.onSurface,
                           ),
                     ),
                     const SizedBox(height: 6),
@@ -333,14 +389,14 @@ class _MyBookingsScreenState extends ConsumerState<MyBookingsScreen> {
                     Container(
                       width: 56,
                       height: 56,
-                      decoration: BoxDecoration(
-                        color: AppColors.navyDark.withValues(alpha: 0.08),
+                      decoration: const BoxDecoration(
+                        color: AppColors.primarySoft,
                         shape: BoxShape.circle,
                       ),
                       child: const Icon(
                         Icons.hotel_rounded,
                         size: 28,
-                        color: AppColors.goldDark,
+                        color: AppColors.primary,
                       ),
                     ),
                     const SizedBox(height: 14),
@@ -348,7 +404,7 @@ class _MyBookingsScreenState extends ConsumerState<MyBookingsScreen> {
                       'Quý khách chưa có đơn đặt phòng nào',
                       textAlign: TextAlign.center,
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            color: AppColors.navyDark,
+                            color: AppColors.onSurface,
                           ),
                     ),
                     const SizedBox(height: 6),
@@ -356,7 +412,7 @@ class _MyBookingsScreenState extends ConsumerState<MyBookingsScreen> {
                       'Hãy khám phá bộ sưu tập phòng nghỉ 5 sao và đặt kỳ nghỉ đầu tiên ngay hôm nay.',
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                        color: AppColors.textSecondary,
+                        color: AppColors.onSurfaceMuted,
                         fontSize: 13,
                       ),
                     ),
@@ -391,14 +447,14 @@ class _MyBookingsScreenState extends ConsumerState<MyBookingsScreen> {
                     const Icon(
                       Icons.filter_alt_off_rounded,
                       size: 36,
-                      color: AppColors.goldDark,
+                      color: AppColors.primary,
                     ),
                     const SizedBox(height: 12),
                     Text(
                       'Không có đơn ở trạng thái này',
                       textAlign: TextAlign.center,
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            color: AppColors.navyDark,
+                            color: AppColors.onSurface,
                           ),
                     ),
                     const SizedBox(height: 6),
@@ -406,7 +462,7 @@ class _MyBookingsScreenState extends ConsumerState<MyBookingsScreen> {
                       'Chọn bộ lọc "Tất cả" để xem toàn bộ lịch sử đặt phòng của quý khách.',
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                        color: AppColors.textSecondary,
+                        color: AppColors.onSurfaceMuted,
                         fontSize: 13,
                       ),
                     ),
@@ -443,6 +499,10 @@ class _MyBookingsScreenState extends ConsumerState<MyBookingsScreen> {
                 AppRoutes.bookingDetailPath(booking.id),
                 extra: booking,
               ),
+              onResumeQrPressed:
+                  booking.isHolding ? () => _resumeQrPayment(booking) : null,
+              onCancelHoldPressed:
+                  booking.isHolding ? () => _cancelHeldBooking(booking) : null,
             );
           },
         ),

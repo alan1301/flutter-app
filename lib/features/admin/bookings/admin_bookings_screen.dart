@@ -4,8 +4,10 @@ import 'package:go_router/go_router.dart';
 import 'package:hotel_mobile_app/core/rbac/permission_groups.dart';
 import 'package:hotel_mobile_app/core/router/app_router.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
+import 'package:hotel_mobile_app/core/theme/app_theme.dart';
 import 'package:hotel_mobile_app/core/utils/currency_formatter.dart';
 import 'package:hotel_mobile_app/core/widgets/luxury_button.dart';
+import 'package:hotel_mobile_app/core/widgets/luxury_refresh_indicator.dart';
 import 'package:hotel_mobile_app/core/widgets/status_badge.dart';
 import 'package:hotel_mobile_app/core/widgets/toast_helper.dart';
 import 'package:hotel_mobile_app/core/widgets/ux_state_widgets.dart';
@@ -17,8 +19,10 @@ import 'package:hotel_mobile_app/features/booking/bookings_provider.dart';
 import 'package:hotel_mobile_app/features/rooms/rooms_provider.dart';
 import 'package:hotel_mobile_app/models/booking_model.dart';
 import 'package:hotel_mobile_app/models/room_model.dart';
+import 'package:intl/intl.dart';
 
-/// Admin Bookings & CCCD Management view matching `project_fe/src/views/admin/BookingsView.jsx`.
+/// Admin Bookings & CCCD Management view matching `BookingsView.jsx`,
+/// supporting all 6 statuses including `Đang giữ chỗ` and `Hết hạn giữ chỗ`.
 class AdminBookingsScreen extends ConsumerStatefulWidget {
   const AdminBookingsScreen({super.key});
 
@@ -30,9 +34,11 @@ class AdminBookingsScreen extends ConsumerStatefulWidget {
 class _AdminBookingsScreenState extends ConsumerState<AdminBookingsScreen> {
   static const List<({String value, String label})> _statusChips = [
     (value: 'ALL', label: 'Tất cả'),
+    (value: BookingStatus.holding, label: 'Đang giữ chỗ'),
     (value: BookingStatus.pendingCheckIn, label: 'Chờ check-in'),
     (value: BookingStatus.checkedIn, label: 'Đã check-in'),
     (value: BookingStatus.completed, label: 'Đã hoàn thành'),
+    (value: BookingStatus.expiredHold, label: 'Hết hạn giữ chỗ'),
     (value: BookingStatus.cancelled, label: 'Đã hủy'),
   ];
 
@@ -109,10 +115,11 @@ class _AdminBookingsScreenState extends ConsumerState<AdminBookingsScreen> {
   }
 
   Future<void> _handleCancelBooking(BookingModel booking) async {
+    final isHold = booking.isHolding;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogCtx) => AlertDialog(
-        title: const Text('Xác nhận hủy đơn đặt phòng'),
+        title: Text(isHold ? 'Xác nhận hủy giữ chỗ' : 'Xác nhận hủy đơn đặt phòng'),
         content: Text(
           'Quý quản lý có chắc chắn muốn hủy đơn đặt ${booking.id} (Phòng ${booking.roomId})?',
         ),
@@ -124,7 +131,7 @@ class _AdminBookingsScreenState extends ConsumerState<AdminBookingsScreen> {
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
             onPressed: () => Navigator.of(dialogCtx).pop(true),
-            child: const Text('Hủy đơn'),
+            child: Text(isHold ? 'Hủy giữ chỗ' : 'Hủy đơn'),
           ),
         ],
       ),
@@ -194,12 +201,12 @@ class _AdminBookingsScreenState extends ConsumerState<AdminBookingsScreen> {
       floatingActionButton: canCreateBooking
           ? FloatingActionButton.extended(
               key: const Key('admin_bookings_walkin_btn'),
-              backgroundColor: AppColors.goldPrimary,
-              foregroundColor: AppColors.textOnGold,
+              backgroundColor: AppColors.primary,
+              foregroundColor: Colors.white,
               icon: const Icon(Icons.add_rounded),
               label: const Text(
                 'Đặt Walk-in',
-                style: TextStyle(fontWeight: FontWeight.w700),
+                style: TextStyle(fontWeight: FontWeight.w600),
               ),
               onPressed: () => _openWalkInBooking(roomsState.rooms),
             )
@@ -208,8 +215,7 @@ class _AdminBookingsScreenState extends ConsumerState<AdminBookingsScreen> {
         children: [
           _buildSearchAndFilters(bookingsState.bookings),
           Expanded(
-            child: RefreshIndicator(
-              color: AppColors.goldPrimary,
+            child: LuxuryRefreshIndicator(
               onRefresh: () =>
                   ref.read(adminNotificationsProvider.notifier).manualSync(),
               child: bookingsState.isLoading &&
@@ -256,34 +262,36 @@ class _AdminBookingsScreenState extends ConsumerState<AdminBookingsScreen> {
                               ],
                             )
                           : ListView.separated(
-                      physics: const AlwaysScrollableScrollPhysics(),
-                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 92),
-                      itemCount: filteredBookings.length,
-                      separatorBuilder: (_, _) => const SizedBox(height: 12),
-                      itemBuilder: (context, index) {
-                        final booking = filteredBookings[index];
-                        final isCheckingIn = roomsState.isMutating &&
-                            roomsState.busyRoomId == booking.roomId;
-                        final isCancelling = bookingsState.isUpdating &&
-                            bookingsState.cancellingBookingId == booking.id;
-                        return _AdminBookingCard(
-                          booking: booking,
-                          canViewRevenue: canViewRev,
-                          canCheckInOut: canCheckInOut,
-                          canCancel: canCancel,
-                          isCheckingIn: isCheckingIn,
-                          isCancelling: isCancelling,
-                          isAnyBusy:
-                              roomsState.isMutating || bookingsState.isUpdating,
-                          onViewCccd: () =>
-                              showCccdViewerSheet(context, booking),
-                          onCheckIn: () => _handleCheckIn(booking),
-                          onCancel: () => _handleCancelBooking(booking),
-                          onCheckout: () =>
-                              _openCheckout(booking, roomsState.rooms),
-                        );
-                      },
-                    ),
+                              physics: const AlwaysScrollableScrollPhysics(),
+                              padding: const EdgeInsets.fromLTRB(16, 8, 16, 92),
+                              itemCount: filteredBookings.length,
+                              separatorBuilder: (_, _) =>
+                                  const SizedBox(height: 12),
+                              itemBuilder: (context, index) {
+                                final booking = filteredBookings[index];
+                                final isCheckingIn = roomsState.isMutating &&
+                                    roomsState.busyRoomId == booking.roomId;
+                                final isCancelling = bookingsState.isUpdating &&
+                                    bookingsState.cancellingBookingId ==
+                                        booking.id;
+                                return _AdminBookingCard(
+                                  booking: booking,
+                                  canViewRevenue: canViewRev,
+                                  canCheckInOut: canCheckInOut,
+                                  canCancel: canCancel,
+                                  isCheckingIn: isCheckingIn,
+                                  isCancelling: isCancelling,
+                                  isAnyBusy: roomsState.isMutating ||
+                                      bookingsState.isUpdating,
+                                  onViewCccd: () =>
+                                      showCccdViewerSheet(context, booking),
+                                  onCheckIn: () => _handleCheckIn(booking),
+                                  onCancel: () => _handleCancelBooking(booking),
+                                  onCheckout: () =>
+                                      _openCheckout(booking, roomsState.rooms),
+                                );
+                              },
+                            ),
             ),
           ),
         ],
@@ -293,7 +301,10 @@ class _AdminBookingsScreenState extends ConsumerState<AdminBookingsScreen> {
 
   Widget _buildSearchAndFilters(List<BookingModel> allBookings) {
     return Container(
-      color: AppColors.surfaceWhite,
+      decoration: const BoxDecoration(
+        color: AppColors.surface,
+        border: Border(bottom: BorderSide(color: AppColors.hairline)),
+      ),
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -306,7 +317,7 @@ class _AdminBookingsScreenState extends ConsumerState<AdminBookingsScreen> {
               hintText: 'Tìm mã đơn, tên khách, SĐT, CCCD hoặc số phòng...',
               prefixIcon: const Icon(
                 Icons.search_rounded,
-                color: AppColors.goldDark,
+                color: AppColors.primary,
               ),
               suffixIcon: _searchQuery.isNotEmpty
                   ? IconButton(
@@ -332,21 +343,22 @@ class _AdminBookingsScreenState extends ConsumerState<AdminBookingsScreen> {
                     child: ChoiceChip(
                       key: Key('admin_bookings_filter_${chip.value}'),
                       selected: _statusFilter == chip.value,
-                      selectedColor: AppColors.navyDark,
-                      backgroundColor: AppColors.backgroundLight,
+                      selectedColor: AppColors.primary,
+                      backgroundColor: AppColors.canvas,
                       side: BorderSide(
                         color: _statusFilter == chip.value
-                            ? AppColors.goldPrimary
-                            : AppColors.borderColor,
+                            ? AppColors.primary
+                            : AppColors.hairline,
                       ),
+                      showCheckmark: false,
                       label: Text(
                         '${chip.label} (${_countForStatus(allBookings, chip.value)})',
                         style: TextStyle(
                           color: _statusFilter == chip.value
-                              ? AppColors.goldLight
-                              : AppColors.textMain,
+                              ? Colors.white
+                              : AppColors.onSurface,
                           fontSize: 12.5,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                       onSelected: (_) =>
@@ -397,7 +409,8 @@ class _AdminBookingCard extends StatelessWidget {
         booking.depositAmount > 0 ? booking.depositAmount : 0.0;
     final isPendingDeposit = registeredDep > paidAmt &&
         !booking.isCancelled &&
-        !booking.isCompleted;
+        !booking.isCompleted &&
+        !booking.isExpiredHold;
     final remainingAmt = booking.isCompleted
         ? 0.0
         : (booking.remainingAmount > 0
@@ -431,21 +444,18 @@ class _AdminBookingCard extends StatelessWidget {
                       vertical: 4,
                     ),
                     decoration: BoxDecoration(
-                      color: AppColors.navyDark,
+                      color: AppColors.surfaceRecessed,
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(
-                        color: AppColors.goldPrimary.withValues(alpha: 0.5),
-                      ),
+                      border: Border.all(color: AppColors.hairline),
                     ),
                     child: Text(
                       booking.id,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: AppColors.goldLight,
+                      style: AppTheme.monoStyle(
                         fontSize: 12,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 0.5,
+                        color: AppColors.onSurface,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                   ),
@@ -456,13 +466,24 @@ class _AdminBookingCard extends StatelessWidget {
                 ),
               ],
             ),
+            if (booking.isHolding && booking.holdExpiresAt != null) ...[
+              const SizedBox(height: 8),
+              Text(
+                'Giữ đến: ${DateFormat('HH:mm dd/MM').format(booking.holdExpiresAt!.toLocal())}',
+                style: AppTheme.monoStyle(
+                  fontSize: 11.5,
+                  color: AppColors.statusInfoText,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
             const SizedBox(height: 10),
             Text(
               booking.customerName,
               style: const TextStyle(
-                color: AppColors.navyDark,
+                color: AppColors.onSurface,
                 fontSize: 15.5,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w600,
               ),
             ),
             const SizedBox(height: 4),
@@ -477,7 +498,7 @@ class _AdminBookingCard extends StatelessWidget {
                     const Icon(
                       Icons.phone_outlined,
                       size: 14,
-                      color: AppColors.textSecondary,
+                      color: AppColors.onSurfaceMuted,
                     ),
                     const SizedBox(width: 5),
                     Flexible(
@@ -486,7 +507,7 @@ class _AdminBookingCard extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                          color: AppColors.textSecondary,
+                          color: AppColors.onSurfaceMuted,
                           fontSize: 12.5,
                         ),
                       ),
@@ -499,7 +520,7 @@ class _AdminBookingCard extends StatelessWidget {
                     const Icon(
                       Icons.credit_card_rounded,
                       size: 14,
-                      color: AppColors.goldDark,
+                      color: AppColors.primary,
                     ),
                     const SizedBox(width: 5),
                     Flexible(
@@ -507,10 +528,10 @@ class _AdminBookingCard extends StatelessWidget {
                         'CCCD: $cccdText',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: AppColors.navyDark,
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w700,
+                        style: AppTheme.monoStyle(
+                          fontSize: 12,
+                          color: AppColors.onSurface,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                     ),
@@ -524,7 +545,7 @@ class _AdminBookingCard extends StatelessWidget {
                 const Icon(
                   Icons.king_bed_outlined,
                   size: 15,
-                  color: AppColors.goldDark,
+                  color: AppColors.primary,
                 ),
                 const SizedBox(width: 5),
                 Expanded(
@@ -533,9 +554,9 @@ class _AdminBookingCard extends StatelessWidget {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      color: AppColors.textSecondary,
+                      color: AppColors.onSurfaceMuted,
                       fontSize: 12.5,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
                 ),
@@ -548,23 +569,23 @@ class _AdminBookingCard extends StatelessWidget {
                 width: double.infinity,
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: AppColors.backgroundLight,
+                  color: AppColors.canvas,
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: AppColors.borderColor),
+                  border: Border.all(color: AppColors.hairline),
                 ),
                 child: Column(
                   children: [
                     _MoneyLine(
                       label: 'Tổng tiền',
                       value: CurrencyFormatter.formatVND(booking.totalAmount),
-                      valueColor: AppColors.goldDark,
+                      valueColor: AppColors.primary,
                       isBold: true,
                     ),
                     const SizedBox(height: 4),
                     _MoneyLine(
                       label: 'Đã cọc',
                       value: CurrencyFormatter.formatVND(paidAmt),
-                      valueColor: AppColors.purpleDark,
+                      valueColor: AppColors.onSurface,
                     ),
                     if (isPendingDeposit) ...[
                       const SizedBox(height: 4),
@@ -573,9 +594,9 @@ class _AdminBookingCard extends StatelessWidget {
                         child: Text(
                           'Chờ duyệt cọc: ${CurrencyFormatter.formatVND(registeredDep)}',
                           style: const TextStyle(
-                            color: AppColors.warningDark,
+                            color: AppColors.statusPendingText,
                             fontSize: 11.5,
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
                       ),
@@ -588,8 +609,8 @@ class _AdminBookingCard extends StatelessWidget {
                       label: 'Còn lại',
                       value: CurrencyFormatter.formatVND(remainingAmt),
                       valueColor: remainingAmt > 0
-                          ? AppColors.dangerDark
-                          : AppColors.successDark,
+                          ? AppColors.statusOccupiedText
+                          : AppColors.statusAvailableText,
                       isBold: true,
                     ),
                   ],
@@ -610,6 +631,16 @@ class _AdminBookingCard extends StatelessWidget {
                   isSmall: true,
                   onPressed: onViewCccd,
                 ),
+                if (booking.isHolding && canCancel)
+                  LuxuryButton(
+                    key: Key('booking_cancel_hold_btn_${booking.id}'),
+                    label: 'Hủy giữ chỗ',
+                    icon: Icons.close_rounded,
+                    variant: LuxuryButtonVariant.danger,
+                    isSmall: true,
+                    isLoading: isCancelling,
+                    onPressed: isAnyBusy ? null : onCancel,
+                  ),
                 if (booking.isPendingCheckIn && canCheckInOut)
                   LuxuryButton(
                     key: Key('booking_checkin_btn_${booking.id}'),
@@ -672,9 +703,9 @@ class _MoneyLine extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              color: AppColors.textSecondary,
+              color: AppColors.onSurfaceMuted,
               fontSize: 12.5,
-              fontWeight: isBold ? FontWeight.w700 : FontWeight.w500,
+              fontWeight: isBold ? FontWeight.w600 : FontWeight.w400,
             ),
           ),
         ),
@@ -685,10 +716,10 @@ class _MoneyLine extends StatelessWidget {
             alignment: Alignment.centerRight,
             child: Text(
               value,
-              style: TextStyle(
-                color: valueColor,
+              style: AppTheme.monoStyle(
                 fontSize: isBold ? 13.5 : 12.5,
-                fontWeight: isBold ? FontWeight.w800 : FontWeight.w700,
+                color: valueColor,
+                fontWeight: isBold ? FontWeight.w700 : FontWeight.w600,
               ),
             ),
           ),
@@ -714,17 +745,17 @@ class _EmptyBookingsCard extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 32),
         child: Column(
           children: [
-            Icon(
+            const Icon(
               Icons.receipt_long_outlined,
               size: 46,
-              color: AppColors.textMuted.withValues(alpha: 0.7),
+              color: AppColors.onSurfaceSubtle,
             ),
             const SizedBox(height: 12),
             const Text(
               'Không tìm thấy đơn đặt phòng nào phù hợp với điều kiện tìm kiếm.',
               textAlign: TextAlign.center,
               style: TextStyle(
-                color: AppColors.textSecondary,
+                color: AppColors.onSurfaceMuted,
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
               ),

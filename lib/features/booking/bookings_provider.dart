@@ -16,16 +16,20 @@ import 'package:intl/intl.dart';
 /// Filter status keys for the customer "Đơn của tôi" tab.
 abstract final class BookingFilterStatus {
   static const String all = 'ALL';
+  static const String holding = BookingStatus.holding;
   static const String pendingCheckIn = BookingStatus.pendingCheckIn;
   static const String checkedIn = BookingStatus.checkedIn;
   static const String completed = BookingStatus.completed;
+  static const String expiredHold = BookingStatus.expiredHold;
   static const String cancelled = BookingStatus.cancelled;
 
   static const List<String> chips = [
     all,
+    holding,
     pendingCheckIn,
     checkedIn,
     completed,
+    expiredHold,
     cancelled,
   ];
 }
@@ -344,6 +348,69 @@ class BookingsNotifier extends Notifier<BookingsState> {
   /// Admin alias for cancelling a booking via `PUT /public/bookings/{id}/status`.
   Future<BookingModel?> cancelBooking(String bookingId) =>
       cancelMyBooking(bookingId);
+
+  /// Cancels a held VietQR booking via `PUT /public/bookings/{id}/status`.
+  Future<BookingModel?> cancelHeldBooking(String bookingId) =>
+      cancelMyBooking(bookingId);
+
+  /// Confirms customer VietQR payment for a held booking via `POST /public/bookings/{id}/confirm-payment`.
+  Future<({BookingModel booking, TransactionModel? transaction})?>
+      confirmVietQrPayment(
+    String bookingId,
+    Map<String, dynamic> txPayload,
+  ) async {
+    state = state.copyWith(isUpdating: true, clearError: true);
+    try {
+      final result = await ref
+          .read(bookingsRepositoryProvider)
+          .confirmBookingPayment(bookingId, txPayload);
+      if (!ref.mounted) return result;
+
+      final updatedBooking = result.booking;
+      final existingIndex =
+          state.bookings.indexWhere((b) => b.id == updatedBooking.id);
+      final nextList = existingIndex >= 0
+          ? [
+              for (final item in state.bookings)
+                if (item.id == updatedBooking.id) updatedBooking else item,
+            ]
+          : [updatedBooking, ...state.bookings];
+      state = state.copyWith(
+        bookings: List<BookingModel>.unmodifiable(nextList),
+        clearError: true,
+      );
+
+      final hasAdminAccess = ref.read(authProvider).hasAdminAccess;
+      await Future.wait([
+        refresh().catchError((_) {}),
+        ref.read(roomsProvider.notifier).refresh().catchError((_) {}),
+        if (hasAdminAccess)
+          ref
+              .read(adminTransactionsProvider.notifier)
+              .refresh()
+              .catchError((_) {}),
+      ]);
+
+      if (!ref.mounted) return result;
+      state = state.copyWith(isUpdating: false, clearError: true);
+      return result;
+    } on ApiException catch (e) {
+      if (!ref.mounted) return null;
+      state = state.copyWith(
+        isUpdating: false,
+        errorMessage: e.message,
+      );
+      return null;
+    } catch (_) {
+      if (!ref.mounted) return null;
+      state = state.copyWith(
+        isUpdating: false,
+        errorMessage:
+            'Không thể xác nhận thanh toán VietQR lúc này. Vui lòng thử lại.',
+      );
+      return null;
+    }
+  }
 
   /// Finalizes checkout & billing: marks booking `Đã hoàn thành`, transitions room to
   /// `Đang dọn`, creates settlement transaction if [remaining] > 0, and syncs all stores.

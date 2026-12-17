@@ -8,10 +8,18 @@ import 'package:hotel_mobile_app/models/transaction_model.dart';
 abstract final class NotificationEventType {
   static const String connected = 'CONNECTED';
   static const String bookingCreated = 'BOOKING_CREATED';
+  static const String bookingHeld = 'BOOKING_HELD';
+  static const String bookingExpired = 'BOOKING_EXPIRED';
   static const String bookingUpdated = 'BOOKING_UPDATED';
   static const String transactionCreated = 'TRANSACTION_CREATED';
   static const String transactionConfirmed = 'TRANSACTION_CONFIRMED';
   static const String roomUpdated = 'ROOM_UPDATED';
+  static const String roomDeleted = 'ROOM_DELETED';
+  static const String bookingDeleted = 'BOOKING_DELETED';
+  static const String rolesUpdated = 'ROLES_UPDATED';
+  static const String staffUpdated = 'STAFF_UPDATED';
+  static const String staffDeleted = 'STAFF_DELETED';
+  static const String sagaCompensated = 'SAGA_COMPENSATED';
 }
 
 /// Notification model used by the SSE stream and admin notification bell.
@@ -76,6 +84,67 @@ class NotificationModel {
           category: 'booking',
           targetTab: AdminTabIds.bookingsManagement,
           icon: 'calendar_check',
+          timestamp: timestamp,
+          data: data,
+        );
+
+      case NotificationEventType.bookingHeld:
+        final customerName = JsonHelpers.parseString(
+          data['customerName'],
+          fallback: 'Khách',
+        );
+        final roomId = JsonHelpers.parseString(data['roomId']);
+        final totalAmount = JsonHelpers.parseDouble(data['totalAmount']);
+        return NotificationModel(
+          id: entityId.isNotEmpty ? 'bk-held-$entityId' : fallbackId,
+          eventId: eventId,
+          type: type,
+          title: 'Đang giữ chỗ VietQR',
+          message:
+              'Khách $customerName đang giữ Phòng $roomId ($entityId) • ${CurrencyFormatter.formatVND(totalAmount)}',
+          category: 'booking',
+          targetTab: AdminTabIds.bookingsManagement,
+          icon: 'qrcode',
+          timestamp: timestamp,
+          data: data,
+        );
+
+      case NotificationEventType.bookingExpired:
+        final customerName = JsonHelpers.parseString(
+          data['customerName'],
+          fallback: 'Khách',
+        );
+        final roomId = JsonHelpers.parseString(data['roomId']);
+        return NotificationModel(
+          id: entityId.isNotEmpty ? 'bk-exp-$entityId' : fallbackId,
+          eventId: eventId,
+          type: type,
+          title: 'Hết hạn giữ chỗ VietQR',
+          message:
+              'Đơn $entityId (Phòng $roomId - $customerName) đã tự động hủy & mở lại phòng.',
+          category: 'booking',
+          targetTab: AdminTabIds.bookingsManagement,
+          icon: 'timer_off',
+          timestamp: timestamp,
+          data: data,
+        );
+
+      case NotificationEventType.sagaCompensated:
+        final bookingId = JsonHelpers.parseString(data['bookingId']);
+        final roomId = JsonHelpers.parseString(data['roomId']);
+        final reason = JsonHelpers.parseString(
+          data['failureReason'],
+          fallback: 'Lỗi nghiệp vụ',
+        );
+        return NotificationModel(
+          id: entityId.isNotEmpty ? 'saga-comp-$entityId' : fallbackId,
+          eventId: eventId,
+          type: type,
+          title: 'Saga Compensation đã kích hoạt',
+          message: 'Đơn $bookingId (Phòng $roomId): $reason',
+          category: 'system',
+          targetTab: AdminTabIds.sagaMonitor,
+          icon: 'sync_problem',
           timestamp: timestamp,
           data: data,
         );
@@ -162,6 +231,86 @@ class NotificationModel {
           category: 'room',
           targetTab: AdminTabIds.roomsManagement,
           icon: 'meeting_room',
+          timestamp: timestamp,
+          data: data,
+        );
+
+      case NotificationEventType.roomDeleted:
+        return NotificationModel(
+          id: entityId.isNotEmpty ? 'room-del-$entityId' : fallbackId,
+          eventId: eventId,
+          type: type,
+          title: 'Đã xóa phòng',
+          message: 'Phòng $entityId đã được xóa khỏi hệ thống.',
+          category: 'room',
+          targetTab: AdminTabIds.roomsManagement,
+          icon: 'meeting_room',
+          timestamp: timestamp,
+          data: data,
+        );
+
+      case NotificationEventType.bookingDeleted:
+        return NotificationModel(
+          id: entityId.isNotEmpty ? 'bk-del-$entityId' : fallbackId,
+          eventId: eventId,
+          type: type,
+          title: 'Đã xóa đơn đặt phòng',
+          message: 'Đơn đặt phòng $entityId đã được xóa.',
+          category: 'booking',
+          targetTab: AdminTabIds.bookingsManagement,
+          icon: 'bell',
+          timestamp: timestamp,
+          data: data,
+        );
+
+      case NotificationEventType.rolesUpdated:
+        final roleName = JsonHelpers.parseString(
+          data['name'],
+          fallback: entityId,
+        );
+        final suffix = eventId ?? timestamp.millisecondsSinceEpoch.toString();
+        return NotificationModel(
+          id: 'role-upd-${entityId.isNotEmpty ? entityId : suffix}-$suffix',
+          eventId: eventId,
+          type: type,
+          title: 'Cập nhật ma trận phân quyền',
+          message: 'Vai trò $roleName vừa được cập nhật quyền hạn.',
+          category: 'system',
+          targetTab: AdminTabIds.permissionsConfig,
+          icon: 'sync_problem',
+          timestamp: timestamp,
+          data: data,
+        );
+
+      case NotificationEventType.staffUpdated:
+        final staffName = JsonHelpers.parseString(
+          data['name'],
+          fallback: entityId,
+        );
+        final suffix = eventId ?? timestamp.millisecondsSinceEpoch.toString();
+        return NotificationModel(
+          id: 'staff-upd-${entityId.isNotEmpty ? entityId : suffix}-$suffix',
+          eventId: eventId,
+          type: type,
+          title: 'Cập nhật danh sách nhân sự',
+          message: 'Thông tin nhân sự $staffName vừa được cập nhật.',
+          category: 'system',
+          targetTab: AdminTabIds.usersManagement,
+          icon: 'bell',
+          timestamp: timestamp,
+          data: data,
+        );
+
+      case NotificationEventType.staffDeleted:
+        return NotificationModel(
+          id: entityId.isNotEmpty ? 'staff-del-$entityId' : fallbackId,
+          eventId: eventId,
+          type: type,
+          title: 'Đã xóa nhân sự',
+          message: 'Tài khoản nhân sự $entityId đã được xóa.',
+          category: 'system',
+          targetTab: AdminTabIds.usersManagement,
+          icon: 'bell',
           timestamp: timestamp,
           data: data,
         );

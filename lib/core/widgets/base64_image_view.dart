@@ -88,12 +88,12 @@ class _Base64ImageViewState extends State<Base64ImageView> {
         Container(
           width: widget.width,
           height: widget.height,
-          color: AppColors.navyCard,
+          color: AppColors.surfaceRecessed,
           alignment: Alignment.center,
-          child: Icon(
+          child: const Icon(
             Icons.hotel_rounded,
             size: 32,
-            color: AppColors.goldPrimary.withValues(alpha: 0.7),
+            color: AppColors.onSurfaceSubtle,
           ),
         );
   }

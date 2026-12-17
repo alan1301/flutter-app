@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hotel_mobile_app/core/network/api_exception.dart';
@@ -62,16 +64,28 @@ class RoomsFilter {
     return '$y-$m-$d';
   }
 
-  /// Validates that both dates parse cleanly and `checkOut > checkIn`.
-  static bool isValidDateRange(String checkIn, String checkOut) {
+  /// Adds [days] calendar days to ISO `YYYY-MM-DD` date string without timezone drift.
+  static String addDaysToIso(String isoDate, int days) {
+    final parsed = DateTime.tryParse(isoDate.trim());
+    if (parsed == null) return isoDate;
+    final shifted = DateTime.utc(parsed.year, parsed.month, parsed.day)
+        .add(Duration(days: days));
+    return formatIsoDate(shifted);
+  }
+
+  /// Computes UTC day difference between two ISO `YYYY-MM-DD` dates.
+  static int daysBetweenIso(String checkIn, String checkOut) {
     final parsedIn = DateTime.tryParse(checkIn.trim());
     final parsedOut = DateTime.tryParse(checkOut.trim());
-    if (parsedIn == null || parsedOut == null) {
-      return false;
-    }
+    if (parsedIn == null || parsedOut == null) return 0;
     final inUtc = DateTime.utc(parsedIn.year, parsedIn.month, parsedIn.day);
     final outUtc = DateTime.utc(parsedOut.year, parsedOut.month, parsedOut.day);
-    return outUtc.isAfter(inUtc);
+    return outUtc.difference(inUtc).inDays;
+  }
+
+  /// Validates that both dates parse cleanly and `checkOut > checkIn`.
+  static bool isValidDateRange(String checkIn, String checkOut) {
+    return daysBetweenIso(checkIn, checkOut) > 0;
   }
 
   RoomsFilter copyWith({
@@ -106,11 +120,14 @@ class RoomsFilter {
       Object.hash(roomType, checkIn, checkOut, guests, isGuestFilterActive);
 }
 
-/// Immutable state holding fetched rooms, active filters, and loading flags.
+/// Immutable state holding fetched rooms, date-range availability, active filters, and flags.
 @immutable
 class RoomsState {
   const RoomsState({
     this.rooms = const [],
+    this.availabilityRooms = const [],
+    this.hasAvailabilityFromApi = false,
+    this.isLoadingAvailability = false,
     required this.filter,
     this.isLoading = false,
     this.isRefreshing = false,
@@ -121,6 +138,9 @@ class RoomsState {
   });
 
   final List<RoomModel> rooms;
+  final List<RoomModel> availabilityRooms;
+  final bool hasAvailabilityFromApi;
+  final bool isLoadingAvailability;
   final RoomsFilter filter;
   final bool isLoading;
   final bool isRefreshing;
@@ -129,10 +149,14 @@ class RoomsState {
   final bool hasLoaded;
   final String? errorMessage;
 
+  /// Active catalog shown to customers: availability DTOs when available, else base rooms.
+  List<RoomModel> get displayRooms =>
+      hasAvailabilityFromApi ? availabilityRooms : rooms;
+
   /// Rooms filtered by [RoomsFilter.roomType] and, when active, minimum guest capacity.
   List<RoomModel> get filteredRooms {
     final targetType = filter.roomType.trim().toLowerCase();
-    return rooms.where((room) {
+    return displayRooms.where((room) {
       final matchesType = targetType == RoomFilterType.all.toLowerCase() ||
           room.type.trim().toLowerCase() == targetType;
       if (!matchesType) return false;
@@ -143,8 +167,22 @@ class RoomsState {
     }).toList(growable: false);
   }
 
-  /// Looks up a room by [roomId], or returns `null` if not found.
+  /// Looks up a room by [roomId] across [rooms] or [availabilityRooms].
   RoomModel? findById(String roomId) {
+    for (final room in rooms) {
+      if (room.id == roomId) return room;
+    }
+    for (final room in availabilityRooms) {
+      if (room.id == roomId) return room;
+    }
+    return null;
+  }
+
+  /// Looks up a customer-facing room prioritizing [displayRooms] (`availabilityRooms`) then [rooms].
+  RoomModel? findDisplayRoomById(String roomId) {
+    for (final room in displayRooms) {
+      if (room.id == roomId) return room;
+    }
     for (final room in rooms) {
       if (room.id == roomId) return room;
     }
@@ -153,6 +191,9 @@ class RoomsState {
 
   RoomsState copyWith({
     List<RoomModel>? rooms,
+    List<RoomModel>? availabilityRooms,
+    bool? hasAvailabilityFromApi,
+    bool? isLoadingAvailability,
     RoomsFilter? filter,
     bool? isLoading,
     bool? isRefreshing,
@@ -165,6 +206,11 @@ class RoomsState {
   }) {
     return RoomsState(
       rooms: rooms ?? this.rooms,
+      availabilityRooms: availabilityRooms ?? this.availabilityRooms,
+      hasAvailabilityFromApi:
+          hasAvailabilityFromApi ?? this.hasAvailabilityFromApi,
+      isLoadingAvailability:
+          isLoadingAvailability ?? this.isLoadingAvailability,
       filter: filter ?? this.filter,
       isLoading: isLoading ?? this.isLoading,
       isRefreshing: isRefreshing ?? this.isRefreshing,
@@ -180,6 +226,9 @@ class RoomsState {
     if (identical(this, other)) return true;
     return other is RoomsState &&
         listEquals(other.rooms, rooms) &&
+        listEquals(other.availabilityRooms, availabilityRooms) &&
+        other.hasAvailabilityFromApi == hasAvailabilityFromApi &&
+        other.isLoadingAvailability == isLoadingAvailability &&
         other.filter == filter &&
         other.isLoading == isLoading &&
         other.isRefreshing == isRefreshing &&
@@ -192,6 +241,9 @@ class RoomsState {
   @override
   int get hashCode => Object.hash(
         Object.hashAll(rooms),
+        Object.hashAll(availabilityRooms),
+        hasAvailabilityFromApi,
+        isLoadingAvailability,
         filter,
         isLoading,
         isRefreshing,
@@ -202,9 +254,10 @@ class RoomsState {
       );
 }
 
-/// Riverpod notifier managing room catalog loading, refresh, and search filtering.
+/// Riverpod notifier managing room catalog, date-range availability, and search filtering.
 class RoomsNotifier extends Notifier<RoomsState> {
   Future<void>? _loadFuture;
+  int _availabilitySeq = 0;
 
   @override
   RoomsState build() => RoomsState(filter: RoomsFilter.initial());
@@ -235,6 +288,7 @@ class RoomsNotifier extends Notifier<RoomsState> {
         hasLoaded: true,
         clearError: true,
       );
+      unawaited(loadAvailability());
     } on ApiException catch (e) {
       if (!ref.mounted) return;
       state = state.copyWith(
@@ -252,7 +306,46 @@ class RoomsNotifier extends Notifier<RoomsState> {
     }
   }
 
-  /// Pull-to-refresh or post-booking refresh of room catalog.
+  /// Loads date-range availability via `GET /public/rooms/availability` with stale-response guard.
+  /// Always queries `type=ALL` so client-side room category chips filter instantaneously.
+  Future<void> loadAvailability({
+    String? checkIn,
+    String? checkOut,
+    int? guests,
+  }) async {
+    final targetIn = (checkIn ?? state.filter.checkIn).trim();
+    final targetOut = (checkOut ?? state.filter.checkOut).trim();
+    if (!RoomsFilter.isValidDateRange(targetIn, targetOut)) return;
+
+    final targetGuests = guests ??
+        (state.filter.isGuestFilterActive ? state.filter.guests : null);
+
+    final reqId = ++_availabilitySeq;
+    state = state.copyWith(isLoadingAvailability: true);
+    try {
+      final fetched =
+          await ref.read(roomsRepositoryProvider).getRoomsAvailability(
+                checkIn: targetIn,
+                checkOut: targetOut,
+                type: RoomFilterType.all,
+                guests: targetGuests,
+              );
+      if (!ref.mounted || reqId != _availabilitySeq) return;
+      state = state.copyWith(
+        availabilityRooms: List<RoomModel>.unmodifiable(fetched),
+        hasAvailabilityFromApi: true,
+        isLoadingAvailability: false,
+      );
+    } catch (_) {
+      if (!ref.mounted || reqId != _availabilitySeq) return;
+      // Gracefully fall back to base room catalog without surfacing transient availability error.
+      state = state.copyWith(
+        isLoadingAvailability: false,
+      );
+    }
+  }
+
+  /// Pull-to-refresh or post-booking refresh of room catalog and availability.
   Future<void> refresh() async {
     state = state.copyWith(isRefreshing: true, clearError: true);
     try {
@@ -265,6 +358,7 @@ class RoomsNotifier extends Notifier<RoomsState> {
         hasLoaded: true,
         clearError: true,
       );
+      await loadAvailability();
     } on ApiException catch (e) {
       if (!ref.mounted) return;
       state = state.copyWith(
@@ -294,28 +388,43 @@ class RoomsNotifier extends Notifier<RoomsState> {
     state = state.copyWith(
       filter: state.filter.copyWith(checkIn: checkIn),
     );
+    if (RoomsFilter.isValidDateRange(checkIn, state.filter.checkOut)) {
+      unawaited(loadAvailability(checkIn: checkIn));
+    }
   }
 
   void setCheckOut(String checkOut) {
     state = state.copyWith(
       filter: state.filter.copyWith(checkOut: checkOut),
     );
+    if (RoomsFilter.isValidDateRange(state.filter.checkIn, checkOut)) {
+      unawaited(loadAvailability(checkOut: checkOut));
+    }
   }
 
   void setGuests(int guests) {
+    final validGuests = guests > 0 ? guests : 1;
     state = state.copyWith(
       filter: state.filter.copyWith(
-        guests: guests > 0 ? guests : 1,
+        guests: validGuests,
         isGuestFilterActive: true,
+      ),
+    );
+    unawaited(loadAvailability(guests: validGuests));
+  }
+
+  void resetFilters() {
+    final initial = RoomsFilter.initial();
+    state = state.copyWith(filter: initial);
+    unawaited(
+      loadAvailability(
+        checkIn: initial.checkIn,
+        checkOut: initial.checkOut,
       ),
     );
   }
 
-  void resetFilters() {
-    state = state.copyWith(filter: RoomsFilter.initial());
-  }
-
-  /// Validates [checkOut] > [checkIn] and applies search parameters.
+  /// Validates [checkOut] > [checkIn], applies search parameters, and fetches availability.
   /// Returns an error message when dates are invalid, or `null` on success.
   String? applySearch({
     required String checkIn,
@@ -326,16 +435,39 @@ class RoomsNotifier extends Notifier<RoomsState> {
     if (!RoomsFilter.isValidDateRange(checkIn, checkOut)) {
       return 'Ngày trả phòng phải sau ngày nhận phòng.';
     }
+    final validGuests = guests > 0 ? guests : 1;
+    final cleanIn = checkIn.trim();
+    final cleanOut = checkOut.trim();
     state = state.copyWith(
       filter: state.filter.copyWith(
-        checkIn: checkIn.trim(),
-        checkOut: checkOut.trim(),
+        checkIn: cleanIn,
+        checkOut: cleanOut,
         roomType: roomType,
-        guests: guests > 0 ? guests : 1,
+        guests: validGuests,
         isGuestFilterActive: true,
       ),
     );
+    unawaited(
+      loadAvailability(
+        checkIn: cleanIn,
+        checkOut: cleanOut,
+        guests: validGuests,
+      ),
+    );
     return null;
+  }
+
+  /// Applies a suggested available start date while preserving stay [nights].
+  Future<void> applySuggestedDates(String nextCheckIn, {int nights = 1}) async {
+    final effectiveNights = nights > 0 ? nights : 1;
+    final nextCheckOut = RoomsFilter.addDaysToIso(nextCheckIn, effectiveNights);
+    state = state.copyWith(
+      filter: state.filter.copyWith(
+        checkIn: nextCheckIn.trim(),
+        checkOut: nextCheckOut,
+      ),
+    );
+    await loadAvailability(checkIn: nextCheckIn.trim(), checkOut: nextCheckOut);
   }
 
   /// Creates or updates a room via `POST /public/rooms` and syncs the catalog.
@@ -433,6 +565,7 @@ class RoomsNotifier extends Notifier<RoomsState> {
   }
 
   /// Confirms check-in ("Giao Chìa Khóa") for [roomId] or explicit [bookingId].
+  /// When [bookingId] is omitted, picks the `Chờ check-in` booking closest to today.
   Future<bool> confirmCheckIn(String roomId, {String? bookingId}) async {
     state = state.copyWith(
       isMutating: true,
@@ -450,11 +583,18 @@ class RoomsNotifier extends Notifier<RoomsState> {
           }
         }
       } else {
-        for (final b in bookings) {
-          if (b.roomId == roomId && b.status == BookingStatus.pendingCheckIn) {
-            targetBooking = b;
-            break;
-          }
+        final todayIso = RoomsFilter.formatIsoDate(DateTime.now());
+        final candidates = bookings
+            .where((b) =>
+                b.roomId == roomId && b.status == BookingStatus.pendingCheckIn)
+            .toList()
+          ..sort((a, b) {
+            final distA = RoomsFilter.daysBetweenIso(todayIso, a.checkIn).abs();
+            final distB = RoomsFilter.daysBetweenIso(todayIso, b.checkIn).abs();
+            return distA.compareTo(distB);
+          });
+        if (candidates.isNotEmpty) {
+          targetBooking = candidates.first;
         }
       }
 

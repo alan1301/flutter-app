@@ -3,15 +3,21 @@ import 'package:hotel_mobile_app/models/json_helpers.dart';
 
 /// Canonical booking status values matching `Booking.java`.
 abstract final class BookingStatus {
+  static const String holding = 'Đang giữ chỗ';
+  static const String pendingPaymentVerification = 'Chờ xác nhận thanh toán';
   static const String pendingCheckIn = 'Chờ check-in';
   static const String checkedIn = 'Đã check-in';
   static const String completed = 'Đã hoàn thành';
+  static const String expiredHold = 'Hết hạn giữ chỗ';
   static const String cancelled = 'Đã hủy';
 
   static const List<String> all = [
+    holding,
+    pendingPaymentVerification,
     pendingCheckIn,
     checkedIn,
     completed,
+    expiredHold,
     cancelled,
   ];
 }
@@ -40,11 +46,19 @@ class BookingModel {
     this.totalAmount = 0.0,
     this.depositAmount = 0.0,
     this.depositMethod,
+    this.paymentPlan,
+    this.guaranteeType,
     this.paidAmount = 0.0,
     this.remainingAmount = 0.0,
     this.status = BookingStatus.pendingCheckIn,
     this.createdAt,
     this.createdAtInstant,
+    this.sagaId,
+    this.idempotencyKey,
+    this.holdExpiresAt,
+    this.cancelReason,
+    this.cancelledAt,
+    this.guestCount,
   });
 
   factory BookingModel.fromJson(Map<String, dynamic> json) {
@@ -70,6 +84,8 @@ class BookingModel {
       totalAmount: JsonHelpers.parseDouble(json['totalAmount']),
       depositAmount: JsonHelpers.parseDouble(json['depositAmount']),
       depositMethod: JsonHelpers.parseNullableString(json['depositMethod']),
+      paymentPlan: JsonHelpers.parseNullableString(json['paymentPlan']),
+      guaranteeType: JsonHelpers.parseNullableString(json['guaranteeType']),
       paidAmount: JsonHelpers.parseDouble(json['paidAmount']),
       remainingAmount: JsonHelpers.parseDouble(json['remainingAmount']),
       status: JsonHelpers.parseString(
@@ -78,6 +94,12 @@ class BookingModel {
       ),
       createdAt: JsonHelpers.parseNullableString(json['createdAt']),
       createdAtInstant: JsonHelpers.parseDateTime(json['createdAtInstant']),
+      sagaId: JsonHelpers.parseNullableString(json['sagaId']),
+      idempotencyKey: JsonHelpers.parseNullableString(json['idempotencyKey']),
+      holdExpiresAt: JsonHelpers.parseDateTime(json['holdExpiresAt']),
+      cancelReason: JsonHelpers.parseNullableString(json['cancelReason']),
+      cancelledAt: JsonHelpers.parseDateTime(json['cancelledAt']),
+      guestCount: JsonHelpers.parseNullableInt(json['guestCount']),
     );
   }
 
@@ -102,15 +124,27 @@ class BookingModel {
   final double totalAmount;
   final double depositAmount;
   final String? depositMethod;
+  final String? paymentPlan;
+  final String? guaranteeType;
   final double paidAmount;
   final double remainingAmount;
   final String status;
   final String? createdAt;
   final DateTime? createdAtInstant;
+  final String? sagaId;
+  final String? idempotencyKey;
+  final DateTime? holdExpiresAt;
+  final String? cancelReason;
+  final DateTime? cancelledAt;
+  final int? guestCount;
 
+  bool get isHolding => status == BookingStatus.holding;
+  bool get isPendingPaymentVerification =>
+      status == BookingStatus.pendingPaymentVerification;
   bool get isPendingCheckIn => status == BookingStatus.pendingCheckIn;
   bool get isCheckedIn => status == BookingStatus.checkedIn;
   bool get isCompleted => status == BookingStatus.completed;
+  bool get isExpiredHold => status == BookingStatus.expiredHold;
   bool get isCancelled => status == BookingStatus.cancelled;
 
   bool get hasCccdImages =>
@@ -140,11 +174,14 @@ class BookingModel {
       'totalAmount': totalAmount,
       'depositAmount': depositAmount,
       'depositMethod': depositMethod,
+      if (paymentPlan != null) 'paymentPlan': paymentPlan,
+      if (guaranteeType != null) 'guaranteeType': guaranteeType,
       'paidAmount': paidAmount,
       'remainingAmount': remainingAmount,
       'status': status,
       'createdAt': createdAt,
       'createdAtInstant': createdAtInstant?.toUtc().toIso8601String(),
+      if (guestCount != null) 'guestCount': guestCount,
     };
   }
 
@@ -170,11 +207,19 @@ class BookingModel {
     double? totalAmount,
     double? depositAmount,
     String? depositMethod,
+    String? paymentPlan,
+    String? guaranteeType,
     double? paidAmount,
     double? remainingAmount,
     String? status,
     String? createdAt,
     DateTime? createdAtInstant,
+    String? sagaId,
+    String? idempotencyKey,
+    DateTime? holdExpiresAt,
+    String? cancelReason,
+    DateTime? cancelledAt,
+    int? guestCount,
   }) {
     return BookingModel(
       id: id ?? this.id,
@@ -198,11 +243,19 @@ class BookingModel {
       totalAmount: totalAmount ?? this.totalAmount,
       depositAmount: depositAmount ?? this.depositAmount,
       depositMethod: depositMethod ?? this.depositMethod,
+      paymentPlan: paymentPlan ?? this.paymentPlan,
+      guaranteeType: guaranteeType ?? this.guaranteeType,
       paidAmount: paidAmount ?? this.paidAmount,
       remainingAmount: remainingAmount ?? this.remainingAmount,
       status: status ?? this.status,
       createdAt: createdAt ?? this.createdAt,
       createdAtInstant: createdAtInstant ?? this.createdAtInstant,
+      sagaId: sagaId ?? this.sagaId,
+      idempotencyKey: idempotencyKey ?? this.idempotencyKey,
+      holdExpiresAt: holdExpiresAt ?? this.holdExpiresAt,
+      cancelReason: cancelReason ?? this.cancelReason,
+      cancelledAt: cancelledAt ?? this.cancelledAt,
+      guestCount: guestCount ?? this.guestCount,
     );
   }
 
@@ -231,11 +284,19 @@ class BookingModel {
         other.totalAmount == totalAmount &&
         other.depositAmount == depositAmount &&
         other.depositMethod == depositMethod &&
+        other.paymentPlan == paymentPlan &&
+        other.guaranteeType == guaranteeType &&
         other.paidAmount == paidAmount &&
         other.remainingAmount == remainingAmount &&
         other.status == status &&
         other.createdAt == createdAt &&
-        other.createdAtInstant == createdAtInstant;
+        other.createdAtInstant == createdAtInstant &&
+        other.sagaId == sagaId &&
+        other.idempotencyKey == idempotencyKey &&
+        other.holdExpiresAt == holdExpiresAt &&
+        other.cancelReason == cancelReason &&
+        other.cancelledAt == cancelledAt &&
+        other.guestCount == guestCount;
   }
 
   @override
@@ -261,11 +322,19 @@ class BookingModel {
         totalAmount,
         depositAmount,
         depositMethod,
+        paymentPlan,
+        guaranteeType,
         paidAmount,
         remainingAmount,
         status,
         createdAt,
         createdAtInstant,
+        sagaId,
+        idempotencyKey,
+        holdExpiresAt,
+        cancelReason,
+        cancelledAt,
+        guestCount,
       ]);
 
   @override

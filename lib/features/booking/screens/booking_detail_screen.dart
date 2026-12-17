@@ -5,7 +5,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hotel_mobile_app/core/constants/addon_prices.dart';
 import 'package:hotel_mobile_app/core/constants/bank_config.dart';
+import 'package:hotel_mobile_app/core/router/app_router.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
+import 'package:hotel_mobile_app/core/theme/app_theme.dart';
 import 'package:hotel_mobile_app/core/utils/currency_formatter.dart';
 import 'package:hotel_mobile_app/core/utils/vietqr_helper.dart';
 import 'package:hotel_mobile_app/core/widgets/base64_image_view.dart';
@@ -13,12 +15,16 @@ import 'package:hotel_mobile_app/core/widgets/luxury_button.dart';
 import 'package:hotel_mobile_app/core/widgets/status_badge.dart';
 import 'package:hotel_mobile_app/core/widgets/toast_helper.dart';
 import 'package:hotel_mobile_app/features/auth/auth_provider.dart';
+import 'package:hotel_mobile_app/features/booking/booking_args.dart';
 import 'package:hotel_mobile_app/features/booking/bookings_provider.dart';
+import 'package:hotel_mobile_app/features/rooms/rooms_provider.dart';
 import 'package:hotel_mobile_app/models/booking_model.dart';
+import 'package:hotel_mobile_app/models/room_model.dart';
 import 'package:hotel_mobile_app/models/transaction_model.dart';
+import 'package:intl/intl.dart';
 
-/// Full booking detail view displaying guest identity, room & stay dates,
-/// add-ons, payment summary, VietQR deposit modal, and self-cancellation.
+/// Full booking detail view in Architectural Light Luxury displaying guest identity,
+/// room & stay dates, hold expiry countdown/resume QR, add-ons, payment summary, and cancellation.
 class BookingDetailScreen extends ConsumerStatefulWidget {
   const BookingDetailScreen({
     required this.bookingId,
@@ -58,6 +64,20 @@ class _BookingDetailScreenState extends ConsumerState<BookingDetailScreen> {
     });
   }
 
+  void _openHoldQrFlow(BookingModel booking) {
+    final room = ref.read(roomsProvider).findById(booking.roomId) ??
+        RoomModel(
+          id: booking.roomId,
+          name: booking.roomName ?? 'Phòng ${booking.roomId}',
+          type: 'Standard',
+          price: booking.totalAmount,
+        );
+    context.push(
+      AppRoutes.vietQrPayment,
+      extra: PendingVietQrBooking(booking: booking, room: room),
+    );
+  }
+
   Future<void> _openVietQrSheet(
     BookingModel booking,
     double pendingDeposit,
@@ -71,9 +91,9 @@ class _BookingDetailScreenState extends ConsumerState<BookingDetailScreen> {
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppColors.navyDark,
+      backgroundColor: AppColors.surface,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       builder: (sheetContext) {
         return SafeArea(
@@ -87,18 +107,18 @@ class _BookingDetailScreenState extends ConsumerState<BookingDetailScreen> {
                   width: 44,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: Colors.white24,
+                    color: AppColors.hairline,
                     borderRadius: BorderRadius.circular(99),
                   ),
                 ),
                 const SizedBox(height: 16),
-                const Text(
+                Text(
                   'MÃ CHUYỂN KHOẢN VIETQR',
-                  style: TextStyle(
-                    color: AppColors.goldLight,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 1.4,
+                  style: AppTheme.monoStyle(
+                    fontSize: 12.5,
+                    color: AppColors.primary,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 1.0,
                   ),
                 ),
                 const SizedBox(height: 6),
@@ -106,7 +126,7 @@ class _BookingDetailScreenState extends ConsumerState<BookingDetailScreen> {
                   'Quét mã NAPAS 24/7 để hoàn tất tiền cọc cho đơn ${booking.id}',
                   textAlign: TextAlign.center,
                   style: const TextStyle(
-                    color: Colors.white70,
+                    color: AppColors.onSurfaceMuted,
                     fontSize: 12.5,
                   ),
                 ),
@@ -119,8 +139,8 @@ class _BookingDetailScreenState extends ConsumerState<BookingDetailScreen> {
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(16),
                     border: Border.all(
-                      color: AppColors.goldPrimary.withValues(alpha: 0.75),
-                      width: 2,
+                      color: AppColors.primaryBorder,
+                      width: 1.5,
                     ),
                   ),
                   child: ClipRRect(
@@ -135,14 +155,14 @@ class _BookingDetailScreenState extends ConsumerState<BookingDetailScreen> {
                         child: Icon(
                           Icons.qr_code_2_rounded,
                           size: 84,
-                          color: AppColors.navyDark,
+                          color: AppColors.onSurface,
                         ),
                       ),
                       errorWidget: (_, _, _) => const Center(
                         child: Icon(
                           Icons.qr_code_2_rounded,
                           size: 84,
-                          color: AppColors.navyDark,
+                          color: AppColors.onSurface,
                         ),
                       ),
                     ),
@@ -151,10 +171,10 @@ class _BookingDetailScreenState extends ConsumerState<BookingDetailScreen> {
                 const SizedBox(height: 14),
                 Text(
                   CurrencyFormatter.formatVND(pendingDeposit),
-                  style: const TextStyle(
-                    color: AppColors.goldLight,
+                  style: AppTheme.monoStyle(
                     fontSize: 24,
-                    fontWeight: FontWeight.w800,
+                    color: AppColors.primary,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
                 const SizedBox(height: 14),
@@ -162,26 +182,25 @@ class _BookingDetailScreenState extends ConsumerState<BookingDetailScreen> {
                   width: double.infinity,
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
-                    color: AppColors.navySidebar,
-                    borderRadius: BorderRadius.circular(AppColors.radiusMd),
-                    border: Border.all(
-                      color: AppColors.goldPrimary.withValues(alpha: 0.35),
-                    ),
+                    color: AppColors.canvas,
+                    borderRadius:
+                        BorderRadius.circular(AppColors.radiusControl),
+                    border: Border.all(color: AppColors.hairline),
                   ),
                   child: Column(
                     children: [
-                      _SheetBankRow(
+                      const _SheetBankRow(
                         label: 'Ngân hàng',
                         value: 'MB BANK (Quân Đội)',
                       ),
                       const SizedBox(height: 8),
-                      _SheetBankRow(
+                      const _SheetBankRow(
                         label: 'Số tài khoản',
                         value: BankConfig.accountNo,
                         highlight: true,
                       ),
                       const SizedBox(height: 8),
-                      _SheetBankRow(
+                      const _SheetBankRow(
                         label: 'Chủ tài khoản',
                         value: BankConfig.accountName,
                       ),
@@ -243,12 +262,13 @@ class _BookingDetailScreenState extends ConsumerState<BookingDetailScreen> {
   }
 
   Future<void> _confirmAndCancelBooking(BookingModel booking) async {
+    final isHold = booking.isHolding;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
           key: const Key('cancel_booking_confirm_dialog'),
-          title: const Text('Xác Nhận Hủy Đơn'),
+          title: Text(isHold ? 'Xác Nhận Hủy Giữ Chỗ' : 'Xác Nhận Hủy Đơn'),
           content: Text(
             'Quý khách có chắc chắn muốn hủy đơn đặt phòng ${booking.id} (Phòng ${booking.roomId})? Thao tác này không thể hoàn tác.',
           ),
@@ -304,11 +324,11 @@ class _BookingDetailScreenState extends ConsumerState<BookingDetailScreen> {
 
     if (booking == null) {
       return Scaffold(
-        backgroundColor: AppColors.backgroundLight,
+        backgroundColor: AppColors.canvas,
         appBar: AppBar(title: const Text('CHI TIẾT ĐƠN ĐẶT PHÒNG')),
         body: Center(
           child: bookingsState.isLoading
-              ? const CircularProgressIndicator(color: AppColors.goldPrimary)
+              ? const CircularProgressIndicator(color: AppColors.primary)
               : Padding(
                   padding: const EdgeInsets.all(24),
                   child: Card(
@@ -320,7 +340,7 @@ class _BookingDetailScreenState extends ConsumerState<BookingDetailScreen> {
                           const Icon(
                             Icons.receipt_long_outlined,
                             size: 42,
-                            color: AppColors.goldDark,
+                            color: AppColors.primary,
                           ),
                           const SizedBox(height: 12),
                           Text(
@@ -329,7 +349,7 @@ class _BookingDetailScreenState extends ConsumerState<BookingDetailScreen> {
                             style: Theme.of(context)
                                 .textTheme
                                 .titleMedium
-                                ?.copyWith(color: AppColors.navyDark),
+                                ?.copyWith(color: AppColors.onSurface),
                           ),
                           const SizedBox(height: 16),
                           LuxuryButton(
@@ -347,18 +367,26 @@ class _BookingDetailScreenState extends ConsumerState<BookingDetailScreen> {
       );
     }
 
+    final paidAmount = booking.paidAmount < 0 ? 0.0 : booking.paidAmount;
     final pendingDeposit =
-        (booking.depositAmount - booking.paidAmount).clamp(0.0, double.infinity);
+        (booking.depositAmount - paidAmount).clamp(0.0, double.infinity);
+    final isTerminal =
+        booking.isCancelled || booking.isExpiredHold || booking.isCompleted;
+    final hasPendingDeposit = booking.depositAmount > paidAmount && !isTerminal;
     final showDepositWarning =
-        booking.depositAmount > booking.paidAmount && booking.isPendingCheckIn;
-    final canViewVietQr = booking.isPendingCheckIn &&
-        booking.depositAmount > booking.paidAmount &&
-        booking.depositMethod == PaymentMethod.vietQr;
+        booking.depositAmount > paidAmount && booking.isPendingCheckIn;
+    final canViewVietQr =
+        (booking.isPendingCheckIn || booking.isPendingPaymentVerification) &&
+            booking.depositAmount > paidAmount &&
+            booking.depositMethod == PaymentMethod.vietQr;
+    final canCancel = booking.isHolding ||
+        booking.isPendingPaymentVerification ||
+        booking.isPendingCheckIn;
     final isCancelling = bookingsState.isUpdating &&
         bookingsState.cancellingBookingId == booking.id;
 
     return Scaffold(
-      backgroundColor: AppColors.backgroundLight,
+      backgroundColor: AppColors.canvas,
       appBar: AppBar(title: const Text('CHI TIẾT ĐƠN ĐẶT PHÒNG')),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
@@ -404,9 +432,9 @@ class _BookingDetailScreenState extends ConsumerState<BookingDetailScreen> {
                   const Text(
                     'Ảnh CCCD đã đính kèm',
                     style: TextStyle(
-                      color: AppColors.textSecondary,
+                      color: AppColors.onSurfaceMuted,
                       fontSize: 12.5,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -458,6 +486,11 @@ class _BookingDetailScreenState extends ConsumerState<BookingDetailScreen> {
                   label: 'Số đêm lưu trú',
                   value: '${booking.nights} đêm',
                 ),
+                if (booking.guestCount != null)
+                  _InfoRow(
+                    label: 'Số khách lưu trú',
+                    value: '${booking.guestCount} khách',
+                  ),
               ],
             ),
           ),
@@ -472,7 +505,7 @@ class _BookingDetailScreenState extends ConsumerState<BookingDetailScreen> {
                   const Text(
                     'Không đăng ký dịch vụ bổ sung.',
                     style: TextStyle(
-                      color: AppColors.textSecondary,
+                      color: AppColors.onSurfaceMuted,
                       fontSize: 13.5,
                     ),
                   )
@@ -501,6 +534,12 @@ class _BookingDetailScreenState extends ConsumerState<BookingDetailScreen> {
             icon: Icons.receipt_long_rounded,
             child: Column(
               children: [
+                if (booking.paymentPlan != null &&
+                    booking.paymentPlan!.trim().isNotEmpty)
+                  _InfoRow(
+                    label: 'Gói thanh toán',
+                    value: _formatPaymentPlan(booking.paymentPlan!),
+                  ),
                 _InfoRow(
                   label: 'Hình thức đặt cọc',
                   value: _valueOrDash(booking.depositMethod),
@@ -516,20 +555,20 @@ class _BookingDetailScreenState extends ConsumerState<BookingDetailScreen> {
                 _InfoRow(
                   label: 'Tổng tiền đơn',
                   value: CurrencyFormatter.formatVND(booking.totalAmount),
-                  valueColor: AppColors.navyDark,
+                  valueColor: AppColors.onSurface,
                   isBold: true,
                 ),
                 _InfoRow(
-                  label: 'Đã xác nhận thu',
-                  value: CurrencyFormatter.formatVND(booking.paidAmount),
-                  valueColor: AppColors.successDark,
+                  label: 'Đã cọc (đã xác nhận)',
+                  value: CurrencyFormatter.formatVND(paidAmount),
+                  valueColor: AppColors.statusAvailableText,
                   isBold: true,
                 ),
-                if (showDepositWarning)
+                if (hasPendingDeposit)
                   _InfoRow(
                     label: 'Chờ lễ tân duyệt cọc',
                     value: CurrencyFormatter.formatVND(pendingDeposit),
-                    valueColor: AppColors.warningDark,
+                    valueColor: AppColors.statusPendingText,
                     isBold: true,
                   ),
                 const Padding(
@@ -540,38 +579,50 @@ class _BookingDetailScreenState extends ConsumerState<BookingDetailScreen> {
                   label: 'Còn lại phải thanh toán',
                   value: CurrencyFormatter.formatVND(booking.remainingAmount),
                   valueColor: booking.remainingAmount > 0
-                      ? AppColors.dangerDark
-                      : AppColors.successDark,
+                      ? AppColors.statusOccupiedText
+                      : AppColors.statusAvailableText,
                   isBold: true,
                 ),
               ],
             ),
           ),
-          if (booking.isPendingCheckIn) ...[
+          if (booking.isHolding) ...[
             const SizedBox(height: 22),
-            if (canViewVietQr) ...[
-              LuxuryButton(
-                key: const Key('booking_detail_view_vietqr_btn'),
-                label: 'Xem lại mã VietQR',
-                icon: Icons.qr_code_2_rounded,
-                variant: LuxuryButtonVariant.gold,
-                fullWidth: true,
-                onPressed: isCancelling
-                    ? null
-                    : () => _openVietQrSheet(booking, pendingDeposit),
-              ),
-              const SizedBox(height: 12),
-            ],
+            LuxuryButton(
+              key: const Key('booking_detail_resume_qr_btn'),
+              label: 'Quét QR ngay để giữ phòng',
+              icon: Icons.qr_code_2_rounded,
+              variant: LuxuryButtonVariant.gold,
+              fullWidth: true,
+              onPressed: isCancelling ? null : () => _openHoldQrFlow(booking),
+            ),
+            const SizedBox(height: 12),
+          ] else if (canViewVietQr) ...[
+            const SizedBox(height: 22),
+            LuxuryButton(
+              key: const Key('booking_detail_view_vietqr_btn'),
+              label: 'Xem lại mã VietQR',
+              icon: Icons.qr_code_2_rounded,
+              variant: LuxuryButtonVariant.gold,
+              fullWidth: true,
+              onPressed: isCancelling
+                  ? null
+                  : () => _openVietQrSheet(booking, pendingDeposit),
+            ),
+            const SizedBox(height: 12),
+          ] else if (canCancel) ...[
+            const SizedBox(height: 22),
+          ],
+          if (canCancel)
             LuxuryButton(
               key: const Key('booking_detail_cancel_btn'),
-              label: 'Hủy Đơn Đặt Phòng',
+              label: booking.isHolding ? 'Hủy Giữ Chỗ' : 'Hủy Đơn Đặt Phòng',
               icon: Icons.cancel_outlined,
               variant: LuxuryButtonVariant.danger,
               isLoading: isCancelling,
               fullWidth: true,
               onPressed: () => _confirmAndCancelBooking(booking),
             ),
-          ],
         ],
       ),
     );
@@ -587,15 +638,9 @@ class _BookingDetailScreenState extends ConsumerState<BookingDetailScreen> {
       width: double.infinity,
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [AppColors.navyDark, AppColors.navyCard],
-        ),
-        borderRadius: BorderRadius.circular(AppColors.radiusLg),
-        border: Border.all(
-          color: AppColors.goldPrimary.withValues(alpha: 0.45),
-        ),
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppColors.radiusCard),
+        border: Border.all(color: AppColors.hairline),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -606,30 +651,34 @@ class _BookingDetailScreenState extends ConsumerState<BookingDetailScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
+                    Text(
                       'MÃ ĐƠN ĐẶT PHÒNG',
-                      style: TextStyle(
-                        color: AppColors.goldPrimary,
+                      style: AppTheme.monoStyle(
                         fontSize: 10.5,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 1.3,
+                        color: AppColors.primary,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: 1.0,
                       ),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       booking.id,
                       key: const Key('booking_detail_id_text'),
-                      style: const TextStyle(
-                        color: Colors.white,
+                      style: AppTheme.monoStyle(
                         fontSize: 20,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 0.5,
+                        color: AppColors.onSurface,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                   ],
                 ),
               ),
-              StatusBadge.fromStatus(booking.status),
+              booking.isPendingPaymentVerification
+                  ? StatusBadge(
+                      label: booking.status,
+                      type: StatusBadgeType.reserved,
+                    )
+                  : StatusBadge.fromStatus(booking.status),
             ],
           ),
           if (booking.createdAt != null &&
@@ -638,8 +687,114 @@ class _BookingDetailScreenState extends ConsumerState<BookingDetailScreen> {
             Text(
               'Ngày tạo đơn: ${booking.createdAt!.trim()}',
               style: const TextStyle(
-                color: Colors.white70,
+                color: AppColors.onSurfaceMuted,
                 fontSize: 12.5,
+              ),
+            ),
+          ],
+          if (booking.isHolding && booking.holdExpiresAt != null) ...[
+            const SizedBox(height: 12),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(
+                color: AppColors.statusInfoBg,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.timer_outlined,
+                    size: 17,
+                    color: AppColors.statusInfoText,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Giữ chỗ đến ${DateFormat('HH:mm:ss dd/MM').format(booking.holdExpiresAt!.toLocal())}. Vui lòng hoàn tất chuyển khoản VietQR.',
+                      style: const TextStyle(
+                        color: AppColors.statusInfoText,
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+          if (booking.cancelReason != null &&
+              booking.cancelReason!.trim().isNotEmpty &&
+              (booking.isCancelled || booking.isExpiredHold)) ...[
+            const SizedBox(height: 12),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(
+                color: AppColors.surfaceRecessed,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Text(
+                'Lý do: ${booking.cancelReason!.trim()}',
+                style: const TextStyle(
+                  color: AppColors.onSurfaceMuted,
+                  fontSize: 12.5,
+                ),
+              ),
+            ),
+          ],
+          if (booking.isPendingPaymentVerification) ...[
+            const SizedBox(height: 14),
+            Container(
+              key: const Key('booking_detail_pending_payment_notice'),
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(
+                color: AppColors.statusPendingBg,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(
+                  color: AppColors.statusPendingDot.withValues(alpha: 0.45),
+                ),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Padding(
+                    padding: EdgeInsets.only(top: 1),
+                    child: Icon(
+                      Icons.hourglass_top_rounded,
+                      size: 17,
+                      color: AppColors.statusPendingText,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Đang chờ lễ tân xác nhận chuyển khoản VietQR.',
+                          style: TextStyle(
+                            color: AppColors.statusPendingText,
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        if (pendingDeposit > 0) ...[
+                          const SizedBox(height: 3),
+                          Text(
+                            'Chờ lễ tân duyệt cọc: ${CurrencyFormatter.formatVND(pendingDeposit)}',
+                            style: const TextStyle(
+                              color: AppColors.statusPendingText,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
               ),
             ),
           ],
@@ -649,7 +804,7 @@ class _BookingDetailScreenState extends ConsumerState<BookingDetailScreen> {
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
               decoration: BoxDecoration(
-                color: AppColors.warningLight,
+                color: AppColors.statusPendingBg,
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Row(
@@ -657,16 +812,16 @@ class _BookingDetailScreenState extends ConsumerState<BookingDetailScreen> {
                   const Icon(
                     Icons.hourglass_top_rounded,
                     size: 17,
-                    color: AppColors.warningDark,
+                    color: AppColors.statusPendingText,
                   ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       'Chờ lễ tân duyệt cọc: ${CurrencyFormatter.formatVND(pendingDeposit)}',
                       style: const TextStyle(
-                        color: AppColors.warningDark,
+                        color: AppColors.statusPendingText,
                         fontSize: 12.5,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),
@@ -692,15 +847,15 @@ class _BookingDetailScreenState extends ConsumerState<BookingDetailScreen> {
           children: [
             Row(
               children: [
-                Icon(icon, size: 19, color: AppColors.goldDark),
+                Icon(icon, size: 19, color: AppColors.primary),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     title,
                     style: const TextStyle(
-                      color: AppColors.navyDark,
+                      color: AppColors.onSurface,
                       fontSize: 15,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),
@@ -714,6 +869,15 @@ class _BookingDetailScreenState extends ConsumerState<BookingDetailScreen> {
         ),
       ),
     );
+  }
+
+  String _formatPaymentPlan(String raw) {
+    return switch (raw.trim().toUpperCase()) {
+      'PAY_AT_HOTEL' => 'Không đặt cọc (Thanh toán tại khách sạn)',
+      'DEPOSIT_50' => 'Đặt cọc 50%',
+      'PREPAID_100' => 'Thanh toán trước 100%',
+      _ => raw.trim(),
+    };
   }
 
   String _valueOrDash(String? raw) {
@@ -750,9 +914,9 @@ class _InfoRow extends StatelessWidget {
             child: Text(
               label,
               style: TextStyle(
-                color: AppColors.textSecondary,
+                color: AppColors.onSurfaceMuted,
                 fontSize: 13,
-                fontWeight: isBold ? FontWeight.w700 : FontWeight.w500,
+                fontWeight: isBold ? FontWeight.w600 : FontWeight.w400,
               ),
             ),
           ),
@@ -763,9 +927,9 @@ class _InfoRow extends StatelessWidget {
               value,
               textAlign: TextAlign.right,
               style: TextStyle(
-                color: valueColor ?? AppColors.navyDark,
-                fontSize: isBold ? 14.5 : 13.5,
-                fontWeight: isBold ? FontWeight.w800 : FontWeight.w600,
+                color: valueColor ?? AppColors.onSurface,
+                fontSize: isBold ? 14 : 13.5,
+                fontWeight: isBold ? FontWeight.w700 : FontWeight.w500,
               ),
             ),
           ),
@@ -792,9 +956,9 @@ class _CccdThumbnail extends StatelessWidget {
         Text(
           label,
           style: const TextStyle(
-            color: AppColors.textMuted,
+            color: AppColors.onSurfaceSubtle,
             fontSize: 11.5,
-            fontWeight: FontWeight.w600,
+            fontWeight: FontWeight.w500,
           ),
         ),
         const SizedBox(height: 4),
@@ -831,7 +995,7 @@ class _SheetBankRow extends StatelessWidget {
         Text(
           label,
           style: const TextStyle(
-            color: AppColors.textMuted,
+            color: AppColors.onSurfaceMuted,
             fontSize: 12,
           ),
         ),
@@ -840,10 +1004,10 @@ class _SheetBankRow extends StatelessWidget {
           child: Text(
             value,
             textAlign: TextAlign.right,
-            style: TextStyle(
-              color: highlight ? AppColors.goldLight : Colors.white,
+            style: AppTheme.monoStyle(
               fontSize: 13,
-              fontWeight: FontWeight.w800,
+              color: highlight ? AppColors.primary : AppColors.onSurface,
+              fontWeight: FontWeight.w700,
             ),
           ),
         ),
