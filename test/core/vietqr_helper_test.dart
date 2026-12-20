@@ -13,7 +13,7 @@ void main() {
         url,
         'https://img.vietqr.io/image/MB-098888899-compact2.png'
         '?amount=1500000'
-        '&addInfo=COC%20BK1082%20'
+        '&addInfo=COC%20BK1082'
         '&accountName=GRAND%20HOTEL%20AND%20RESORTS',
       );
     });

@@ -60,10 +60,11 @@ class BookingsRepository {
     return apiResponse.data ?? const [];
   }
 
-  /// Updates booking status (and optional payment amounts) via `PUT /public/bookings/{id}/status`.
+  /// Updates booking status (and optional minibar / payment amounts) via `PUT /public/bookings/{id}/status`.
   Future<BookingModel> updateBookingStatus(
     String id,
     String status, {
+    double? minibar,
     double? paidAmount,
     double? remainingAmount,
   }) async {
@@ -71,6 +72,7 @@ class BookingsRepository {
       ApiConstants.publicBookingStatus(id),
       queryParameters: <String, dynamic>{
         'status': status,
+        'minibar': ?minibar,
         'paidAmount': ?paidAmount,
         'remainingAmount': ?remainingAmount,
       },

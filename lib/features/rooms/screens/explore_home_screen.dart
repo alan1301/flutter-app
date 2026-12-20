@@ -6,6 +6,7 @@ import 'package:hotel_mobile_app/core/constants/bank_config.dart';
 import 'package:hotel_mobile_app/core/router/app_router.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
 import 'package:hotel_mobile_app/core/theme/app_theme.dart';
+import 'package:hotel_mobile_app/core/utils/avatar_helper.dart';
 import 'package:hotel_mobile_app/core/widgets/base64_image_view.dart';
 import 'package:hotel_mobile_app/core/widgets/luxury_button.dart';
 import 'package:hotel_mobile_app/core/widgets/luxury_refresh_indicator.dart';
@@ -1090,12 +1091,13 @@ class _UserAvatarShortcut extends StatelessWidget {
     final isImagePayload = rawAvatar.startsWith('http://') ||
         rawAvatar.startsWith('https://') ||
         rawAvatar.startsWith('data:image/');
-    final fallbackInitial = user.displayName.trim().isNotEmpty
-        ? user.displayName.trim().substring(0, 1).toUpperCase()
-        : 'U';
+    final fallbackInitial = AvatarHelper.getAvatarInitial(
+      user.displayName,
+      fallback: 'U',
+    );
     final textAvatar =
         (!isImagePayload && rawAvatar.isNotEmpty && rawAvatar.length <= 2)
-            ? rawAvatar.toUpperCase()
+            ? AvatarHelper.getAvatarInitial(rawAvatar, fallback: fallbackInitial)
             : fallbackInitial;
 
     return Tooltip(

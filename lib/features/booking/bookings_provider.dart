@@ -412,8 +412,9 @@ class BookingsNotifier extends Notifier<BookingsState> {
     }
   }
 
-  /// Finalizes checkout & billing: marks booking `Đã hoàn thành`, transitions room to
-  /// `Đang dọn`, creates settlement transaction if [remaining] > 0, and syncs all stores.
+  /// Finalizes checkout & billing: creates settlement transaction FIRST if [remaining] > 0,
+  /// then marks booking `Đã hoàn thành` (passing `minibar` for server-side recomputation),
+  /// transitions room to `Đang dọn`, and syncs all stores.
   Future<bool> finalizeCheckout({
     required RoomModel room,
     BookingModel? booking,
@@ -421,37 +422,13 @@ class BookingsNotifier extends Notifier<BookingsState> {
     required double remaining,
     required String method,
     required String staffName,
+    double minibar = 0.0,
   }) async {
     state = state.copyWith(isUpdating: true, clearError: true);
 
     try {
       final bookingsRepo = ref.read(bookingsRepositoryProvider);
       final roomsRepo = ref.read(roomsRepositoryProvider);
-
-      if (booking != null) {
-        final updatedBooking = await bookingsRepo.updateBookingStatus(
-          booking.id,
-          BookingStatus.completed,
-          paidAmount: totalAmount,
-          remainingAmount: 0.0,
-        );
-        if (ref.mounted) {
-          final replaced = [
-            for (final item in state.bookings)
-              if (item.id == updatedBooking.id) updatedBooking else item,
-          ];
-          state = state.copyWith(
-            bookings: List<BookingModel>.unmodifiable(replaced),
-          );
-        }
-      }
-
-      await roomsRepo.saveRoom(
-        room.copyWith(
-          status: RoomStatus.cleaning,
-          clearCurrentGuest: true,
-        ),
-      );
 
       if (remaining > 0) {
         final now = DateTime.now();
@@ -476,6 +453,30 @@ class BookingsNotifier extends Notifier<BookingsState> {
         );
         await bookingsRepo.createTransaction(tx);
       }
+
+      if (booking != null) {
+        final updatedBooking = await bookingsRepo.updateBookingStatus(
+          booking.id,
+          BookingStatus.completed,
+          minibar: minibar >= 0 ? minibar : 0.0,
+        );
+        if (ref.mounted) {
+          final replaced = [
+            for (final item in state.bookings)
+              if (item.id == updatedBooking.id) updatedBooking else item,
+          ];
+          state = state.copyWith(
+            bookings: List<BookingModel>.unmodifiable(replaced),
+          );
+        }
+      }
+
+      await roomsRepo.saveRoom(
+        room.copyWith(
+          status: RoomStatus.cleaning,
+          clearCurrentGuest: true,
+        ),
+      );
 
       if (!ref.mounted) return true;
 

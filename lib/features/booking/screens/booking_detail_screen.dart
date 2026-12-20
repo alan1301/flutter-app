@@ -82,7 +82,8 @@ class _BookingDetailScreenState extends ConsumerState<BookingDetailScreen> {
     BookingModel booking,
     double pendingDeposit,
   ) async {
-    final transferContent = 'DAT COC ${booking.id}';
+    final transferContent =
+        VietQrHelper.normalizeContent('DAT COC ${booking.id}');
     final qrUrl = VietQrHelper.generateVietQrUrl(
       amount: pendingDeposit,
       content: transferContent,

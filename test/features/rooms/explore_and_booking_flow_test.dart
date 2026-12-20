@@ -445,7 +445,7 @@ void main() {
         expect(find.text('079094001234'), findsOneWidget);
         expect(find.text('Đổi ảnh'), findsNWidgets(2));
 
-        // Initial price: 2.500.000 + 200.000 = 2.700.000; 50% deposit = 1.350.000 ₫
+        // Initial price: breakfast defaults to OFF (BUG-25) -> 2.500.000; 50% deposit = 1.250.000 ₫
         await tester.scrollUntilVisible(
           find.byKey(const Key('booking_deposit_amount_text')),
           250,
@@ -461,15 +461,21 @@ void main() {
                 find.byKey(const Key('booking_deposit_amount_text')),
               )
               .data,
-          '1.350.000 ₫',
+          '1.250.000 ₫',
         );
 
-        // Toggle Airport Pickup (+450.000 ₫) -> total 3.150.000, 50% = 1.575.000 ₫
+        // Toggle Breakfast (+200.000 ₫) + Airport Pickup (+450.000 ₫) -> total 3.150.000, 50% = 1.575.000 ₫
         await tester.scrollUntilVisible(
-          find.byKey(const Key('booking_addon_pickup')),
+          find.byKey(const Key('booking_addon_breakfast')),
           -250,
           scrollable: find.byType(Scrollable).first,
         );
+        await tester.ensureVisible(
+          find.byKey(const Key('booking_addon_breakfast')),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('booking_addon_breakfast')));
+        await tester.pumpAndSettle();
         await tester.ensureVisible(find.byKey(const Key('booking_addon_pickup')));
         await tester.pumpAndSettle();
         await tester.tap(find.byKey(const Key('booking_addon_pickup')));
@@ -505,7 +511,7 @@ void main() {
         await tester.tap(find.byKey(const Key('booking_deposit_selector')));
         await tester.pumpAndSettle();
         await tester.tap(
-          find.text('Thanh Toán Khi Nhận Phòng (0% cọc)').last,
+          find.text('Không Đặt Cọc – Thanh Toán Khi Trả Phòng (0%)').last,
         );
         await tester.pumpAndSettle();
 
@@ -639,7 +645,7 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        // Tap Room 101 -> Đặt Ngay -> proceed with default VietQR + 50% (1.350.000 ₫)
+        // Tap Room 101 -> Đặt Ngay -> enable Breakfast (+200.000 ₫) -> VietQR + 50% (1.350.000 ₫)
         await tester.scrollUntilVisible(
           find.byKey(const Key('room_book_btn_101')),
           250,
@@ -648,6 +654,18 @@ void main() {
         await tester.ensureVisible(find.byKey(const Key('room_book_btn_101')));
         await tester.pumpAndSettle();
         await tester.tap(find.byKey(const Key('room_book_btn_101')));
+        await tester.pumpAndSettle();
+
+        await tester.scrollUntilVisible(
+          find.byKey(const Key('booking_addon_breakfast')),
+          250,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.ensureVisible(
+          find.byKey(const Key('booking_addon_breakfast')),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('booking_addon_breakfast')));
         await tester.pumpAndSettle();
 
         await tester.scrollUntilVisible(
@@ -699,7 +717,7 @@ void main() {
 
         expect(clipboardHistory, hasLength(2));
         expect(clipboardHistory[0], BankConfig.accountNo);
-        expect(clipboardHistory[1], 'DAT COC BK-QR8888');
+        expect(clipboardHistory[1], 'DAT COC BKQR8888');
 
         // Confirm transfer complete via confirm-payment Saga endpoint
         await tester.ensureVisible(

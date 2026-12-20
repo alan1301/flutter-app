@@ -65,6 +65,9 @@ class _MyBookingsScreenState extends ConsumerState<MyBookingsScreen> {
     ),
   ];
 
+  final _searchController = TextEditingController();
+  String _searchQuery = '';
+
   @override
   void initState() {
     super.initState();
@@ -73,6 +76,12 @@ class _MyBookingsScreenState extends ConsumerState<MyBookingsScreen> {
         ref.read(bookingsProvider.notifier).loadBookings();
       }
     });
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
   }
 
   void _resumeQrPayment(BookingModel booking) {
@@ -91,6 +100,30 @@ class _MyBookingsScreenState extends ConsumerState<MyBookingsScreen> {
   }
 
   Future<void> _cancelHeldBooking(BookingModel booking) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogCtx) => AlertDialog(
+        title: const Text('Xác nhận hủy giữ chỗ'),
+        content: Text(
+          'Bạn có chắc chắn muốn hủy giữ chỗ đơn ${booking.id} (Phòng ${booking.roomId})?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogCtx).pop(false),
+            child: const Text('Giữ lại'),
+          ),
+          FilledButton(
+            key: const Key('confirm_cancel_hold_ok_btn'),
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.statusOccupiedText,
+            ),
+            onPressed: () => Navigator.of(dialogCtx).pop(true),
+            child: const Text('Hủy giữ chỗ'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
     final updated = await ref
         .read(bookingsProvider.notifier)
         .cancelHeldBooking(booking.id);
@@ -126,7 +159,18 @@ class _MyBookingsScreenState extends ConsumerState<MyBookingsScreen> {
 
     final bookingsState = ref.watch(bookingsProvider);
     final myBookings = ref.watch(myBookingsProvider);
-    final filteredBookings = ref.watch(filteredMyBookingsProvider);
+    final statusFilteredBookings = ref.watch(filteredMyBookingsProvider);
+    final q = _searchQuery.trim().toLowerCase();
+    final filteredBookings = q.isEmpty
+        ? statusFilteredBookings
+        : statusFilteredBookings
+            .where(
+              (b) =>
+                  b.id.toLowerCase().contains(q) ||
+                  b.roomId.toLowerCase().contains(q) ||
+                  (b.roomName?.toLowerCase().contains(q) ?? false),
+            )
+            .toList(growable: false);
 
     return Scaffold(
       backgroundColor: AppColors.canvas,
@@ -178,6 +222,30 @@ class _MyBookingsScreenState extends ConsumerState<MyBookingsScreen> {
                     Text(
                       'Theo dõi giữ chỗ VietQR, xác nhận cọc và trạng thái nhận phòng của ${authState.user!.displayName}.',
                       style: Theme.of(context).textTheme.bodyMedium,
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      key: const Key('my_bookings_search_field'),
+                      controller: _searchController,
+                      onChanged: (val) => setState(() => _searchQuery = val),
+                      decoration: InputDecoration(
+                        hintText: 'Tìm theo mã đơn BK-..., số hoặc tên phòng...',
+                        prefixIcon: const Icon(
+                          Icons.search_rounded,
+                          size: 20,
+                          color: AppColors.onSurfaceMuted,
+                        ),
+                        suffixIcon: _searchQuery.isNotEmpty
+                            ? IconButton(
+                                icon: const Icon(Icons.close_rounded, size: 18),
+                                onPressed: () {
+                                  _searchController.clear();
+                                  setState(() => _searchQuery = '');
+                                },
+                              )
+                            : null,
+                        isDense: true,
+                      ),
                     ),
                   ],
                 ),
@@ -473,8 +541,11 @@ class _MyBookingsScreenState extends ConsumerState<MyBookingsScreen> {
                       icon: Icons.restart_alt_rounded,
                       variant: LuxuryButtonVariant.outlineGold,
                       isSmall: true,
-                      onPressed: () =>
-                          ref.read(bookingsProvider.notifier).resetFilter(),
+                      onPressed: () {
+                        _searchController.clear();
+                        setState(() => _searchQuery = '');
+                        ref.read(bookingsProvider.notifier).resetFilter();
+                      },
                     ),
                   ],
                 ),

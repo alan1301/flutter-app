@@ -16,6 +16,8 @@ import 'package:hotel_mobile_app/core/providers/core_providers.dart';
 import 'package:hotel_mobile_app/core/storage/prefs_service.dart';
 import 'package:hotel_mobile_app/core/storage/secure_storage_service.dart';
 import 'package:hotel_mobile_app/features/auth/auth_provider.dart';
+import 'package:hotel_mobile_app/features/booking/screens/booking_detail_screen.dart';
+import 'package:hotel_mobile_app/features/booking/screens/my_bookings_screen.dart';
 import 'package:hotel_mobile_app/features/booking/widgets/booking_card.dart';
 import 'package:hotel_mobile_app/models/booking_model.dart';
 import 'package:hotel_mobile_app/models/room_model.dart';
@@ -359,11 +361,13 @@ void main() {
         expect(find.text('4 đơn'), findsOneWidget);
 
         // Pull-to-refresh triggers second GET /public/bookings
-        await tester.fling(
-          find.byType(CustomScrollView).last,
-          const Offset(0, 320),
-          1000,
+        final myBookingsList = find.descendant(
+          of: find.byType(MyBookingsScreen),
+          matching: find.byType(CustomScrollView),
         );
+        await tester.drag(myBookingsList, const Offset(0, 300));
+        await tester.pumpAndSettle();
+        await tester.fling(myBookingsList, const Offset(0, 420), 1000);
         await tester.pumpAndSettle();
         expect(bookingsFetchCount, 2);
       },
@@ -459,7 +463,7 @@ void main() {
         await tester.scrollUntilVisible(
           find.byKey(const Key('booking_detail_cancel_btn')),
           250,
-          scrollable: find.byType(Scrollable).first,
+          scrollable: find.byType(Scrollable).last,
         );
         await tester.ensureVisible(
           find.byKey(const Key('booking_detail_view_vietqr_btn')),
@@ -486,7 +490,7 @@ void main() {
           findsOneWidget,
         );
         expect(find.text(BankConfig.accountNo), findsOneWidget);
-        expect(find.text('DAT COC BK-QR01'), findsOneWidget);
+        expect(find.text('DAT COC BKQR01'), findsOneWidget);
 
         final qrImage = tester.widget<CachedNetworkImage>(
           find.byKey(const Key('booking_detail_vietqr_image')),
@@ -508,7 +512,7 @@ void main() {
         );
         await tester.pump();
 
-        expect(clipboardHistory, [BankConfig.accountNo, 'DAT COC BK-QR01']);
+        expect(clipboardHistory, [BankConfig.accountNo, 'DAT COC BKQR01']);
 
         await tester.ensureVisible(
           find.byKey(const Key('detail_vietqr_close_btn')),
@@ -595,25 +599,29 @@ void main() {
         // 1. Open BK-CASH02 (Chờ check-in, 0 deposit) -> no VietQR button, yes Cancel button
         final myBookingsScrollable = find
             .descendant(
-              of: find.byType(RefreshIndicator),
+              of: find.byType(MyBookingsScreen),
               matching: find.byType(Scrollable),
             )
             .first;
         await tester.scrollUntilVisible(
-          find.byKey(const Key('booking_card_BK-CASH02')),
-          250,
+          find.text('BK-CASH02'),
+          150,
           scrollable: myBookingsScrollable,
         );
-        await tester.ensureVisible(
-          find.byKey(const Key('booking_card_BK-CASH02')),
-        );
-        await tester.tap(find.byKey(const Key('booking_card_BK-CASH02')));
+        await tester.ensureVisible(find.text('BK-CASH02'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('BK-CASH02'));
         await tester.pumpAndSettle();
 
         await tester.scrollUntilVisible(
           find.byKey(const Key('booking_detail_cancel_btn')),
           250,
-          scrollable: find.byType(Scrollable).first,
+          scrollable: find
+              .descendant(
+                of: find.byType(BookingDetailScreen),
+                matching: find.byType(Scrollable),
+              )
+              .first,
         );
         expect(
           find.byKey(const Key('booking_detail_view_vietqr_btn')),
@@ -629,14 +637,13 @@ void main() {
 
         // 2. Open BK-IN03 (Đã check-in) -> neither VietQR nor Cancel button
         await tester.scrollUntilVisible(
-          find.byKey(const Key('booking_card_BK-IN03')),
-          250,
+          find.text('BK-IN03'),
+          150,
           scrollable: myBookingsScrollable,
         );
-        await tester.ensureVisible(
-          find.byKey(const Key('booking_card_BK-IN03')),
-        );
-        await tester.tap(find.byKey(const Key('booking_card_BK-IN03')));
+        await tester.ensureVisible(find.text('BK-IN03'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('BK-IN03'));
         await tester.pumpAndSettle();
 
         expect(

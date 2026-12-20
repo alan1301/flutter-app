@@ -10,6 +10,7 @@ import 'package:hotel_mobile_app/core/theme/app_colors.dart';
 import 'package:hotel_mobile_app/core/theme/app_theme.dart';
 import 'package:hotel_mobile_app/core/utils/booking_price_calculator.dart';
 import 'package:hotel_mobile_app/core/utils/currency_formatter.dart';
+import 'package:hotel_mobile_app/core/utils/form_validators.dart';
 import 'package:hotel_mobile_app/core/widgets/luxury_button.dart';
 import 'package:hotel_mobile_app/core/widgets/toast_helper.dart';
 import 'package:hotel_mobile_app/features/admin/data/admin_transactions_provider.dart';
@@ -79,7 +80,7 @@ class _BookingFlowScreenState extends ConsumerState<BookingFlowScreen> {
   late int _guestCount;
   String? _dateError;
 
-  bool _breakfast = true;
+  bool _breakfast = false;
   bool _pickup = false;
   bool _spa = false;
   int _depositPercent = 50;
@@ -585,9 +586,8 @@ class _BookingFlowScreenState extends ConsumerState<BookingFlowScreen> {
                         color: AppColors.primary,
                       ),
                     ),
-                    validator: (v) => (v == null || v.trim().isEmpty)
-                        ? 'Vui lòng nhập số điện thoại.'
-                        : null,
+                    validator: (v) =>
+                        FormValidators.validateVnPhone(v, required: true),
                   ),
                   const SizedBox(height: 12),
                   Row(
@@ -604,9 +604,8 @@ class _BookingFlowScreenState extends ConsumerState<BookingFlowScreen> {
                               color: AppColors.primary,
                             ),
                           ),
-                          validator: (v) => (v == null || v.trim().isEmpty)
-                              ? 'Vui lòng nhập số CCCD.'
-                              : null,
+                          validator: (v) =>
+                              FormValidators.validateCccd(v, required: true),
                         ),
                       ),
                       const SizedBox(width: 10),

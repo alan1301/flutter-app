@@ -47,7 +47,8 @@ class _VietQrPaymentScreenState extends ConsumerState<VietQrPaymentScreen> {
   late final int _totalDurationMs;
 
   BookingModel get _booking => widget.pending.booking;
-  String get _transferContent => 'DAT COC ${_booking.id}';
+  String get _transferContent =>
+      VietQrHelper.normalizeContent('DAT COC ${_booking.id}');
 
   @override
   void initState() {
@@ -160,6 +161,30 @@ class _VietQrPaymentScreenState extends ConsumerState<VietQrPaymentScreen> {
 
   Future<void> _cancelHold() async {
     if (_isSubmitting || _isCancelling) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogCtx) => AlertDialog(
+        title: const Text('Xác nhận hủy giữ chỗ'),
+        content: Text(
+          'Bạn có chắc chắn muốn hủy giữ chỗ đơn ${_booking.id} và mở lại phòng cho khách khác?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogCtx).pop(false),
+            child: const Text('Giữ lại'),
+          ),
+          FilledButton(
+            key: const Key('confirm_cancel_hold_ok_btn'),
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.statusOccupiedText,
+            ),
+            onPressed: () => Navigator.of(dialogCtx).pop(true),
+            child: const Text('Hủy giữ chỗ'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
     setState(() => _isCancelling = true);
     try {
       final cancelled = await ref

@@ -297,12 +297,24 @@ class _RoomAvailabilityCalendarState
                   iso.compareTo(widget.checkIn) > 0 &&
                   iso.compareTo(widget.checkOut) < 0;
 
+              final isSelected = isStart || isEnd || isBetween;
+              final isConflict = isSelected && (isBooked || isHeld);
+
               Color bgColor = AppColors.surface;
               Color textColor = AppColors.onSurface;
               Color borderColor = AppColors.hairline;
+              double borderWidth = 1.0;
               TextDecoration? decoration;
 
-              if (isStart || isEnd) {
+              if (isConflict) {
+                bgColor = AppColors.statusOccupiedBg;
+                textColor = AppColors.statusOccupiedText;
+                borderColor = isBooked
+                    ? const Color(0xFFDC2626)
+                    : const Color(0xFFD97706);
+                borderWidth = 1.8;
+                decoration = TextDecoration.lineThrough;
+              } else if (isStart || isEnd) {
                 bgColor = AppColors.primary;
                 textColor = Colors.white;
                 borderColor = AppColors.primary;
@@ -334,7 +346,7 @@ class _RoomAvailabilityCalendarState
                   decoration: BoxDecoration(
                     color: bgColor,
                     borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: borderColor),
+                    border: Border.all(color: borderColor, width: borderWidth),
                   ),
                   child: Text(
                     '$dayNumber',
