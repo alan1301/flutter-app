@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
 import 'package:hotel_mobile_app/core/theme/app_theme.dart';
+import 'package:hotel_mobile_app/core/widgets/brand_logo.dart';
 
 /// Architectural Light Luxury splash screen shown while `AuthNotifier.initialize()` checks JWT & `/auth/me`.
 class SplashScreen extends StatelessWidget {
@@ -22,7 +22,7 @@ class SplashScreen extends StatelessWidget {
                   width: 84,
                   height: 84,
                   decoration: BoxDecoration(
-                    color: AppColors.primarySoft,
+                    color: AppColors.surface,
                     shape: BoxShape.circle,
                     border: Border.all(
                       color: AppColors.primaryBorder,
@@ -30,10 +30,9 @@ class SplashScreen extends StatelessWidget {
                     ),
                   ),
                   alignment: Alignment.center,
-                  child: const FaIcon(
-                    FontAwesomeIcons.crown,
-                    color: AppColors.primary,
-                    size: 32,
+                  child: const Padding(
+                    padding: EdgeInsets.all(14),
+                    child: BrandLogo(width: 52, height: 42),
                   ),
                 ),
                 const SizedBox(height: 24),
