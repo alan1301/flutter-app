@@ -54,6 +54,7 @@ class CheckoutBillSummary {
   factory CheckoutBillSummary.compute({
     required RoomModel room,
     BookingModel? booking,
+    double? minibarOverride,
   }) {
     final nights = (booking != null && booking.nights > 0) ? booking.nights : 1;
     final roomTotal = (room.price > 0 ? room.price : 0.0) * nights;
@@ -77,13 +78,19 @@ class CheckoutBillSummary {
       );
     }
 
-    final minibar = (booking != null && booking.minibar > 0)
+    final existingMinibar = (booking != null && booking.minibar > 0)
         ? booking.minibar
         : 0.0;
+    final minibar = minibarOverride != null
+        ? (minibarOverride >= 0 ? minibarOverride : 0.0)
+        : existingMinibar;
 
     final double grandTotal;
     if (booking != null && booking.totalAmount > 0) {
-      if (minibar > 0 &&
+      if (minibarOverride != null) {
+        final baseTotal = math.max(0.0, booking.totalAmount - existingMinibar);
+        grandTotal = baseTotal + minibar;
+      } else if (minibar > 0 &&
           (booking.totalAmount - (roomTotal + addonsTotal)).abs() < 1.0) {
         grandTotal = booking.totalAmount + minibar;
       } else {
@@ -144,18 +151,37 @@ class CheckoutBillingScreen extends ConsumerStatefulWidget {
 
 class _CheckoutBillingScreenState extends ConsumerState<CheckoutBillingScreen> {
   final _cashGivenController = TextEditingController();
+  late final TextEditingController _minibarController;
   String _selectedMethod = PaymentMethod.vietQr;
   bool _isSubmitting = false;
 
   @override
+  void initState() {
+    super.initState();
+    final initialMinibar = widget.args.booking?.minibar ?? 0.0;
+    _minibarController = TextEditingController(
+      text: initialMinibar > 0 ? initialMinibar.round().toString() : '0',
+    );
+  }
+
+  @override
   void dispose() {
     _cashGivenController.dispose();
+    _minibarController.dispose();
     super.dispose();
+  }
+
+  double get _parsedMinibar {
+    final digitsOnly =
+        _minibarController.text.replaceAll(RegExp(r'[^0-9]'), '');
+    if (digitsOnly.isEmpty) return 0.0;
+    return math.max(0.0, double.tryParse(digitsOnly) ?? 0.0);
   }
 
   CheckoutBillSummary get _bill => CheckoutBillSummary.compute(
         room: widget.args.room,
         booking: widget.args.booking,
+        minibarOverride: _parsedMinibar,
       );
 
   Future<void> _copyText(String text, String label) async {
@@ -196,6 +222,7 @@ class _CheckoutBillingScreenState extends ConsumerState<CheckoutBillingScreen> {
           remaining: bill.remaining,
           method: _selectedMethod,
           staffName: staffName,
+          minibar: bill.minibar,
         );
     if (!mounted) return;
     setState(() => _isSubmitting = false);
@@ -241,7 +268,8 @@ class _CheckoutBillingScreenState extends ConsumerState<CheckoutBillingScreen> {
     final cashChange = math.max(0.0, cashGiven - bill.remaining);
     final cashShortage = math.max(0.0, bill.remaining - cashGiven);
 
-    final transferContent = 'QUYET TOAN $invoiceId';
+    final transferContent =
+        VietQrHelper.normalizeContent('QUYET TOAN $invoiceId');
     final qrUrl = VietQrHelper.generateVietQrUrl(
       amount: bill.remaining,
       content: transferContent,
@@ -467,6 +495,24 @@ class _CheckoutBillingScreenState extends ConsumerState<CheckoutBillingScreen> {
                     : 'Đã bao gồm',
               ),
             ],
+            const Divider(height: 16),
+            TextField(
+              key: const Key('checkout_minibar_field'),
+              controller: _minibarController,
+              enabled: !_isSubmitting && booking != null,
+              keyboardType: TextInputType.number,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              onChanged: (_) => setState(() {}),
+              decoration: const InputDecoration(
+                labelText: 'Phí Minibar / Phụ thu phát sinh (VNĐ)',
+                hintText: '0',
+                prefixIcon: Icon(
+                  Icons.local_bar_outlined,
+                  color: AppColors.goldDark,
+                ),
+                isDense: true,
+              ),
+            ),
             if (bill.minibar > 0) ...[
               const Divider(height: 14),
               _BillItemRow(

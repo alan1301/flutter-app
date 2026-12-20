@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:hotel_mobile_app/models/booking_model.dart';
+import 'package:hotel_mobile_app/models/financial_summary_model.dart';
 import 'package:hotel_mobile_app/models/room_model.dart';
 import 'package:hotel_mobile_app/models/transaction_model.dart';
 
@@ -94,14 +95,17 @@ class HistoricalRevenueData {
   const HistoricalRevenueData({
     required this.monthly,
     required this.confirmedTransactions,
+    this.roomCount = 0,
   });
 
   const HistoricalRevenueData.empty()
       : monthly = const [],
-        confirmedTransactions = const [];
+        confirmedTransactions = const [],
+        roomCount = 0;
 
   final List<MonthlyRevenueItem> monthly;
   final List<TransactionModel> confirmedTransactions;
+  final int roomCount;
 
   MonthlyRevenueItem? findMonth(int year, int month) {
     for (final item in monthly) {
@@ -259,6 +263,47 @@ abstract final class RevenueCalculator {
     0xFF8B5CF6,
   ];
 
+  /// Actual calendar days in `(year, month)`.
+  static int daysInMonth(int year, int month) =>
+      DateTime(year, month + 1, 0).day;
+
+  /// Builds [HistoricalRevenueData] from server-aggregated [FinancialSummaryModel] (`BUG-01`).
+  static HistoricalRevenueData fromFinancialSummary(
+    FinancialSummaryModel summary, {
+    required int roomCount,
+    List<TransactionModel> confirmedTransactions = const [],
+  }) {
+    final safeRoomCount = roomCount > 0 ? roomCount : 1;
+    final monthly = summary.monthly.map((m) {
+      final availNights = safeRoomCount * daysInMonth(m.year, m.month);
+      final occ = availNights > 0
+          ? math.min(100, ((m.nights / availNights) * 100).round())
+          : 0;
+      final adr = m.nights > 0 ? (m.roomRevenue / m.nights).round() : 0;
+      return MonthlyRevenueItem(
+        year: m.year,
+        month: m.month,
+        roomRevenue: m.roomRevenue,
+        serviceRevenue: m.serviceRevenue,
+        depositCollected: m.depositCollected,
+        total: m.total,
+        nights: m.nights,
+        occ: occ,
+        bookings: m.bookings,
+        adr: adr,
+        txCount: m.txCount,
+      );
+    }).toList(growable: false);
+
+    return HistoricalRevenueData(
+      monthly: List<MonthlyRevenueItem>.unmodifiable(monthly),
+      confirmedTransactions: List<TransactionModel>.unmodifiable(
+        confirmedTransactions,
+      ),
+      roomCount: safeRoomCount,
+    );
+  }
+
   /// Ports `buildDynamicHistoricalRevenue(transactions, bookings, rooms)` 1:1 from `RevenueModel.js`.
   static HistoricalRevenueData buildDynamicHistoricalRevenue({
     required List<TransactionModel> transactions,
@@ -324,9 +369,9 @@ abstract final class RevenueCalculator {
     }
 
     final fullMonthly = <MonthlyRevenueItem>[];
-    final maxNights = roomCount * 30;
     for (final y in existingYears) {
       for (var m = 1; m <= 12; m++) {
+        final maxNights = roomCount * daysInMonth(y, m);
         final item = monthlyMap['$y-$m'];
         if (item != null) {
           final occ = maxNights > 0
@@ -358,6 +403,7 @@ abstract final class RevenueCalculator {
     return HistoricalRevenueData(
       monthly: List<MonthlyRevenueItem>.unmodifiable(fullMonthly),
       confirmedTransactions: confirmedTxs,
+      roomCount: roomCount,
     );
   }
 
@@ -377,16 +423,19 @@ abstract final class RevenueCalculator {
     required HistoricalRevenueData historical,
     String yearFilter = RevenueYearFilter.y2026,
     String periodFilter = RevenuePeriodFilter.all,
+    int? roomCount,
   }) {
     final targetMonths = targetMonthsForPeriod(periodFilter);
-    final countMonths = targetMonths.length;
+    final safeRooms = (roomCount != null && roomCount > 0)
+        ? roomCount
+        : (historical.roomCount > 0 ? historical.roomCount : 1);
 
     double totalRev = 0;
     double totalRoomRev = 0;
     double totalServiceRev = 0;
     int totalNights = 0;
     double totalDeposit = 0;
-    int totalOccSum = 0;
+    int totalAvailableRoomNights = 0;
 
     double filtered24 = 0;
     double filtered25 = 0;
@@ -412,8 +461,16 @@ abstract final class RevenueCalculator {
         totalNights += d24.nights + d25.nights + d26.nights;
         totalDeposit +=
             d24.depositCollected + d25.depositCollected + d26.depositCollected;
-        totalOccSum += ((d24.occ + d25.occ + d26.occ) / 3).round();
+        totalAvailableRoomNights += safeRooms *
+            (daysInMonth(2024, m) +
+                daysInMonth(2025, m) +
+                daysInMonth(2026, m));
       } else {
+        final selectedYear = switch (yearFilter) {
+          RevenueYearFilter.y2024 => 2024,
+          RevenueYearFilter.y2025 => 2025,
+          _ => 2026,
+        };
         final d = switch (yearFilter) {
           RevenueYearFilter.y2024 => d24,
           RevenueYearFilter.y2025 => d25,
@@ -424,7 +481,7 @@ abstract final class RevenueCalculator {
         totalServiceRev += d.serviceRevenue;
         totalNights += d.nights;
         totalDeposit += d.depositCollected;
-        totalOccSum += d.occ;
+        totalAvailableRoomNights += safeRooms * daysInMonth(selectedYear, m);
       }
     }
 
@@ -435,9 +492,16 @@ abstract final class RevenueCalculator {
       filtered26: filtered26,
     );
 
-    final avgOcc = countMonths > 0 ? (totalOccSum / countMonths).round() : 0;
-    final adr = totalNights > 0 ? (totalRev / totalNights).round() : 0;
-    final revPar = (adr * (avgOcc / 100)).round();
+    final avgOcc = totalAvailableRoomNights > 0
+        ? math.min(
+            100,
+            ((totalNights / totalAvailableRoomNights) * 100).round(),
+          )
+        : 0;
+    final adr = totalNights > 0 ? (totalRoomRev / totalNights).round() : 0;
+    final revPar = totalAvailableRoomNights > 0
+        ? (totalRoomRev / totalAvailableRoomNights).round()
+        : 0;
     final settled = math.max(0.0, totalRev - totalDeposit);
 
     return RevenueSummary(
@@ -469,6 +533,7 @@ abstract final class RevenueCalculator {
     double grand24 = 0;
     double grand25 = 0;
     double grand26 = 0;
+    double grandRoom26 = 0;
     int grandNights26 = 0;
     int grandOccSum26 = 0;
 
@@ -483,6 +548,7 @@ abstract final class RevenueCalculator {
       grand24 += d24.total;
       grand25 += d25.total;
       grand26 += d26.total;
+      grandRoom26 += d26.roomRevenue;
       grandNights26 += d26.nights;
       grandOccSum26 += d26.occ;
 
@@ -512,7 +578,7 @@ abstract final class RevenueCalculator {
     final grandGrowth26vs25 =
         grand25 > 0 ? ((grand26 - grand25) / grand25) * 100 : null;
     final grandAdr26 =
-        grandNights26 > 0 ? (grand26 / grandNights26).round() : 0;
+        grandNights26 > 0 ? (grandRoom26 / grandNights26).round() : 0;
     final grandOcc26 = (grandOccSum26 / 12).round();
 
     return RevenueMatrixData(
@@ -697,7 +763,7 @@ abstract final class RevenueCalculator {
     }
     if (yearFilter == RevenueYearFilter.y2025) {
       if (filtered24 <= 0) {
-        return (percent: null, text: 'Chưa có dữ liệu 2024');
+        return (percent: null, text: 'Chưa có dữ liệu năm trước');
       }
       final pct = ((filtered25 - filtered24) / filtered24) * 100;
       final formatted = pct.toStringAsFixed(1);

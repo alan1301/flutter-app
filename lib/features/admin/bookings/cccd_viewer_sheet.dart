@@ -5,7 +5,11 @@ import 'package:hotel_mobile_app/core/widgets/luxury_button.dart';
 import 'package:hotel_mobile_app/models/booking_model.dart';
 
 /// Opens a bottom sheet showing guest identity info & zoomable front/back CCCD images.
-Future<void> showCccdViewerSheet(BuildContext context, BookingModel booking) {
+Future<void> showCccdViewerSheet(
+  BuildContext context,
+  BookingModel booking, {
+  List<BookingModel> allBookings = const [],
+}) {
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
@@ -14,7 +18,10 @@ Future<void> showCccdViewerSheet(BuildContext context, BookingModel booking) {
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
     ),
-    builder: (ctx) => CccdViewerSheet(booking: booking),
+    builder: (ctx) => CccdViewerSheet(
+      booking: booking,
+      allBookings: allBookings,
+    ),
   );
 }
 
@@ -22,10 +29,12 @@ Future<void> showCccdViewerSheet(BuildContext context, BookingModel booking) {
 class CccdViewerSheet extends StatelessWidget {
   const CccdViewerSheet({
     required this.booking,
+    this.allBookings = const [],
     super.key,
   });
 
   final BookingModel booking;
+  final List<BookingModel> allBookings;
 
   String _valOrDash(String? raw, {String fallback = '---'}) {
     final trimmed = raw?.trim() ?? '';
@@ -98,8 +107,37 @@ class CccdViewerSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cccdNumber = _valOrDash(booking.cccd, fallback: 'CHƯA CẬP NHẬT');
-    final frontImg = booking.cccdFront?.trim() ?? '';
-    final backImg = booking.cccdBack?.trim() ?? '';
+
+    BookingModel? fallbackBooking;
+    for (final other in allBookings) {
+      if (other.id == booking.id) continue;
+      if (!other.hasCccdImages) continue;
+      final sameUser = booking.userId != null &&
+          booking.userId!.isNotEmpty &&
+          other.userId == booking.userId;
+      final sameCccd = booking.cccd != null &&
+          booking.cccd!.trim().isNotEmpty &&
+          other.cccd?.trim() == booking.cccd!.trim();
+      if (sameUser || sameCccd) {
+        fallbackBooking = other;
+        break;
+      }
+    }
+
+    final rawFront = booking.cccdFront?.trim() ?? '';
+    final rawBack = booking.cccdBack?.trim() ?? '';
+    final frontImg = rawFront.isNotEmpty
+        ? rawFront
+        : ((booking.profileCccdFront?.trim().isNotEmpty == true)
+            ? booking.profileCccdFront!.trim()
+            : (fallbackBooking?.cccdFront?.trim() ?? ''));
+    final backImg = rawBack.isNotEmpty
+        ? rawBack
+        : ((booking.profileCccdBack?.trim().isNotEmpty == true)
+            ? booking.profileCccdBack!.trim()
+            : (fallbackBooking?.cccdBack?.trim() ?? ''));
+    final usedFallback = (rawFront.isEmpty && frontImg.isNotEmpty) ||
+        (rawBack.isEmpty && backImg.isNotEmpty);
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
@@ -243,6 +281,40 @@ class CccdViewerSheet extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 16),
+            if (usedFallback) ...[
+              Container(
+                key: const Key('cccd_profile_fallback_banner'),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                decoration: BoxDecoration(
+                  color: AppColors.statusInfoBg,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    color: AppColors.statusInfoText.withValues(alpha: 0.25),
+                  ),
+                ),
+                child: const Row(
+                  children: [
+                    Icon(
+                      Icons.info_outline_rounded,
+                      size: 16,
+                      color: AppColors.statusInfoText,
+                    ),
+                    SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'Đơn cũ chưa lưu ảnh lúc đặt — đang đối chiếu từ ảnh CCCD mới nhất trên hồ sơ khách.',
+                        style: TextStyle(
+                          color: AppColors.statusInfoText,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+            ],
             const Row(
               children: [
                 Icon(

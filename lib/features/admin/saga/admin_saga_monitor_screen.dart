@@ -32,6 +32,8 @@ class _AdminSagaMonitorScreenState
     (value: 'COMPENSATED', label: 'COMPENSATED'),
   ];
 
+  final _searchController = TextEditingController();
+  String _searchQuery = '';
   String? _selectedDemoRoomId;
   final Set<String> _expandedSagaIds = <String>{};
 
@@ -45,6 +47,12 @@ class _AdminSagaMonitorScreenState
     });
   }
 
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
   Future<void> _runRollbackDemo(List<RoomModel> rooms) async {
     if (rooms.isEmpty) return;
     RoomModel? target;
@@ -56,7 +64,37 @@ class _AdminSagaMonitorScreenState
         }
       }
     }
-    target ??= rooms.first;
+    if (target == null) {
+      ToastHelper.warning(
+        context,
+        'Vui lòng chọn rõ một phòng thử nghiệm trước khi chạy mô phỏng Rollback.',
+        title: 'Chưa chọn phòng thử nghiệm',
+      );
+      return;
+    }
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogCtx) => AlertDialog(
+        title: const Text('Cảnh báo mô phỏng lỗi Saga'),
+        content: Text(
+          'Hệ thống sẽ tạo một giao dịch mô phỏng lỗi thanh toán và tự động rollback trên Phòng ${target!.id} (${target.name}). Bạn có chắc muốn tiếp tục?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogCtx).pop(false),
+            child: const Text('Hủy'),
+          ),
+          FilledButton(
+            key: const Key('confirm_saga_rollback_ok_btn'),
+            style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
+            onPressed: () => Navigator.of(dialogCtx).pop(true),
+            child: const Text('Chạy mô phỏng'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
 
     final res = await ref.read(sagasProvider.notifier).simulateRollback(target);
     if (!mounted) return;
@@ -76,7 +114,19 @@ class _AdminSagaMonitorScreenState
     final adminCtx = ref.watch(adminContextProvider);
     final rooms = ref.watch(roomsProvider.select((s) => s.rooms));
     final allSagas = sagasState.sagas;
-    final filtered = sagasState.filteredSagas;
+    final q = _searchQuery.trim().toLowerCase();
+    final filtered = q.isEmpty
+        ? sagasState.filteredSagas
+        : sagasState.filteredSagas
+            .where(
+              (s) =>
+                  s.id.toLowerCase().contains(q) ||
+                  s.bookingId.toLowerCase().contains(q) ||
+                  s.roomId.toLowerCase().contains(q) ||
+                  s.sagaType.toLowerCase().contains(q) ||
+                  s.currentStep.toLowerCase().contains(q),
+            )
+            .toList(growable: false);
 
     final completedCount =
         allSagas.where((s) => s.status.toUpperCase() == 'COMPLETED').length;
@@ -128,6 +178,30 @@ class _AdminSagaMonitorScreenState
             ],
           ),
           const SizedBox(height: 14),
+          TextField(
+            key: const Key('saga_search_field'),
+            controller: _searchController,
+            onChanged: (val) => setState(() => _searchQuery = val),
+            decoration: InputDecoration(
+              hintText: 'Tìm theo mã SAGA-..., BK-..., số phòng hoặc loại saga...',
+              prefixIcon: const Icon(
+                Icons.search_rounded,
+                size: 20,
+                color: AppColors.primary,
+              ),
+              suffixIcon: _searchQuery.isNotEmpty
+                  ? IconButton(
+                      icon: const Icon(Icons.close_rounded, size: 18),
+                      onPressed: () {
+                        _searchController.clear();
+                        setState(() => _searchQuery = '');
+                      },
+                    )
+                  : null,
+              isDense: true,
+            ),
+          ),
+          const SizedBox(height: 10),
           // Status filter chips + refresh
           Row(
             children: [
@@ -232,8 +306,8 @@ class _AdminSagaMonitorScreenState
   Widget _buildSysAdminDemoCard(List<RoomModel> rooms, bool isSimulating) {
     final activeId = (_selectedDemoRoomId != null &&
             rooms.any((r) => r.id == _selectedDemoRoomId))
-        ? _selectedDemoRoomId!
-        : rooms.first.id;
+        ? _selectedDemoRoomId
+        : null;
 
     return Card(
       child: Padding(
@@ -253,6 +327,10 @@ class _AdminSagaMonitorScreenState
             DropdownButtonFormField<String>(
               key: const Key('saga_demo_room_selector'),
               initialValue: activeId,
+              hint: const Text(
+                'Chọn phòng thử nghiệm...',
+                style: TextStyle(fontSize: 13),
+              ),
               isExpanded: true,
               decoration: const InputDecoration(
                 labelText: 'Phòng thử nghiệm',

@@ -5,6 +5,7 @@ import 'package:hotel_mobile_app/features/admin/ledger/transactions_repository.d
 import 'package:hotel_mobile_app/features/admin/shell/admin_context_provider.dart';
 import 'package:hotel_mobile_app/features/auth/auth_provider.dart';
 import 'package:hotel_mobile_app/features/booking/bookings_provider.dart';
+import 'package:hotel_mobile_app/models/financial_summary_model.dart';
 import 'package:hotel_mobile_app/models/transaction_model.dart';
 import 'package:intl/intl.dart';
 
@@ -13,6 +14,7 @@ import 'package:intl/intl.dart';
 class TransactionsState {
   const TransactionsState({
     this.transactions = const [],
+    this.financialSummary,
     this.isLoading = false,
     this.isRefreshing = false,
     this.isSubmitting = false,
@@ -22,6 +24,7 @@ class TransactionsState {
   });
 
   final List<TransactionModel> transactions;
+  final FinancialSummaryModel? financialSummary;
   final bool isLoading;
   final bool isRefreshing;
   final bool isSubmitting;
@@ -29,10 +32,22 @@ class TransactionsState {
   final bool hasLoaded;
   final String? errorMessage;
 
+  static bool isCardMethod(String method) {
+    final m = method.trim();
+    return m == PaymentMethod.creditCard || m == 'Thẻ POS' || m == 'POS';
+  }
+
   /// Number of VietQR/pending transactions awaiting cashier confirmation.
-  int get pendingConfirmationCount => transactions
-      .where((t) => t.status == TransactionStatus.pendingConfirmation)
-      .length;
+  int get pendingConfirmationCount =>
+      financialSummary?.pendingTransactionCount ??
+      transactions
+          .where((t) => t.status == TransactionStatus.pendingConfirmation)
+          .length;
+
+  /// Total approved transaction count across all DB records when summary is available.
+  int get approvedTransactionCount =>
+      financialSummary?.approvedTransactionCount ??
+      confirmedTransactions.length;
 
   /// Confirmed transactions eligible for revenue calculation.
   List<TransactionModel> get confirmedTransactions => transactions
@@ -41,6 +56,7 @@ class TransactionsState {
 
   /// Total cash & bank revenue already collected into the ledger.
   double get totalCollected =>
+      financialSummary?.totalCollected ??
       confirmedTransactions.fold<double>(0.0, (sum, tx) => sum + tx.amount);
 
   /// Confirmed transactions paid via VietQR.
@@ -49,8 +65,14 @@ class TransactionsState {
           .where((t) => t.method == PaymentMethod.vietQr)
           .toList(growable: false);
 
+  int get vietQrApprovedCount =>
+      financialSummary?.vietQrApprovedCount ??
+      confirmedVietQrTransactions.length;
+
   /// Total confirmed amount collected via VietQR.
-  double get totalVietQr => confirmedVietQrTransactions.fold<double>(
+  double get totalVietQr =>
+      financialSummary?.vietQrTotal ??
+      confirmedVietQrTransactions.fold<double>(
         0.0,
         (sum, tx) => sum + tx.amount,
       );
@@ -60,8 +82,29 @@ class TransactionsState {
       .where((t) => t.method == PaymentMethod.cash)
       .toList(growable: false);
 
+  int get cashApprovedCount =>
+      financialSummary?.cashApprovedCount ?? confirmedCashTransactions.length;
+
   /// Total confirmed amount collected in cash.
-  double get totalCash => confirmedCashTransactions.fold<double>(
+  double get totalCash =>
+      financialSummary?.cashTotal ??
+      confirmedCashTransactions.fold<double>(
+        0.0,
+        (sum, tx) => sum + tx.amount,
+      );
+
+  /// Confirmed transactions paid by credit card / POS terminal.
+  List<TransactionModel> get confirmedCardTransactions => confirmedTransactions
+      .where((t) => isCardMethod(t.method))
+      .toList(growable: false);
+
+  int get cardApprovedCount =>
+      financialSummary?.cardApprovedCount ?? confirmedCardTransactions.length;
+
+  /// Total confirmed amount collected via card / POS.
+  double get totalCard =>
+      financialSummary?.cardTotal ??
+      confirmedCardTransactions.fold<double>(
         0.0,
         (sum, tx) => sum + tx.amount,
       );
@@ -71,6 +114,8 @@ class TransactionsState {
 
   TransactionsState copyWith({
     List<TransactionModel>? transactions,
+    FinancialSummaryModel? financialSummary,
+    bool clearSummary = false,
     bool? isLoading,
     bool? isRefreshing,
     bool? isSubmitting,
@@ -81,6 +126,8 @@ class TransactionsState {
   }) {
     return TransactionsState(
       transactions: transactions ?? this.transactions,
+      financialSummary:
+          clearSummary ? null : (financialSummary ?? this.financialSummary),
       isLoading: isLoading ?? this.isLoading,
       isRefreshing: isRefreshing ?? this.isRefreshing,
       isSubmitting: isSubmitting ?? this.isSubmitting,
@@ -95,6 +142,7 @@ class TransactionsState {
     if (identical(this, other)) return true;
     return other is TransactionsState &&
         listEquals(other.transactions, transactions) &&
+        identical(other.financialSummary, financialSummary) &&
         other.isLoading == isLoading &&
         other.isRefreshing == isRefreshing &&
         other.isSubmitting == isSubmitting &&
@@ -106,6 +154,7 @@ class TransactionsState {
   @override
   int get hashCode => Object.hash(
         Object.hashAll(transactions),
+        financialSummary,
         isLoading,
         isRefreshing,
         isSubmitting,
@@ -212,6 +261,11 @@ class TransactionsNotifier extends Notifier<TransactionsState> {
         hasLoaded: true,
         clearError: true,
       );
+      ref.read(transactionsRepositoryProvider).getFinancialSummary().then((s) {
+        if (s != null && ref.mounted) {
+          state = state.copyWith(financialSummary: s);
+        }
+      }).catchError((_) {});
       return saved;
     } on ApiException catch (e) {
       if (!ref.mounted) return null;
@@ -307,11 +361,17 @@ class TransactionsNotifier extends Notifier<TransactionsState> {
       clearError: true,
     );
     try {
-      final fetched =
-          await ref.read(transactionsRepositoryProvider).getTransactions();
+      final repo = ref.read(transactionsRepositoryProvider);
+      final results = await Future.wait([
+        repo.getTransactions(),
+        repo.getFinancialSummary().catchError((_) => null),
+      ]);
+      final fetched = results[0] as List<TransactionModel>;
+      final summary = results[1] as FinancialSummaryModel?;
       if (!ref.mounted) return;
       state = state.copyWith(
         transactions: List<TransactionModel>.unmodifiable(fetched),
+        financialSummary: summary ?? state.financialSummary,
         isLoading: false,
         isRefreshing: false,
         hasLoaded: true,

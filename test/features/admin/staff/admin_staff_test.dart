@@ -408,6 +408,8 @@ void main() {
       );
       await tester.tap(find.byKey(const Key('staff_toggle_btn_NV-REC')));
       await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('confirm_toggle_staff_ok_btn')));
+      await tester.pumpAndSettle();
       await tester.pump(const Duration(seconds: 4));
       await tester.pumpAndSettle();
       expect(toggleCalls, 1);

@@ -108,6 +108,35 @@ class RolesRepository {
     return apiResponse.data!;
   }
 
+  /// Deletes a custom role definition via `DELETE /public/roles/{id}`.
+  Future<void> deleteRole(String roleId) async {
+    final canonicalId = RbacHelper.normalizeRoleId(roleId);
+    if (canonicalId.isEmpty) {
+      throw const ApiException(
+        message: 'Mã vai trò không hợp lệ.',
+        type: ApiErrorType.badRequest,
+      );
+    }
+
+    final response = await dioClient.delete<dynamic>(
+      ApiConstants.publicRoleById(canonicalId),
+    );
+    final envelopeMap = _extractEnvelopeMap(
+      response.data,
+      fallbackError: 'Không thể xóa vai trò này.',
+    );
+    final apiResponse = ApiResponse<dynamic>.fromJson(
+      envelopeMap,
+      (data) => data,
+    );
+    if (!apiResponse.success) {
+      final msg = apiResponse.message.trim().isNotEmpty
+          ? apiResponse.message.trim()
+          : 'Không thể xóa vai trò này.';
+      throw ApiException(message: msg, type: ApiErrorType.badRequest);
+    }
+  }
+
   Map<String, dynamic> _extractEnvelopeMap(
     Object? rawBody, {
     required String fallbackError,

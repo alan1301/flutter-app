@@ -516,6 +516,17 @@ void main() {
         find.byKey(const Key('booking_cccd_field')),
         '079098007766',
       );
+      // Breakfast defaults to false (BUG-25): toggle it explicitly to verify add-on + deposit math
+      final breakfastTile = find.byKey(const Key('booking_addon_breakfast'));
+      await tester.scrollUntilVisible(
+        breakfastTile,
+        250,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.ensureVisible(breakfastTile);
+      await tester.pumpAndSettle();
+      await tester.tap(breakfastTile);
+      await tester.pumpAndSettle();
       final submitWalkInBtn = find.byKey(const Key('booking_submit_btn'));
       await tester.scrollUntilVisible(
         submitWalkInBtn,
@@ -587,7 +598,7 @@ void main() {
       );
       expect(qrWidget.imageUrl, contains('amount=5200000'));
       expect(qrWidget.imageUrl, contains('QUYET%20TOAN%20BK201'));
-      expect(find.text('Nội dung: QUYET TOAN BK-201'), findsOneWidget);
+      expect(find.text('Nội dung: QUYET TOAN BK201'), findsOneWidget);
 
       // Test Cash mode auto-prefill & change calculation
       await tester.ensureVisible(find.byKey(const Key('checkout_method_cash')));
@@ -614,14 +625,15 @@ void main() {
       await tester.tap(find.byKey(const Key('checkout_confirm_btn')));
       await tester.pumpAndSettle();
 
-      // Verify booking updated to Đã hoàn thành, room set to Đang dọn + null guest, and settlement TX created
+      // Verify booking updated to Đã hoàn thành with minibar (no client paidAmount/remainingAmount), room set to Đang dọn + null guest, and settlement TX created
       expect(
         statusUpdates.any(
           (u) =>
               u['id'] == 'BK-201' &&
               u['status'] == BookingStatus.completed &&
-              u['paidAmount'] == 7200000 &&
-              u['remainingAmount'] == 0,
+              u['minibar'] == 350000.0 &&
+              u['paidAmount'] == null &&
+              u['remainingAmount'] == null,
         ),
         isTrue,
       );

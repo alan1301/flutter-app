@@ -70,25 +70,44 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
             txState.errorMessage)
         : null;
 
-    final historical = RevenueCalculator.buildDynamicHistoricalRevenue(
-      transactions: transactions,
-      bookings: bookings,
-      rooms: rooms,
-    );
+    final historical = txState.financialSummary != null
+        ? RevenueCalculator.fromFinancialSummary(
+            txState.financialSummary!,
+            roomCount: rooms.length,
+            confirmedTransactions: txState.confirmedTransactions,
+          )
+        : RevenueCalculator.buildDynamicHistoricalRevenue(
+            transactions: transactions,
+            bookings: bookings,
+            rooms: rooms,
+          );
     final summary = RevenueCalculator.computeSummary(
       historical: historical,
       yearFilter: _yearFilter,
       periodFilter: _periodFilter,
+      roomCount: rooms.length,
     );
     final matrix = RevenueCalculator.computeMatrix(
       historical: historical,
       periodFilter: _periodFilter,
     );
-    final roomKpis = RevenueCalculator.computeRoomStatusKpis(
+    final baseRoomKpis = RevenueCalculator.computeRoomStatusKpis(
       rooms: rooms,
       bookings: bookings,
       transactions: transactions,
     );
+    final roomKpis = txState.financialSummary != null
+        ? RoomStatusKpiSummary(
+            totalRooms: baseRoomKpis.totalRooms,
+            availableRooms: baseRoomKpis.availableRooms,
+            occupiedRooms: baseRoomKpis.occupiedRooms,
+            reservedRooms: baseRoomKpis.reservedRooms,
+            cleaningRooms: baseRoomKpis.cleaningRooms,
+            occRate: baseRoomKpis.occRate,
+            totalCollected: txState.financialSummary!.totalCollected,
+            totalDepositHolding: txState.financialSummary!.totalDepositHolding,
+          )
+        : baseRoomKpis;
 
     final donutSlices = _donutMode == 'room'
         ? RevenueCalculator.computeDonutByRoomType(

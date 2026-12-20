@@ -209,8 +209,8 @@ void main() {
         expect(jan26.depositCollected, 6000000);
         expect(jan26.bookings, 1);
         expect(jan26.nights, 3);
-        // 3 / 120 = 2.5% -> rounds to 3
-        expect(jan26.occ, 3);
+        // 3 / (4 * 31 = 124) = 2.42% -> rounds to 2
+        expect(jan26.occ, 2);
         expect(jan26.adr, 2000000);
 
         // Month with no transactions remains 0
@@ -312,12 +312,12 @@ void main() {
       expect(sum26.depositCollected, 8000000);
       expect(sum26.settledRevenue, 10000000);
       expect(sum26.totalNights, 9);
-      // avgOcc over 3 months in Q1: (36 + 0 + 0) / 3 = 12
-      expect(sum26.avgOcc, 12);
-      // adr = round(18000000 / 9) = 2000000
-      expect(sum26.adr, 2000000);
-      // revPar = round(2000000 * 0.12) = 240000
-      expect(sum26.revPar, 240000);
+      // Q1 with 1 room: 9 / (31 + 28 + 31 = 90) = 10%
+      expect(sum26.avgOcc, 10);
+      // Room-only ADR = round(15000000 / 9) = 1666667
+      expect(sum26.adr, 1666667);
+      // Exact RevPAR = round(15000000 / 90) = 166667
+      expect(sum26.revPar, 166667);
       // (18M - 15M) / 15M = +20.0% YoY
       expect(sum26.yoyGrowthText, '+20.0% YoY');
 
@@ -359,8 +359,8 @@ void main() {
       expect(matrix.grandNights2026, 13);
       // (36 + 12) / 12 = 4
       expect(matrix.grandOcc2026, 4);
-      // round(30000000 / 13) = 2307692
-      expect(matrix.grandAdr2026, 2307692);
+      // Room-only grand ADR = round(27000000 / 13) = 2076923
+      expect(matrix.grandAdr2026, 2076923);
       expect(matrix.grandGrowth26vs25, closeTo(100.0, 0.01));
     });
   });

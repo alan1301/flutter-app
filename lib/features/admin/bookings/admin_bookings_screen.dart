@@ -283,8 +283,11 @@ class _AdminBookingsScreenState extends ConsumerState<AdminBookingsScreen> {
                                   isCancelling: isCancelling,
                                   isAnyBusy: roomsState.isMutating ||
                                       bookingsState.isUpdating,
-                                  onViewCccd: () =>
-                                      showCccdViewerSheet(context, booking),
+                                  onViewCccd: () => showCccdViewerSheet(
+                                    context,
+                                    booking,
+                                    allBookings: bookingsState.bookings,
+                                  ),
                                   onCheckIn: () => _handleCheckIn(booking),
                                   onCancel: () => _handleCancelBooking(booking),
                                   onCheckout: () =>

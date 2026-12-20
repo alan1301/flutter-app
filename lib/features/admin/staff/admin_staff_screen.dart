@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hotel_mobile_app/core/rbac/permission_groups.dart';
 import 'package:hotel_mobile_app/core/rbac/rbac_helper.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
+import 'package:hotel_mobile_app/core/utils/avatar_helper.dart';
 import 'package:hotel_mobile_app/core/widgets/luxury_refresh_indicator.dart';
 import 'package:hotel_mobile_app/core/widgets/status_badge.dart';
 import 'package:hotel_mobile_app/core/widgets/toast_helper.dart';
@@ -24,9 +25,16 @@ class AdminStaffScreen extends ConsumerStatefulWidget {
 }
 
 class _AdminStaffScreenState extends ConsumerState<AdminStaffScreen> {
+  static const List<({String value, String label})> _statusChips = [
+    (value: 'ALL', label: 'Tất cả'),
+    (value: 'active', label: 'Hoạt động'),
+    (value: 'locked', label: 'Đã khóa'),
+  ];
+
   final _searchController = TextEditingController();
   String _searchQuery = '';
   String _roleFilter = 'ALL';
+  String _statusFilter = 'ALL';
 
   @override
   void initState() {
@@ -64,6 +72,8 @@ class _AdminStaffScreenState extends ConsumerState<AdminStaffScreen> {
           s.id.toLowerCase().contains(q);
 
       if (!matchesSearch) return false;
+      if (_statusFilter == 'active' && s.isLocked) return false;
+      if (_statusFilter == 'locked' && !s.isLocked) return false;
       if (_roleFilter == 'ALL') return true;
 
       final primaryNorm = RbacHelper.normalizeRoleId(s.normalizedRoleId);
@@ -97,6 +107,34 @@ class _AdminStaffScreenState extends ConsumerState<AdminStaffScreen> {
 
   Future<void> _handleToggleStatus(UserModel staff) async {
     if (staff.isSysAdmin) return;
+    final willLock = !staff.isLocked;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogCtx) => AlertDialog(
+        title: Text(willLock ? 'Xác nhận khóa tài khoản' : 'Xác nhận mở khóa'),
+        content: Text(
+          willLock
+              ? 'Bạn có chắc chắn muốn tạm khóa tài khoản ${staff.displayName} (${staff.id})?'
+              : 'Bạn có chắc chắn muốn mở khóa tài khoản ${staff.displayName} (${staff.id})?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogCtx).pop(false),
+            child: const Text('Hủy'),
+          ),
+          FilledButton(
+            key: const Key('confirm_toggle_staff_ok_btn'),
+            style: FilledButton.styleFrom(
+              backgroundColor:
+                  willLock ? AppColors.danger : AppColors.success,
+            ),
+            onPressed: () => Navigator.of(dialogCtx).pop(true),
+            child: Text(willLock ? 'Khóa tài khoản' : 'Mở khóa'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
     final updated =
         await ref.read(staffProvider.notifier).toggleStaffStatus(staff);
     if (!mounted) return;
@@ -220,13 +258,15 @@ class _AdminStaffScreenState extends ConsumerState<AdminStaffScreen> {
               )
             else if (filtered.isEmpty)
               _EmptyStaffCard(
-                hasFilters:
-                    _searchQuery.trim().isNotEmpty || _roleFilter != 'ALL',
+                hasFilters: _searchQuery.trim().isNotEmpty ||
+                    _roleFilter != 'ALL' ||
+                    _statusFilter != 'ALL',
                 onClearFilters: () {
                   _searchController.clear();
                   setState(() {
                     _searchQuery = '';
                     _roleFilter = 'ALL';
+                    _statusFilter = 'ALL';
                   });
                 },
               )
@@ -362,6 +402,41 @@ class _AdminStaffScreenState extends ConsumerState<AdminStaffScreen> {
               ],
             ),
           ),
+          const SizedBox(height: 8),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                for (final chip in _statusChips)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: ChoiceChip(
+                      key: Key('staff_status_filter_${chip.value}'),
+                      selected: _statusFilter == chip.value,
+                      selectedColor: AppColors.navyDark,
+                      backgroundColor: AppColors.backgroundLight,
+                      side: BorderSide(
+                        color: _statusFilter == chip.value
+                            ? AppColors.goldPrimary
+                            : AppColors.borderColor,
+                      ),
+                      label: Text(
+                        chip.label,
+                        style: TextStyle(
+                          color: _statusFilter == chip.value
+                              ? AppColors.goldLight
+                              : AppColors.textMain,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      onSelected: (_) =>
+                          setState(() => _statusFilter = chip.value),
+                    ),
+                  ),
+              ],
+            ),
+          ),
         ],
       ),
     );
@@ -484,7 +559,10 @@ class _StaffCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final roleColor = AppColors.parseHexColor(role.badgeColor);
     final displayName = staff.displayName.isNotEmpty ? staff.displayName : 'Nhân sự';
-    final avatarChar = displayName[0].toUpperCase();
+    final avatarChar = AvatarHelper.getAvatarInitial(
+      displayName,
+      fallback: 'N',
+    );
     final isTargetSysAdmin = staff.isSysAdmin;
 
     return Container(

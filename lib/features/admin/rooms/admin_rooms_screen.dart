@@ -40,9 +40,18 @@ class _AdminRoomsScreenState extends ConsumerState<AdminRoomsScreen> {
     (value: RoomStatus.maintenance, label: 'Bảo trì'),
   ];
 
+  static const List<({String value, String label})> _typeChips = [
+    (value: 'ALL', label: 'Tất cả hạng'),
+    (value: RoomFilterType.standard, label: 'Standard'),
+    (value: RoomFilterType.superior, label: 'Superior'),
+    (value: RoomFilterType.suite, label: 'Suite'),
+    (value: RoomFilterType.villa, label: 'Villa'),
+  ];
+
   final _searchController = TextEditingController();
   String _searchQuery = '';
   String _statusFilter = 'ALL';
+  String _typeFilter = 'ALL';
   String _viewMode = 'list'; // 'list' | 'timeline'
 
   @override
@@ -60,7 +69,9 @@ class _AdminRoomsScreenState extends ConsumerState<AdminRoomsScreen> {
           room.type.toLowerCase().contains(q);
       final matchesStatus =
           _statusFilter == 'ALL' || room.status == _statusFilter;
-      return matchesSearch && matchesStatus;
+      final matchesType = _typeFilter == 'ALL' ||
+          room.type.toLowerCase().contains(_typeFilter.toLowerCase());
+      return matchesSearch && matchesStatus && matchesType;
     }).toList(growable: false);
   }
 
@@ -136,6 +147,14 @@ class _AdminRoomsScreenState extends ConsumerState<AdminRoomsScreen> {
   }
 
   Future<void> _confirmDeleteRoom(RoomModel room) async {
+    if (room.isOccupied || room.isReserved) {
+      ToastHelper.error(
+        context,
+        'Không thể xóa Phòng ${room.id} khi đang ở trạng thái "${room.status}".',
+        title: 'Không thể xóa phòng',
+      );
+      return;
+    }
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogCtx) => AlertDialog(
@@ -306,12 +325,14 @@ class _AdminRoomsScreenState extends ConsumerState<AdminRoomsScreen> {
                                       _EmptyRoomsCard(
                                         hasFilters:
                                             _searchQuery.trim().isNotEmpty ||
-                                                _statusFilter != 'ALL',
+                                                _statusFilter != 'ALL' ||
+                                                _typeFilter != 'ALL',
                                         onClearFilters: () {
                                           _searchController.clear();
                                           setState(() {
                                             _searchQuery = '';
                                             _statusFilter = 'ALL';
+                                            _typeFilter = 'ALL';
                                           });
                                         },
                                       ),
@@ -355,6 +376,10 @@ class _AdminRoomsScreenState extends ConsumerState<AdminRoomsScreen> {
                                             _openCheckout(room, bookings),
                                         onCompleteCleaning: () =>
                                             _handleCompleteCleaning(room),
+                                        onEdit: () => showCreateRoomSheet(
+                                          context,
+                                          roomToEdit: room,
+                                        ),
                                         onDelete: () =>
                                             _confirmDeleteRoom(room),
                                       );
@@ -501,6 +526,43 @@ class _AdminRoomsScreenState extends ConsumerState<AdminRoomsScreen> {
               ],
             ),
           ),
+          const SizedBox(height: 8),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                for (final chip in _typeChips) ...[
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: ChoiceChip(
+                      key: Key('admin_rooms_type_filter_${chip.value}'),
+                      selected: _typeFilter == chip.value,
+                      selectedColor: AppColors.goldPrimary,
+                      backgroundColor: AppColors.canvas,
+                      side: BorderSide(
+                        color: _typeFilter == chip.value
+                            ? AppColors.goldPrimary
+                            : AppColors.hairline,
+                      ),
+                      showCheckmark: false,
+                      label: Text(
+                        chip.label,
+                        style: TextStyle(
+                          color: _typeFilter == chip.value
+                              ? AppColors.textOnGold
+                              : AppColors.onSurface,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      onSelected: (_) =>
+                          setState(() => _typeFilter = chip.value),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
         ],
       ),
     );
@@ -522,6 +584,7 @@ class _AdminRoomCard extends StatelessWidget {
     required this.onConfirmCheckIn,
     required this.onCheckout,
     required this.onCompleteCleaning,
+    required this.onEdit,
     required this.onDelete,
   });
 
@@ -538,6 +601,7 @@ class _AdminRoomCard extends StatelessWidget {
   final VoidCallback onConfirmCheckIn;
   final VoidCallback onCheckout;
   final VoidCallback onCompleteCleaning;
+  final VoidCallback onEdit;
   final VoidCallback onDelete;
 
   Widget? _buildOneTapActionButton() {
@@ -691,16 +755,32 @@ class _AdminRoomCard extends StatelessWidget {
                   ),
                 ),
                 if (canManageRooms)
-                  IconButton(
-                    key: Key('room_action_delete_${room.id}'),
-                    tooltip: 'Xóa phòng',
-                    visualDensity: VisualDensity.compact,
-                    icon: const Icon(
-                      Icons.delete_outline_rounded,
-                      color: AppColors.danger,
-                      size: 20,
-                    ),
-                    onPressed: isAnyMutating ? null : onDelete,
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(
+                        key: Key('room_action_edit_${room.id}'),
+                        tooltip: 'Sửa phòng',
+                        visualDensity: VisualDensity.compact,
+                        icon: const Icon(
+                          Icons.edit_outlined,
+                          color: AppColors.primary,
+                          size: 20,
+                        ),
+                        onPressed: isAnyMutating ? null : onEdit,
+                      ),
+                      IconButton(
+                        key: Key('room_action_delete_${room.id}'),
+                        tooltip: 'Xóa phòng',
+                        visualDensity: VisualDensity.compact,
+                        icon: const Icon(
+                          Icons.delete_outline_rounded,
+                          color: AppColors.danger,
+                          size: 20,
+                        ),
+                        onPressed: isAnyMutating ? null : onDelete,
+                      ),
+                    ],
                   ),
               ],
             ),

@@ -144,16 +144,17 @@ class _AdminLedgerScreenState extends ConsumerState<AdminLedgerScreen> {
             adminCtx.checkPermission(PermissionKeys.roomCheckinCheckout);
 
     final pendingCount = txState.pendingConfirmationCount;
-    final totalDepositHolding = bookings
-        .where(
-          (b) =>
-              b.status == BookingStatus.pendingCheckIn ||
-              b.status == BookingStatus.checkedIn,
-        )
-        .fold<double>(
-          0.0,
-          (sum, b) => sum + (b.paidAmount > 0 ? b.paidAmount : 0.0),
-        );
+    final totalDepositHolding = txState.financialSummary?.totalDepositHolding ??
+        bookings
+            .where(
+              (b) =>
+                  b.status == BookingStatus.pendingCheckIn ||
+                  b.status == BookingStatus.checkedIn,
+            )
+            .fold<double>(
+              0.0,
+              (sum, b) => sum + (b.paidAmount > 0 ? b.paidAmount : 0.0),
+            );
 
     final filtered = _applyFilters(txState.transactions);
 
@@ -181,11 +182,14 @@ class _AdminLedgerScreenState extends ConsumerState<AdminLedgerScreen> {
           children: [
             _LedgerKpiGrid(
               totalCollected: txState.totalCollected,
+              approvedCount: txState.approvedTransactionCount,
               vietQrTotal: txState.totalVietQr,
-              vietQrConfirmedCount: txState.confirmedVietQrTransactions.length,
+              vietQrConfirmedCount: txState.vietQrApprovedCount,
               pendingCount: pendingCount,
               cashTotal: txState.totalCash,
-              cashCount: txState.confirmedCashTransactions.length,
+              cashCount: txState.cashApprovedCount,
+              cardTotal: txState.totalCard,
+              cardCount: txState.cardApprovedCount,
               depositHolding: totalDepositHolding,
             ),
             const SizedBox(height: 14),
@@ -373,20 +377,26 @@ class _AdminLedgerScreenState extends ConsumerState<AdminLedgerScreen> {
 class _LedgerKpiGrid extends StatelessWidget {
   const _LedgerKpiGrid({
     required this.totalCollected,
+    required this.approvedCount,
     required this.vietQrTotal,
     required this.vietQrConfirmedCount,
     required this.pendingCount,
     required this.cashTotal,
     required this.cashCount,
+    required this.cardTotal,
+    required this.cardCount,
     required this.depositHolding,
   });
 
   final double totalCollected;
+  final int approvedCount;
   final double vietQrTotal;
   final int vietQrConfirmedCount;
   final int pendingCount;
   final double cashTotal;
   final int cashCount;
+  final double cardTotal;
+  final int cardCount;
   final double depositHolding;
 
   @override
@@ -404,7 +414,7 @@ class _LedgerKpiGrid extends StatelessWidget {
                 key: const Key('ledger_kpi_total'),
                 title: 'Tổng Thực Thu',
                 value: CurrencyFormatter.formatVND(totalCollected),
-                subtitle: 'Bao gồm cọc & quyết toán',
+                subtitle: 'Bao gồm cọc & quyết toán ($approvedCount GD)',
                 icon: Icons.account_balance_rounded,
                 accentColor: AppColors.success,
                 badgeBackground: AppColors.successLight,
@@ -441,16 +451,65 @@ class _LedgerKpiGrid extends StatelessWidget {
             const SizedBox(width: 10),
             Expanded(
               child: _LedgerKpiCard(
-                key: const Key('ledger_kpi_deposit'),
-                title: 'Tiền Cọc Đang Giữ',
-                value: CurrencyFormatter.formatVND(depositHolding),
-                subtitle: 'Sẽ trừ khi khách trả phòng',
-                icon: Icons.savings_rounded,
-                accentColor: AppColors.purple,
-                badgeBackground: AppColors.purpleLight,
+                key: const Key('ledger_kpi_card_pos'),
+                title: 'Thẻ POS / Tín dụng',
+                value: CurrencyFormatter.formatVND(cardTotal),
+                subtitle: '$cardCount lần quẹt thẻ POS',
+                icon: Icons.credit_card_rounded,
+                accentColor: AppColors.primary,
+                badgeBackground: AppColors.primarySoft,
               ),
             ),
           ],
+        ),
+        const SizedBox(height: 8),
+        Container(
+          key: const Key('ledger_kpi_deposit'),
+          padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
+          decoration: BoxDecoration(
+            color: AppColors.surfaceWhite,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: AppColors.borderColor),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 28,
+                height: 28,
+                decoration: BoxDecoration(
+                  color: AppColors.purpleLight,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                alignment: Alignment.center,
+                child: const Icon(
+                  Icons.savings_rounded,
+                  color: AppColors.purple,
+                  size: 15,
+                ),
+              ),
+              const SizedBox(width: 10),
+              const Expanded(
+                child: Text(
+                  'Tiền Cọc Đang Giữ',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              Text(
+                CurrencyFormatter.formatVND(depositHolding),
+                style: const TextStyle(
+                  color: AppColors.purple,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ],
+          ),
         ),
       ],
     );

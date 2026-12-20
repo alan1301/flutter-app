@@ -79,6 +79,16 @@ class RolesState {
 
 /// Riverpod notifier managing RBAC role definitions and permission toggles.
 class RolesNotifier extends Notifier<RolesState> {
+  static const Set<String> protectedSystemRoles = {
+    'ROLE_SYSADMIN',
+    'ROLE_ADMIN',
+    'ROLE_MANAGER',
+    'ROLE_RECEPTIONIST',
+    'ROLE_CASHIER',
+    'ROLE_HOUSEKEEPING',
+    'ROLE_USER',
+  };
+
   Future<void>? _loadFuture;
 
   @override
@@ -241,23 +251,100 @@ class RolesNotifier extends Notifier<RolesState> {
     }
   }
 
-  /// Persists all role definitions in [state.roles] via `PUT /public/roles/{id}`.
+  /// Deletes a custom role definition via `DELETE /public/roles/{id}`.
+  Future<bool> deleteRole(String roleId) async {
+    final canonicalId = RbacHelper.normalizeRoleId(roleId);
+    if (canonicalId.isEmpty) {
+      state = state.copyWith(errorMessage: 'Mã vai trò không hợp lệ.');
+      return false;
+    }
+    if (protectedSystemRoles.contains(canonicalId)) {
+      state = state.copyWith(
+        errorMessage: 'Không thể xóa vai trò hệ thống mặc định: $canonicalId',
+      );
+      return false;
+    }
+    if (state.isSaving) return false;
+
+    state = state.copyWith(isSaving: true, clearError: true);
+    try {
+      await ref.read(rolesRepositoryProvider).deleteRole(canonicalId);
+      if (!ref.mounted) return false;
+
+      final nextRoles = List<RoleModel>.unmodifiable(
+        state.roles
+            .where((r) => RbacHelper.normalizeRoleId(r.id) != canonicalId)
+            .toList(growable: false),
+      );
+      final nextServer = List<RoleModel>.unmodifiable(
+        state.serverRoles
+            .where((r) => RbacHelper.normalizeRoleId(r.id) != canonicalId)
+            .toList(growable: false),
+      );
+      state = state.copyWith(
+        roles: nextRoles,
+        serverRoles: nextServer,
+        isSaving: false,
+        clearError: true,
+      );
+      ref.read(adminContextProvider.notifier).updateRolesConfig(nextRoles);
+      return true;
+    } on ApiException catch (e) {
+      if (!ref.mounted) return false;
+      state = state.copyWith(isSaving: false, errorMessage: e.message);
+      return false;
+    } catch (_) {
+      if (!ref.mounted) return false;
+      state = state.copyWith(
+        isSaving: false,
+        errorMessage: 'Không thể xóa vai trò này lúc này.',
+      );
+      return false;
+    }
+  }
+
+  /// Persists ONLY modified role definitions in [state.roles] via `PUT /public/roles/{id}` (dirty tracking).
   Future<bool> saveAllRoles() async {
     if (state.isSaving || state.roles.isEmpty) return false;
+
+    final serverById = <String, RoleModel>{
+      for (final sr in state.serverRoles)
+        RbacHelper.normalizeRoleId(sr.id): sr,
+    };
+
+    final dirtyRoles = state.roles.where((role) {
+      final canonicalId = RbacHelper.normalizeRoleId(role.id);
+      if (canonicalId.isEmpty || canonicalId == 'ROLE_SYSADMIN') return false;
+      final serverRole = serverById[canonicalId];
+      if (serverRole == null) return true;
+      return !mapEquals(role.permissions, serverRole.permissions) ||
+          role.name != serverRole.name ||
+          role.description != serverRole.description ||
+          role.badgeColor != serverRole.badgeColor;
+    }).toList(growable: false);
+
+    if (dirtyRoles.isEmpty) {
+      return true;
+    }
 
     state = state.copyWith(isSaving: true, clearError: true);
     final repo = ref.read(rolesRepositoryProvider);
 
     try {
-      final savedList = <RoleModel>[];
-      for (final role in state.roles) {
+      final updatedById = <String, RoleModel>{};
+      for (final role in dirtyRoles) {
         final saved = await repo.updateRole(role);
-        savedList.add(saved);
+        updatedById[RbacHelper.normalizeRoleId(saved.id)] = saved;
       }
       if (!ref.mounted) return false;
 
+      final mergedList = state.roles.map((role) {
+        final cid = RbacHelper.normalizeRoleId(role.id);
+        return updatedById[cid] ?? role;
+      }).toList(growable: false);
+
       final deduped = List<RoleModel>.unmodifiable(
-        RbacHelper.dedupeRoles(savedList),
+        RbacHelper.dedupeRoles(mergedList),
       );
       state = state.copyWith(
         roles: deduped,

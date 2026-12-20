@@ -8,6 +8,7 @@ import 'package:hotel_mobile_app/core/rbac/permission_groups.dart';
 import 'package:hotel_mobile_app/core/router/app_router.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
 import 'package:hotel_mobile_app/core/theme/app_theme.dart';
+import 'package:hotel_mobile_app/core/utils/avatar_helper.dart';
 import 'package:hotel_mobile_app/core/widgets/luxury_button.dart';
 import 'package:hotel_mobile_app/core/widgets/toast_helper.dart';
 import 'package:hotel_mobile_app/features/admin/bookings/admin_bookings_screen.dart';
@@ -476,8 +477,10 @@ class _AdminDrawer extends StatelessWidget {
             ? user!.roleName
             : (user?.normalizedRoleId ?? 'Quản Trị Viên'));
     final displayName = user?.displayName ?? 'Nhân viên';
-    final avatarChar =
-        displayName.isNotEmpty ? displayName[0].toUpperCase() : 'Q';
+    final avatarChar = AvatarHelper.getAvatarInitial(
+      displayName,
+      fallback: 'Q',
+    );
 
     final simulatorChoices = <UserModel>[
       if (adminCtx.staffUsers.isNotEmpty) ...adminCtx.staffUsers,

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hotel_mobile_app/core/rbac/permission_groups.dart';
+import 'package:hotel_mobile_app/core/rbac/rbac_helper.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
 import 'package:hotel_mobile_app/core/widgets/luxury_button.dart';
 import 'package:hotel_mobile_app/core/widgets/luxury_refresh_indicator.dart';
@@ -99,6 +100,47 @@ class _AdminPermissionsScreenState
     }
   }
 
+  Future<void> _confirmDeleteRole(RoleModel role) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogCtx) => AlertDialog(
+        title: const Text('Xác nhận xóa vai trò'),
+        content: Text(
+          'Bạn có chắc chắn muốn xóa vai trò "${role.name}" (${role.id})? '
+          'Thao tác sẽ bị từ chối nếu còn nhân sự đang sử dụng vai trò này.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogCtx).pop(false),
+            child: const Text('Hủy'),
+          ),
+          FilledButton(
+            key: const Key('confirm_delete_role_ok_btn'),
+            style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
+            onPressed: () => Navigator.of(dialogCtx).pop(true),
+            child: const Text('Xóa vai trò'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    final ok = await ref.read(rolesProvider.notifier).deleteRole(role.id);
+    if (!mounted) return;
+    if (ok) {
+      setState(() => _selectedRoleId = null);
+      ToastHelper.info(
+        context,
+        'Đã xóa vai trò ${role.id} khỏi hệ thống.',
+        title: 'Đã xóa vai trò',
+      );
+    } else {
+      final err =
+          ref.read(rolesProvider).errorMessage ?? 'Không thể xóa vai trò này.';
+      ToastHelper.error(context, err, title: 'Không thể xóa vai trò');
+    }
+  }
+
   Future<void> _savePermissions() async {
     final ok = await ref.read(rolesProvider.notifier).saveAllRoles();
     if (!mounted) return;
@@ -167,6 +209,12 @@ class _AdminPermissionsScreenState
                 role: selectedRole,
                 enabledCount: _countEnabledPermissions(selectedRole),
                 totalCount: PermissionKeys.all.length,
+                isSaving: rolesState.isSaving,
+                onDelete: RolesNotifier.protectedSystemRoles.contains(
+                  RbacHelper.normalizeRoleId(selectedRole.id),
+                )
+                    ? null
+                    : () => _confirmDeleteRole(selectedRole),
               ),
               const SizedBox(height: 14),
               for (var i = 0; i < kPermissionGroups.length; i++) ...[
@@ -428,11 +476,15 @@ class _SelectedRoleSummaryCard extends StatelessWidget {
     required this.role,
     required this.enabledCount,
     required this.totalCount,
+    this.isSaving = false,
+    this.onDelete,
   });
 
   final RoleModel role;
   final int enabledCount;
   final int totalCount;
+  final bool isSaving;
+  final VoidCallback? onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -505,14 +557,33 @@ class _SelectedRoleSummaryCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 8),
-          Text(
-            role.description.trim().isNotEmpty
-                ? role.description
-                : 'Cấu hình quyền truy cập chi tiết cho vai trò ${role.name}.',
-            style: const TextStyle(
-              color: Colors.white70,
-              fontSize: 12.5,
-            ),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  role.description.trim().isNotEmpty
+                      ? role.description
+                      : 'Cấu hình quyền truy cập chi tiết cho vai trò ${role.name}.',
+                  style: const TextStyle(
+                    color: Colors.white70,
+                    fontSize: 12.5,
+                  ),
+                ),
+              ),
+              if (onDelete != null) ...[
+                const SizedBox(width: 8),
+                IconButton(
+                  key: Key('delete_role_btn_${role.id}'),
+                  tooltip: 'Xóa vai trò tùy chỉnh',
+                  onPressed: isSaving ? null : onDelete,
+                  icon: const Icon(
+                    Icons.delete_outline_rounded,
+                    color: Colors.redAccent,
+                    size: 20,
+                  ),
+                ),
+              ],
+            ],
           ),
         ],
       ),
