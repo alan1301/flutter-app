@@ -553,7 +553,7 @@ void main() {
       await tester.tap(find.byKey(const Key('profile_save_btn')));
       await tester.pumpAndSettle();
 
-      expect(find.text('Đã Xác Minh CCCD'), findsOneWidget);
+      expect(find.text('Đã khai báo số (thiếu ảnh)'), findsOneWidget);
 
       // Wait for the floating save toast SnackBar to auto-dismiss before tapping bottom Logout button
       await tester.pump(const Duration(seconds: 4));
@@ -605,7 +605,7 @@ void main() {
       await tester.tap(find.byKey(const Key('admin_open_profile_btn')));
       await tester.pumpAndSettle();
 
-      expect(find.text('Đã Xác Minh CCCD'), findsOneWidget);
+      expect(find.text('Đã khai báo số (thiếu ảnh)'), findsOneWidget);
       expect(find.byKey(const Key('profile_enter_admin_btn')), findsOneWidget);
 
       await tester.tap(find.byKey(const Key('profile_enter_admin_btn')));

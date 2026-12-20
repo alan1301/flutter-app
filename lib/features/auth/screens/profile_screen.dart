@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hotel_mobile_app/core/router/app_router.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
+import 'package:hotel_mobile_app/core/utils/avatar_helper.dart';
+import 'package:hotel_mobile_app/core/utils/form_validators.dart';
 import 'package:hotel_mobile_app/core/widgets/base64_image_view.dart';
 import 'package:hotel_mobile_app/core/widgets/luxury_button.dart';
 import 'package:hotel_mobile_app/core/widgets/status_badge.dart';
@@ -230,7 +232,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       );
     }
 
-    final hasVerifiedCccd = (user.cccd ?? '').trim().isNotEmpty;
+    final isValidCccdNumber = FormValidators.isValidCccd(user.cccd);
+    final hasBothImages =
+        (user.cccdFront?.trim().isNotEmpty == true) &&
+        (user.cccdBack?.trim().isNotEmpty == true);
+    final hasVerifiedCccd = isValidCccdNumber && hasBothImages;
+    final hasNumberOnly = isValidCccdNumber && !hasBothImages;
 
     return Scaffold(
       backgroundColor: AppColors.backgroundLight,
@@ -258,7 +265,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                _buildUserSummaryCard(user, hasVerifiedCccd),
+                _buildUserSummaryCard(
+                  user,
+                  hasVerifiedCccd: hasVerifiedCccd,
+                  hasNumberOnly: hasNumberOnly,
+                ),
                 if (user.hasAdminAccess) ...[
                   const SizedBox(height: 16),
                   _buildAdminAccessCard(user),
@@ -317,12 +328,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                               color: AppColors.goldDark,
                             ),
                           ),
-                          validator: (value) {
-                            if (value == null || value.trim().isEmpty) {
-                              return 'Vui lòng nhập số điện thoại.';
-                            }
-                            return null;
-                          },
+                          validator: (value) => FormValidators.validateVnPhone(
+                            value,
+                            required: true,
+                          ),
                         ),
                         const SizedBox(height: 14),
                         TextFormField(
@@ -435,12 +444,16 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                             letterSpacing: 1.0,
                           ),
                           decoration: const InputDecoration(
-                            labelText: 'Số CCCD / Hộ chiếu',
+                            labelText: 'Số CCCD (9 hoặc 12 số)',
                             counterText: '',
                             prefixIcon: Icon(
                               Icons.badge_rounded,
                               color: AppColors.goldDark,
                             ),
+                          ),
+                          validator: (value) => FormValidators.validateCccd(
+                            value,
+                            required: false,
                           ),
                         ),
                         const SizedBox(height: 14),
@@ -536,15 +549,18 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     );
   }
 
-  Widget _buildUserSummaryCard(UserModel user, bool hasVerifiedCccd) {
+  Widget _buildUserSummaryCard(
+    UserModel user, {
+    required bool hasVerifiedCccd,
+    required bool hasNumberOnly,
+  }) {
     final avatarRaw = user.avatar?.trim() ?? '';
     final isImageAvatar = avatarRaw.toLowerCase().startsWith('http') ||
         avatarRaw.toLowerCase().startsWith('data:image');
-    final initial = avatarRaw.isNotEmpty
-        ? avatarRaw.substring(0, 1).toUpperCase()
-        : (user.displayName.isNotEmpty
-            ? user.displayName.substring(0, 1).toUpperCase()
-            : 'U');
+    final initial = AvatarHelper.getAvatarInitial(
+      isImageAvatar ? user.displayName : (avatarRaw.isNotEmpty ? avatarRaw : user.displayName),
+      fallback: 'U',
+    );
 
     return Card(
       child: Padding(
@@ -613,9 +629,15 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     children: [
                       if (hasVerifiedCccd)
                         const StatusBadge(
-                          label: 'Đã Xác Minh CCCD',
+                          label: 'Đã đủ hồ sơ CCCD',
                           type: StatusBadgeType.verified,
                           icon: Icons.verified_rounded,
+                        )
+                      else if (hasNumberOnly)
+                        const StatusBadge(
+                          label: 'Đã khai báo số (thiếu ảnh)',
+                          type: StatusBadgeType.reserved,
+                          icon: Icons.pending_outlined,
                         )
                       else
                         const StatusBadge(

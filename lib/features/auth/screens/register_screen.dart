@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hotel_mobile_app/core/router/app_router.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
+import 'package:hotel_mobile_app/core/utils/form_validators.dart';
 import 'package:hotel_mobile_app/core/widgets/luxury_button.dart';
 import 'package:hotel_mobile_app/core/widgets/toast_helper.dart';
 import 'package:hotel_mobile_app/features/auth/auth_provider.dart';
@@ -19,7 +20,6 @@ class RegisterScreen extends ConsumerStatefulWidget {
 }
 
 class _RegisterScreenState extends ConsumerState<RegisterScreen> {
-  static final RegExp _emailRegex = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
   static const List<String> _genderOptions = ['Nam', 'Nữ', 'Khác'];
 
   final _step1Key = GlobalKey<FormState>();
@@ -293,13 +293,8 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
               hintText: '0901234567',
               prefixIcon: Icon(Icons.phone_outlined, color: AppColors.goldDark),
             ),
-            validator: (value) {
-              final digits = (value ?? '').replaceAll(RegExp(r'\D'), '');
-              if (digits.length < 8) {
-                return 'Số điện thoại phải có ít nhất 8 chữ số.';
-              }
-              return null;
-            },
+            validator: (value) =>
+                FormValidators.validateVnPhone(value, required: true),
           ),
           const SizedBox(height: 14),
           TextFormField(
@@ -313,12 +308,8 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
               hintText: 'an.nguyen@email.com',
               prefixIcon: Icon(Icons.email_outlined, color: AppColors.goldDark),
             ),
-            validator: (value) {
-              if (value == null || !_emailRegex.hasMatch(value.trim())) {
-                return 'Vui lòng nhập địa chỉ email hợp lệ.';
-              }
-              return null;
-            },
+            validator: (value) =>
+                FormValidators.validateEmail(value, required: true),
           ),
           const SizedBox(height: 14),
           LayoutBuilder(
@@ -468,12 +459,8 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
               counterText: '',
               prefixIcon: Icon(Icons.badge_rounded, color: AppColors.goldDark),
             ),
-            validator: (value) {
-              if (value == null || value.trim().length < 6) {
-                return 'Vui lòng nhập số CCCD hoặc hộ chiếu hợp lệ.';
-              }
-              return null;
-            },
+            validator: (value) =>
+                FormValidators.validateCccd(value, required: true),
           ),
           const SizedBox(height: 14),
           TextFormField(
