@@ -6,7 +6,8 @@ import 'package:hotel_mobile_app/core/widgets/toast_helper.dart';
 import 'package:hotel_mobile_app/features/auth/auth_provider.dart';
 
 /// Scroll behavior disabling Material 3 stretch overscroll distortion and
-/// enabling smooth elastic bounce physics across all scrollables.
+/// using clamping scroll physics so pull-to-refresh never drags content
+/// off-screen into a blank void.
 class LuxuryScrollBehavior extends MaterialScrollBehavior {
   const LuxuryScrollBehavior();
 
@@ -21,7 +22,7 @@ class LuxuryScrollBehavior extends MaterialScrollBehavior {
 
   @override
   ScrollPhysics getScrollPhysics(BuildContext context) =>
-      const BouncingScrollPhysics();
+      const ClampingScrollPhysics();
 }
 
 /// Root application widget configured with luxury themes, auth bootstrap, and GoRouter.

@@ -36,6 +36,9 @@ class BookingModel {
     this.dob,
     this.cccdFront,
     this.cccdBack,
+    this.profileCccdFront,
+    this.profileCccdBack,
+    this.cccdFromProfile = false,
     required this.roomId,
     this.roomName,
     required this.checkIn,
@@ -74,6 +77,9 @@ class BookingModel {
       dob: JsonHelpers.parseNullableString(json['dob']),
       cccdFront: JsonHelpers.parseNullableString(json['cccdFront']),
       cccdBack: JsonHelpers.parseNullableString(json['cccdBack']),
+      profileCccdFront: JsonHelpers.parseNullableString(json['profileCccdFront']),
+      profileCccdBack: JsonHelpers.parseNullableString(json['profileCccdBack']),
+      cccdFromProfile: JsonHelpers.parseBool(json['cccdFromProfile']),
       roomId: JsonHelpers.parseString(json['roomId']),
       roomName: JsonHelpers.parseNullableString(json['roomName']),
       checkIn: JsonHelpers.parseString(json['checkIn']),
@@ -114,6 +120,9 @@ class BookingModel {
   final String? dob;
   final String? cccdFront;
   final String? cccdBack;
+  final String? profileCccdFront;
+  final String? profileCccdBack;
+  final bool cccdFromProfile;
   final String roomId;
   final String? roomName;
   final String checkIn;
@@ -197,6 +206,9 @@ class BookingModel {
     String? dob,
     String? cccdFront,
     String? cccdBack,
+    String? profileCccdFront,
+    String? profileCccdBack,
+    bool? cccdFromProfile,
     String? roomId,
     String? roomName,
     String? checkIn,
@@ -233,6 +245,9 @@ class BookingModel {
       dob: dob ?? this.dob,
       cccdFront: cccdFront ?? this.cccdFront,
       cccdBack: cccdBack ?? this.cccdBack,
+      profileCccdFront: profileCccdFront ?? this.profileCccdFront,
+      profileCccdBack: profileCccdBack ?? this.profileCccdBack,
+      cccdFromProfile: cccdFromProfile ?? this.cccdFromProfile,
       roomId: roomId ?? this.roomId,
       roomName: roomName ?? this.roomName,
       checkIn: checkIn ?? this.checkIn,
@@ -274,6 +289,9 @@ class BookingModel {
         other.dob == dob &&
         other.cccdFront == cccdFront &&
         other.cccdBack == cccdBack &&
+        other.profileCccdFront == profileCccdFront &&
+        other.profileCccdBack == profileCccdBack &&
+        other.cccdFromProfile == cccdFromProfile &&
         other.roomId == roomId &&
         other.roomName == roomName &&
         other.checkIn == checkIn &&
@@ -312,6 +330,9 @@ class BookingModel {
         dob,
         cccdFront,
         cccdBack,
+        profileCccdFront,
+        profileCccdBack,
+        cccdFromProfile,
         roomId,
         roomName,
         checkIn,

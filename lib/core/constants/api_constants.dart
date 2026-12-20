@@ -36,6 +36,8 @@ abstract final class ApiConstants {
   static const String publicSagas = '/public/sagas';
 
   static const String publicTransactions = '/public/transactions';
+  static const String publicTransactionsSummary = '/public/transactions/summary';
+  static const String publicTransactionsPaged = '/public/transactions/paged';
   static String publicTransactionConfirm(String id) =>
       '/public/transactions/${Uri.encodeComponent(id)}/confirm';
 

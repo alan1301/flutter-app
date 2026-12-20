@@ -26,38 +26,59 @@ class LuxuryRefreshIndicator extends StatefulWidget {
 
 class _LuxuryRefreshIndicatorState extends State<LuxuryRefreshIndicator> {
   RefreshIndicatorStatus? _status;
+  double _dragOffset = 0.0;
   double _pullExtent = 0.0;
+  bool _hapticFired = false;
 
   bool get _isRefreshing =>
       _status == RefreshIndicatorStatus.refresh ||
       _status == RefreshIndicatorStatus.snap;
 
-  bool get _isArmed => _status == RefreshIndicatorStatus.armed;
+  bool get _isDragging =>
+      _status == RefreshIndicatorStatus.drag ||
+      _status == RefreshIndicatorStatus.armed;
+
+  bool get _isReadyToRefresh =>
+      _status == RefreshIndicatorStatus.armed && _pullExtent >= 1.0;
 
   bool get _isVisible =>
-      _isRefreshing || _isArmed || _pullExtent > 0.06;
+      _isRefreshing || _isReadyToRefresh || _pullExtent > 0.06;
+
+  void _resetPullState() {
+    _dragOffset = 0.0;
+    _pullExtent = 0.0;
+    _hapticFired = false;
+  }
+
+  void _maybeTriggerArmedHaptic() {
+    if (_status == RefreshIndicatorStatus.armed &&
+        _pullExtent >= 1.0 &&
+        !_hapticFired) {
+      _hapticFired = true;
+      unawaited(HapticFeedback.lightImpact());
+    }
+  }
 
   void _handleStatusChange(RefreshIndicatorStatus? nextStatus) {
     if (!mounted) return;
-    if (nextStatus == RefreshIndicatorStatus.armed &&
-        _status != RefreshIndicatorStatus.armed) {
-      unawaited(HapticFeedback.lightImpact());
-    }
     setState(() {
       _status = nextStatus;
       if (nextStatus == null ||
           nextStatus == RefreshIndicatorStatus.done ||
           nextStatus == RefreshIndicatorStatus.canceled) {
-        _pullExtent = 0.0;
+        _resetPullState();
+      } else {
+        _maybeTriggerArmedHaptic();
       }
     });
   }
 
-  double _triggerThreshold(ScrollMetrics metrics) {
+  double _triggerExtent(ScrollMetrics metrics) {
     final viewport = metrics.viewportDimension;
-    if (!viewport.isFinite || viewport <= 0) return 80.0;
-    // Matches RefreshIndicator's armed threshold (~viewport / 6 with bounce damping).
-    return (viewport * 0.16).clamp(60.0, 120.0);
+    if (!viewport.isFinite || viewport <= 0) return 140.0;
+    // Matches Flutter RefreshIndicator's _kDragContainerExtentPercentage = 0.25
+    // where _positionController.value reaches 1.0 on ClampingScrollPhysics.
+    return viewport * 0.25;
   }
 
   bool _handleScrollNotification(ScrollNotification notification) {
@@ -68,28 +89,60 @@ class _LuxuryRefreshIndicatorState extends State<LuxuryRefreshIndicator> {
       return false;
     }
 
-    final threshold = _triggerThreshold(notification.metrics);
-    if (notification is ScrollUpdateNotification) {
-      final pixels = notification.metrics.pixels;
-      if (pixels < 0) {
-        final next = (-pixels / threshold).clamp(0.0, 1.2);
-        if ((_pullExtent - next).abs() > 0.02) {
-          setState(() => _pullExtent = next);
-        }
-      } else if (_pullExtent != 0.0 && !_isRefreshing) {
-        setState(() => _pullExtent = 0.0);
+    final trigger = _triggerExtent(notification.metrics);
+    if (notification is OverscrollNotification) {
+      if (!_isDragging || notification.dragDetails == null) {
+        return false;
       }
-    } else if (notification is OverscrollNotification) {
       if (notification.overscroll < 0) {
-        final next = (_pullExtent + (-notification.overscroll / threshold))
-            .clamp(0.0, 1.2);
-        if ((_pullExtent - next).abs() > 0.02) {
-          setState(() => _pullExtent = next);
+        _dragOffset =
+            (_dragOffset - notification.overscroll).clamp(0.0, trigger * 1.5);
+        final next = (_dragOffset / trigger).clamp(0.0, 1.0);
+        if ((_pullExtent - next).abs() > 0.015 ||
+            (next >= 1.0 && _pullExtent < 1.0)) {
+          setState(() {
+            _pullExtent = next;
+            _maybeTriggerArmedHaptic();
+          });
         }
+      }
+    } else if (notification is ScrollUpdateNotification) {
+      if (_isDragging) {
+        final pixels = notification.metrics.pixels;
+        if (pixels < 0) {
+          _dragOffset = (-pixels).clamp(0.0, trigger * 1.5);
+          final next = (_dragOffset / trigger).clamp(0.0, 1.0);
+          if ((_pullExtent - next).abs() > 0.015 ||
+              (next >= 1.0 && _pullExtent < 1.0)) {
+            setState(() {
+              _pullExtent = next;
+              _maybeTriggerArmedHaptic();
+            });
+          }
+        } else if (pixels > 0) {
+          if (_pullExtent != 0.0 || _dragOffset != 0.0) {
+            setState(_resetPullState);
+          }
+        } else if (notification.scrollDelta != null &&
+            notification.scrollDelta! > 0) {
+          _dragOffset = (_dragOffset - notification.scrollDelta!)
+              .clamp(0.0, trigger * 1.5);
+          final next = (_dragOffset / trigger).clamp(0.0, 1.0);
+          if ((_pullExtent - next).abs() > 0.015 || next == 0.0) {
+            setState(() {
+              _pullExtent = next;
+              if (_pullExtent < 0.85) {
+                _hapticFired = false;
+              }
+            });
+          }
+        }
+      } else if (!_isRefreshing && (_pullExtent != 0.0 || _dragOffset != 0.0)) {
+        setState(_resetPullState);
       }
     } else if (notification is ScrollEndNotification) {
-      if (!_isRefreshing && _pullExtent != 0.0) {
-        setState(() => _pullExtent = 0.0);
+      if (!_isRefreshing && (_pullExtent != 0.0 || _dragOffset != 0.0)) {
+        setState(_resetPullState);
       }
     }
 
@@ -98,7 +151,7 @@ class _LuxuryRefreshIndicatorState extends State<LuxuryRefreshIndicator> {
 
   @override
   Widget build(BuildContext context) {
-    final activeStyle = _isRefreshing || _isArmed;
+    final activeStyle = _isRefreshing || _isReadyToRefresh;
     final progress = activeStyle ? 1.0 : _pullExtent.clamp(0.0, 1.0);
     final slideY = -12.0 * (1.0 - progress);
     final opacity = activeStyle ? 1.0 : (progress * 1.4).clamp(0.0, 1.0);
@@ -107,11 +160,17 @@ class _LuxuryRefreshIndicatorState extends State<LuxuryRefreshIndicator> {
       children: [
         NotificationListener<ScrollNotification>(
           onNotification: _handleScrollNotification,
-          child: RefreshIndicator.noSpinner(
-            onRefresh: widget.onRefresh,
-            onStatusChange: _handleStatusChange,
-            notificationPredicate: widget.notificationPredicate,
-            child: widget.child,
+          child: ScrollConfiguration(
+            behavior: ScrollConfiguration.of(context).copyWith(
+              overscroll: false,
+              physics: const ClampingScrollPhysics(),
+            ),
+            child: RefreshIndicator.noSpinner(
+              onRefresh: widget.onRefresh,
+              onStatusChange: _handleStatusChange,
+              notificationPredicate: widget.notificationPredicate,
+              child: widget.child,
+            ),
           ),
         ),
         if (_isVisible)
@@ -161,7 +220,7 @@ class _LuxuryRefreshIndicatorState extends State<LuxuryRefreshIndicator> {
                                 color: AppColors.primary,
                               ),
                             )
-                          else if (_isArmed)
+                          else if (_isReadyToRefresh)
                             const Icon(
                               Icons.refresh_rounded,
                               size: 16,
@@ -182,7 +241,7 @@ class _LuxuryRefreshIndicatorState extends State<LuxuryRefreshIndicator> {
                           Text(
                             _isRefreshing
                                 ? 'Đang cập nhật...'
-                                : _isArmed
+                                : _isReadyToRefresh
                                     ? 'Thả ra để làm mới'
                                     : 'Kéo xuống để làm mới',
                             style: TextStyle(

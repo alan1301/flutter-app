@@ -1111,15 +1111,24 @@ void main() {
         expect(find.byType(RefreshIndicator), findsOneWidget);
         expect(find.byKey(const Key('luxury_refresh_pill')), findsNothing);
 
+        final initialTop = tester.getTopLeft(find.text('Item 1')).dy;
+
         final gesture = await tester.startGesture(const Offset(200, 120));
         await gesture.moveBy(const Offset(0, 70));
         await tester.pump();
         expect(find.byKey(const Key('luxury_refresh_pill')), findsOneWidget);
         expect(find.text('Kéo xuống để làm mới'), findsOneWidget);
+        expect(tester.getTopLeft(find.text('Item 1')).dy, initialTop);
 
         await gesture.moveBy(const Offset(0, 160));
         await tester.pump();
         expect(find.text('Thả ra để làm mới'), findsOneWidget);
+        expect(tester.getTopLeft(find.text('Item 1')).dy, initialTop);
+
+        await gesture.moveBy(const Offset(0, 140));
+        await tester.pump();
+        expect(find.text('Thả ra để làm mới'), findsOneWidget);
+        expect(tester.getTopLeft(find.text('Item 1')).dy, initialTop);
 
         await gesture.up();
         await tester.pump();
@@ -1130,6 +1139,52 @@ void main() {
 
         completer.complete();
         await tester.pumpAndSettle();
+        expect(find.byKey(const Key('luxury_refresh_pill')), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'LuxuryRefreshIndicator cancels cleanly without false ready label when pull is below threshold',
+      (tester) async {
+        var refreshCount = 0;
+
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.lightTheme,
+            scrollBehavior: const LuxuryScrollBehavior(),
+            home: Scaffold(
+              body: LuxuryRefreshIndicator(
+                onRefresh: () async {
+                  refreshCount++;
+                },
+                child: ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  children: const [
+                    SizedBox(height: 120, child: Center(child: Text('Item 1'))),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+
+        final initialTop = tester.getTopLeft(find.text('Item 1')).dy;
+
+        // 128px drag minus ~18px touch slop = ~110px on 600px viewport:
+        // past Flutter's 0.167 (100px) armed point, below 0.25 (150px) trigger.
+        final gesture = await tester.startGesture(const Offset(200, 120));
+        await gesture.moveBy(const Offset(0, 128));
+        await tester.pump();
+
+        expect(find.byKey(const Key('luxury_refresh_pill')), findsOneWidget);
+        expect(find.text('Kéo xuống để làm mới'), findsOneWidget);
+        expect(find.text('Thả ra để làm mới'), findsNothing);
+        expect(tester.getTopLeft(find.text('Item 1')).dy, initialTop);
+
+        await gesture.up();
+        await tester.pumpAndSettle();
+        expect(refreshCount, 0);
         expect(find.byKey(const Key('luxury_refresh_pill')), findsNothing);
       },
     );
