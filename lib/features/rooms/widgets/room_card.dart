@@ -4,6 +4,7 @@ import 'package:hotel_mobile_app/core/theme/app_colors.dart';
 import 'package:hotel_mobile_app/core/theme/app_theme.dart';
 import 'package:hotel_mobile_app/core/utils/currency_formatter.dart';
 import 'package:hotel_mobile_app/core/widgets/base64_image_view.dart';
+import 'package:hotel_mobile_app/core/widgets/brand_logo.dart';
 import 'package:hotel_mobile_app/core/widgets/luxury_button.dart';
 import 'package:hotel_mobile_app/core/widgets/status_badge.dart';
 import 'package:hotel_mobile_app/models/room_model.dart';
@@ -132,11 +133,7 @@ class RoomImageView extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         mainAxisSize: MainAxisSize.min,
         children: const [
-          Icon(
-            Icons.hotel_class_rounded,
-            size: 36,
-            color: AppColors.primary,
-          ),
+          BrandLogo(width: 44, height: 36),
           SizedBox(height: 6),
           Text(
             'GRAND HOTEL',

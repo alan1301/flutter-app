@@ -2,13 +2,13 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hotel_mobile_app/core/rbac/permission_groups.dart';
 import 'package:hotel_mobile_app/core/router/app_router.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
 import 'package:hotel_mobile_app/core/theme/app_theme.dart';
 import 'package:hotel_mobile_app/core/utils/avatar_helper.dart';
+import 'package:hotel_mobile_app/core/widgets/brand_logo.dart';
 import 'package:hotel_mobile_app/core/widgets/luxury_button.dart';
 import 'package:hotel_mobile_app/core/widgets/toast_helper.dart';
 import 'package:hotel_mobile_app/features/admin/bookings/admin_bookings_screen.dart';
@@ -501,16 +501,12 @@ class _AdminDrawer extends StatelessWidget {
                     width: 42,
                     height: 42,
                     decoration: BoxDecoration(
-                      color: AppColors.primarySoft,
+                      color: AppColors.surface,
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(color: AppColors.primaryBorder),
                     ),
                     alignment: Alignment.center,
-                    child: const FaIcon(
-                      FontAwesomeIcons.crown,
-                      color: AppColors.primary,
-                      size: 18,
-                    ),
+                    child: const BrandLogo(width: 28, height: 22),
                   ),
                   const SizedBox(width: 12),
                   Expanded(

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hotel_mobile_app/core/constants/bank_config.dart';
 import 'package:hotel_mobile_app/core/router/app_router.dart';
@@ -8,6 +7,7 @@ import 'package:hotel_mobile_app/core/theme/app_colors.dart';
 import 'package:hotel_mobile_app/core/theme/app_theme.dart';
 import 'package:hotel_mobile_app/core/utils/avatar_helper.dart';
 import 'package:hotel_mobile_app/core/widgets/base64_image_view.dart';
+import 'package:hotel_mobile_app/core/widgets/brand_logo.dart';
 import 'package:hotel_mobile_app/core/widgets/luxury_button.dart';
 import 'package:hotel_mobile_app/core/widgets/luxury_refresh_indicator.dart';
 import 'package:hotel_mobile_app/core/widgets/toast_helper.dart';
@@ -448,16 +448,12 @@ class _ExploreHomeScreenState extends ConsumerState<ExploreHomeScreen> {
             width: 34,
             height: 34,
             decoration: BoxDecoration(
-              color: AppColors.primarySoft,
+              color: AppColors.surface,
               borderRadius: BorderRadius.circular(8),
               border: Border.all(color: AppColors.primaryBorder),
             ),
             alignment: Alignment.center,
-            child: const FaIcon(
-              FontAwesomeIcons.crown,
-              color: AppColors.primary,
-              size: 16,
-            ),
+            child: const BrandLogo(width: 24, height: 20),
           ),
           const SizedBox(width: 10),
           Expanded(
