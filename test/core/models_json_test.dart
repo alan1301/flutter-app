@@ -51,6 +51,49 @@ void main() {
       );
       expect(customer.isSysAdmin, isFalse);
       expect(customer.hasAdminAccess, isFalse);
+      expect(customer.loginCount, 0);
+      expect(customer.isReturningLogin, isFalse);
+    });
+
+    test('parses loginCount and returningLogin with greeting helpers and roundtrip', () {
+      final firstTime = UserModel.fromJson({
+        'id': 'C-10',
+        'username': 'first',
+        'fullName': 'Nguyễn Mới',
+        'roleId': 'ROLE_USER',
+        'roles': ['ROLE_USER'],
+        'loginCount': 1,
+        'returningLogin': false,
+      });
+      expect(firstTime.loginCount, 1);
+      expect(firstTime.isReturningLogin, isFalse);
+      expect(firstTime.customerGreeting, 'Xin chào, Nguyễn Mới');
+      expect(UserModel.fromJson(firstTime.toJson()), firstTime);
+
+      final returning = UserModel.fromJson({
+        'id': 'C-11',
+        'username': 'returning',
+        'fullName': 'Trần Quen',
+        'roleId': 'ROLE_USER',
+        'roles': ['ROLE_USER'],
+        'loginCount': 2,
+        'returningLogin': true,
+      });
+      expect(returning.loginCount, 2);
+      expect(returning.isReturningLogin, isTrue);
+      expect(returning.customerGreeting, 'Chào mừng trở lại, Trần Quen');
+      expect(UserModel.fromJson(returning.toJson()), returning);
+
+      final inferredReturning = UserModel.fromJson({
+        'id': 'C-12',
+        'username': 'inferred',
+        'fullName': 'Lê Trở Lại',
+        'roleId': 'ROLE_USER',
+        'roles': ['ROLE_USER'],
+        'loginCount': 3,
+      });
+      expect(inferredReturning.isReturningLogin, isTrue);
+      expect(inferredReturning.customerGreeting, 'Chào mừng trở lại, Lê Trở Lại');
     });
   });
 
