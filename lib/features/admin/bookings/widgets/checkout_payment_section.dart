@@ -303,7 +303,8 @@ class CheckoutPaymentSection extends StatelessWidget {
               ],
             ),
           ),
-          if (cashGiven > 0 && cashShortage > 0) ...[
+          if (cashGivenController.text.trim().isNotEmpty &&
+              cashShortage > 0) ...[
             const SizedBox(height: 8),
             Text(
               context.tr(
