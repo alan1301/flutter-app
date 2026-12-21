@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:hotel_mobile_app/core/l10n/app_l10n.dart';
+import 'package:hotel_mobile_app/core/l10n/domain_l10n.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
 import 'package:hotel_mobile_app/core/utils/avatar_helper.dart';
 import 'package:hotel_mobile_app/core/utils/display_formatter.dart';
@@ -31,9 +33,11 @@ class StaffCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isEn = context.isEn;
     final roleColor = AppColors.parseHexColor(role.badgeColor);
-    final displayName =
-        staff.displayName.isNotEmpty ? staff.displayName : 'Nhân sự';
+    final displayName = staff.displayName.isNotEmpty
+        ? staff.displayName
+        : context.tr('Nhân sự', 'Staff');
     final avatarChar = AvatarHelper.getAvatarInitial(
       displayName,
       fallback: 'N',
@@ -98,7 +102,9 @@ class StaffCard extends StatelessWidget {
               const SizedBox(width: 8),
               Flexible(
                 child: StatusBadge(
-                  label: staff.isLocked ? 'Đã khóa' : 'Hoạt động',
+                  label: staff.isLocked
+                      ? context.tr('Đã khóa', 'Locked')
+                      : context.tr('Hoạt động', 'Active'),
                   type: staff.isLocked
                       ? StatusBadgeType.locked
                       : StatusBadgeType.active,
@@ -135,7 +141,10 @@ class StaffCard extends StatelessWidget {
                       const SizedBox(width: 5),
                       Flexible(
                         child: Text(
-                          role.name.isNotEmpty ? role.name : role.id,
+                          DomainL10n.roleName(
+                            role.name.isNotEmpty ? role.name : role.id,
+                            isEn: isEn,
+                          ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
@@ -159,8 +168,8 @@ class StaffCard extends StatelessWidget {
                     color: AppColors.warningLight,
                     borderRadius: BorderRadius.circular(99),
                   ),
-                  child: const Text(
-                    'Bảo vệ cấp cao',
+                  child: Text(
+                    context.tr('Bảo vệ cấp cao', 'Protected'),
                     style: TextStyle(
                       color: AppColors.warningDark,
                       fontSize: 10.5,
@@ -212,7 +221,10 @@ class StaffCard extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            'Đăng nhập cuối: ${(staff.lastLogin ?? '').isNotEmpty ? staff.lastLogin! : 'Chưa đăng nhập'}',
+            context.tr(
+              'Đăng nhập cuối: ${(staff.lastLogin ?? '').isNotEmpty ? staff.lastLogin! : 'Chưa đăng nhập'}',
+              'Last login: ${(staff.lastLogin ?? '').isNotEmpty ? staff.lastLogin! : 'Never'}',
+            ),
             style: const TextStyle(
               color: AppColors.textMuted,
               fontSize: 11.5,
@@ -239,8 +251,8 @@ class StaffCard extends StatelessWidget {
                       ),
                     ),
                     icon: const Icon(Icons.edit_outlined, size: 16),
-                    label: const Text(
-                      'Sửa',
+                    label: Text(
+                      context.tr('Sửa', 'Edit'),
                       style:
                           TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
                     ),
@@ -269,7 +281,9 @@ class StaffCard extends StatelessWidget {
                       size: 16,
                     ),
                     label: Text(
-                      staff.isLocked ? 'Mở khóa' : 'Khóa',
+                      staff.isLocked
+                          ? context.tr('Mở khóa', 'Unlock')
+                          : context.tr('Khóa', 'Lock'),
                       style: const TextStyle(
                         fontSize: 12.5,
                         fontWeight: FontWeight.w700,
@@ -281,8 +295,11 @@ class StaffCard extends StatelessWidget {
                 IconButton.filledTonal(
                   key: Key('staff_delete_btn_${staff.id}'),
                   tooltip: isTargetSysAdmin
-                      ? 'Không thể xóa tài khoản SysAdmin'
-                      : 'Xóa nhân sự',
+                      ? context.tr(
+                          'Không thể xóa tài khoản SysAdmin',
+                          'Cannot delete SysAdmin',
+                        )
+                      : context.tr('Xóa nhân sự', 'Delete staff'),
                   onPressed: (isBusy || isTargetSysAdmin) ? null : onDelete,
                   style: IconButton.styleFrom(
                     backgroundColor: AppColors.dangerLight,
@@ -340,8 +357,14 @@ class EmptyStaffCard extends StatelessWidget {
           const SizedBox(height: 10),
           Text(
             hasFilters
-                ? 'Không tìm thấy nhân sự phù hợp'
-                : 'Chưa có dữ liệu nhân sự nội bộ',
+                ? context.tr(
+                    'Không tìm thấy nhân sự phù hợp',
+                    'No matching staff found',
+                  )
+                : context.tr(
+                    'Chưa có dữ liệu nhân sự nội bộ',
+                    'No staff accounts yet',
+                  ),
             style: const TextStyle(
               color: AppColors.navyDark,
               fontSize: 15,
@@ -351,8 +374,14 @@ class EmptyStaffCard extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             hasFilters
-                ? 'Thử xóa từ khóa hoặc chọn lại bộ lọc vai trò.'
-                : 'Danh sách tài khoản quản trị và nhân viên sẽ hiển thị tại đây.',
+                ? context.tr(
+                    'Thử xóa từ khóa hoặc chọn lại bộ lọc vai trò.',
+                    'Try clearing your search or selecting another role.',
+                  )
+                : context.tr(
+                    'Danh sách tài khoản quản trị và nhân viên sẽ hiển thị tại đây.',
+                    'Admin and staff accounts will appear here.',
+                  ),
             textAlign: TextAlign.center,
             style: const TextStyle(
               color: AppColors.textSecondary,
@@ -364,7 +393,7 @@ class EmptyStaffCard extends StatelessWidget {
             OutlinedButton.icon(
               onPressed: onClearFilters,
               icon: const Icon(Icons.filter_alt_off_rounded, size: 17),
-              label: const Text('Xóa bộ lọc'),
+              label: Text(context.tr('Xóa bộ lọc', 'Clear filters')),
             ),
           ],
         ],
