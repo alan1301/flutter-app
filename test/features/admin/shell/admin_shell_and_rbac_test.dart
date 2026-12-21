@@ -34,6 +34,7 @@ class _FakeExcelExportService extends ExcelExportService {
     required HistoricalRevenueData historicalRevenue,
     required List<BookingModel> bookings,
     required List<TransactionModel> transactions,
+    List<int>? availableYears,
     String mode = 'summary',
     DateTime? exportedAt,
     bool? isEn,
@@ -42,6 +43,7 @@ class _FakeExcelExportService extends ExcelExportService {
       historicalRevenue: historicalRevenue,
       bookings: bookings,
       transactions: transactions,
+      availableYears: availableYears,
       exportedAt: exportedAt,
     );
     exportedPath =
@@ -693,6 +695,13 @@ void main() {
       expect(find.byKey(const Key('admin_role_simulator_box')), findsOneWidget);
       expect(find.byKey(const Key('drawer_tab_users-management')), findsOneWidget);
       expect(find.byKey(const Key('drawer_tab_permissions-config')), findsOneWidget);
+      expect(find.byKey(const Key('drawer_tab_saga-monitor')), findsNothing);
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('drawer_tab_audit-logs')),
+        120,
+        scrollable: drawerScrollable,
+      );
+      expect(find.byKey(const Key('drawer_tab_audit-logs')), findsOneWidget);
 
       await tester.scrollUntilVisible(
         find.byKey(const Key('admin_logout_btn')),
@@ -723,6 +732,14 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('LỄ TÂN A (Lễ Tân)').last);
       await tester.pumpAndSettle();
+      // Drawer header should display simulated staff name
+      expect(
+        find.descendant(
+          of: find.byType(Drawer),
+          matching: find.text('LỄ TÂN A'),
+        ),
+        findsWidgets,
+      );
       Navigator.of(tester.element(find.byType(Drawer))).pop();
       await tester.pumpAndSettle();
 
@@ -779,6 +796,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('admin_role_simulator_box')), findsNothing);
       expect(find.byKey(const Key('drawer_tab_permissions-config')), findsNothing);
+      expect(find.byKey(const Key('drawer_tab_audit-logs')), findsNothing);
+      expect(find.byKey(const Key('drawer_tab_saga-monitor')), findsNothing);
     });
   });
 }
