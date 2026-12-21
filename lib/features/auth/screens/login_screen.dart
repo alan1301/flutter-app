@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:hotel_mobile_app/core/l10n/app_l10n.dart';
 import 'package:hotel_mobile_app/core/router/app_router.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
 import 'package:hotel_mobile_app/core/theme/app_theme.dart';
 import 'package:hotel_mobile_app/core/widgets/brand_logo.dart';
+import 'package:hotel_mobile_app/core/widgets/language_switcher.dart';
 import 'package:hotel_mobile_app/core/widgets/luxury_button.dart';
 import 'package:hotel_mobile_app/core/widgets/toast_helper.dart';
 import 'package:hotel_mobile_app/features/auth/auth_provider.dart';
@@ -44,11 +46,25 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     ToastHelper.success(
       context,
       user.hasAdminAccess
-          ? 'Chào mừng ${user.displayName} vào hệ thống quản trị.'
-          : 'Chào mừng quý khách ${user.displayName} đến với Grand Hotel.',
+          ? context.tr(
+              'Chào mừng ${user.displayName} vào hệ thống quản trị.',
+              'Welcome to the admin console, ${user.displayName}.',
+            )
+          : (user.isReturningLogin
+              ? context.tr(
+                  'Chào mừng trở lại, ${user.displayName}. Rất vui được đón tiếp quý khách tại Grand Hotel.',
+                  'Welcome back, ${user.displayName}. We are delighted to host you at Grand Hotel.',
+                )
+              : context.tr(
+                  'Xin chào, ${user.displayName}. Chào mừng quý khách đến với Grand Hotel.',
+                  'Hello, ${user.displayName}. Welcome to Grand Hotel.',
+                )),
       title: user.hasAdminAccess
-          ? 'Đăng nhập Quản Trị thành công'
-          : 'Đăng nhập thành công',
+          ? context.tr(
+              'Đăng nhập Quản Trị thành công',
+              'Admin sign-in successful',
+            )
+          : context.tr('Đăng nhập thành công', 'Sign-in successful'),
     );
     context.go(user.hasAdminAccess ? AppRoutes.admin : AppRoutes.explore);
   }
@@ -74,7 +90,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         Text(
-                          'Đăng Nhập Hệ Thống',
+                          context.tr('Đăng Nhập Hệ Thống', 'Sign In'),
                           style: Theme.of(context)
                               .textTheme
                               .headlineSmall
@@ -82,7 +98,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         ),
                         const SizedBox(height: 6),
                         Text(
-                          'Sử dụng tên đăng nhập, email, số điện thoại hoặc số CCCD để đăng nhập.',
+                          context.tr(
+                            'Sử dụng tên đăng nhập, email, số điện thoại hoặc số CCCD để đăng nhập.',
+                            'Use your username, email, phone number, or ID number to sign in.',
+                          ),
                           style: Theme.of(context).textTheme.bodyMedium,
                         ),
                         if (authState.errorMessage != null) ...[
@@ -100,17 +119,26 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           controller: _usernameController,
                           textInputAction: TextInputAction.next,
                           enabled: !authState.isLoading,
-                          decoration: const InputDecoration(
-                            labelText: 'Tên đăng nhập, email, SĐT hoặc CCCD',
-                            hintText: 'Nhập tên đăng nhập, email, SĐT hoặc CCCD',
-                            prefixIcon: Icon(
+                          decoration: InputDecoration(
+                            labelText: context.tr(
+                              'Tên đăng nhập, email, SĐT hoặc CCCD',
+                              'Username, email, phone, or ID',
+                            ),
+                            hintText: context.tr(
+                              'Nhập tên đăng nhập, email, SĐT hoặc CCCD',
+                              'Enter username, email, phone, or ID',
+                            ),
+                            prefixIcon: const Icon(
                               Icons.person_outline_rounded,
                               color: AppColors.goldDark,
                             ),
                           ),
                           validator: (value) {
                             if (value == null || value.trim().isEmpty) {
-                              return 'Vui lòng nhập tên đăng nhập, email, SĐT hoặc CCCD.';
+                              return context.tr(
+                                'Vui lòng nhập tên đăng nhập, email, SĐT hoặc CCCD.',
+                                'Please enter your username, email, phone, or ID.',
+                              );
                             }
                             return null;
                           },
@@ -124,8 +152,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           enabled: !authState.isLoading,
                           onFieldSubmitted: (_) => _submit(),
                           decoration: InputDecoration(
-                            labelText: 'Mật khẩu',
-                            hintText: 'Nhập mật khẩu',
+                            labelText: context.tr('Mật khẩu', 'Password'),
+                            hintText: context.tr('Nhập mật khẩu', 'Enter password'),
                             prefixIcon: const Icon(
                               Icons.lock_outline_rounded,
                               color: AppColors.goldDark,
@@ -144,13 +172,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                 color: AppColors.textSecondary,
                               ),
                               tooltip: _obscurePassword
-                                  ? 'Hiện mật khẩu'
-                                  : 'Ẩn mật khẩu',
+                                  ? context.tr('Hiện mật khẩu', 'Show password')
+                                  : context.tr('Ẩn mật khẩu', 'Hide password'),
                             ),
                           ),
                           validator: (value) {
                             if (value == null || value.isEmpty) {
-                              return 'Vui lòng nhập mật khẩu.';
+                              return context.tr(
+                                'Vui lòng nhập mật khẩu.',
+                                'Please enter your password.',
+                              );
                             }
                             return null;
                           },
@@ -159,8 +190,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         LuxuryButton(
                           key: const Key('login_submit_btn'),
                           label: authState.isLoading
-                              ? 'Đang xác thực...'
-                              : 'Đăng Nhập',
+                              ? context.tr('Đang xác thực...', 'Signing in...')
+                              : context.tr('Đăng Nhập', 'Sign In'),
                           icon: Icons.login_rounded,
                           variant: LuxuryButtonVariant.gold,
                           isLoading: authState.isLoading,
@@ -172,9 +203,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           alignment: WrapAlignment.center,
                           crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
-                            const Text(
-                              'Chưa có tài khoản?',
-                              style: TextStyle(
+                            Text(
+                              context.tr(
+                                'Chưa có tài khoản?',
+                                "Don't have an account?",
+                              ),
+                              style: const TextStyle(
                                 color: AppColors.textSecondary,
                                 fontSize: 13.5,
                               ),
@@ -189,9 +223,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                           .clearError();
                                       context.push(AppRoutes.register);
                                     },
-                              child: const Text(
-                                'Đăng ký ngay',
-                                style: TextStyle(
+                              child: Text(
+                                context.tr('Đăng ký ngay', 'Sign up now'),
+                                style: const TextStyle(
                                   color: AppColors.goldDark,
                                   fontWeight: FontWeight.w700,
                                   fontSize: 13.5,
@@ -200,29 +234,33 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             ),
                           ],
                         ),
-                        const Padding(
-                          padding: EdgeInsets.symmetric(vertical: 8),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 8),
                           child: Row(
                             children: [
-                              Expanded(child: Divider()),
+                              const Expanded(child: Divider()),
                               Padding(
-                                padding: EdgeInsets.symmetric(horizontal: 12),
+                                padding:
+                                    const EdgeInsets.symmetric(horizontal: 12),
                                 child: Text(
-                                  'hoặc',
-                                  style: TextStyle(
+                                  context.tr('hoặc', 'or'),
+                                  style: const TextStyle(
                                     color: AppColors.textMuted,
                                     fontSize: 12.5,
                                   ),
                                 ),
                               ),
-                              Expanded(child: Divider()),
+                              const Expanded(child: Divider()),
                             ],
                           ),
                         ),
                         const SizedBox(height: 8),
                         LuxuryButton(
                           key: const Key('login_guest_browse_btn'),
-                          label: 'Xem phòng với tư cách Khách',
+                          label: context.tr(
+                            'Xem phòng với tư cách Khách',
+                            'Browse rooms as Guest',
+                          ),
                           icon: Icons.explore_outlined,
                           variant: LuxuryButtonVariant.outlineGold,
                           fullWidth: true,
@@ -249,7 +287,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final topPadding = MediaQuery.paddingOf(context).top;
     return Container(
       width: double.infinity,
-      padding: EdgeInsets.fromLTRB(24, topPadding + 28, 24, 24),
+      padding: EdgeInsets.fromLTRB(24, topPadding + 14, 24, 24),
       decoration: const BoxDecoration(
         color: AppColors.surface,
         border: Border(
@@ -261,6 +299,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       ),
       child: Column(
         children: [
+          const Align(
+            alignment: Alignment.centerRight,
+            child: LanguageSwitcher(dense: true),
+          ),
+          const SizedBox(height: 6),
           Container(
             width: 66,
             height: 66,
