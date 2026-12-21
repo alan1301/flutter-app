@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:hotel_mobile_app/core/l10n/app_l10n.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
 import 'package:hotel_mobile_app/core/theme/app_theme.dart';
 import 'package:hotel_mobile_app/features/admin/rooms/utils/room_timeline_packer.dart';
@@ -106,10 +107,13 @@ class _RoomTimelineViewState extends State<RoomTimelineView> {
         // Scrollable 14-day Grid with Sticky Room Column
         Expanded(
           child: widget.rooms.isEmpty
-              ? const Center(
+              ? Center(
                   child: Text(
-                    'Không có phòng nào phù hợp bộ lọc.',
-                    style: TextStyle(color: AppColors.onSurfaceMuted),
+                    context.tr(
+                      'Không có phòng nào phù hợp bộ lọc.',
+                      'No rooms match your filters.',
+                    ),
+                    style: const TextStyle(color: AppColors.onSurfaceMuted),
                   ),
                 )
               : SingleChildScrollView(
@@ -134,9 +138,9 @@ class _RoomTimelineViewState extends State<RoomTimelineView> {
                                   bottom: BorderSide(color: AppColors.hairline),
                                 ),
                               ),
-                              child: const Text(
-                                'PHÒNG',
-                                style: TextStyle(
+                              child: Text(
+                                context.tr('PHÒNG', 'ROOM'),
+                                style: const TextStyle(
                                   color: AppColors.onSurfaceMuted,
                                   fontSize: 11,
                                   fontWeight: FontWeight.w700,
@@ -173,6 +177,7 @@ class _RoomTimelineViewState extends State<RoomTimelineView> {
                                       final weekdayLabel = parsed != null
                                           ? RoomTimelinePacker.shortWeekday(
                                               parsed.weekday,
+                                              isEn: context.isEn,
                                             )
                                           : '';
                                       return Container(
