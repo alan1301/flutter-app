@@ -171,20 +171,22 @@ const List<LoyaltyTierMeta> kLoyaltyTierOrder = [
 
 const List<String> kCustomerPreferencePresets = [
   'Tầng cao',
-  'Yên tĩnh',
+  'Tầng thấp',
   'Không hút thuốc',
-  'Gần thang máy',
+  'Phòng yên tĩnh',
+  'View biển',
   'Gối mềm',
-  'Giường lớn',
-  'Ăn chay',
-  'Dị ứng hải sản',
+  'Đi cùng trẻ nhỏ',
+  'Khách công tác',
+  'Cần hóa đơn VAT',
+  'Dị ứng thực phẩm',
+  'Đưa đón sân bay',
   'Check-in sớm',
-  'Check-out muộn',
 ];
 
 const Map<String, CustomerFlagMeta> kCustomerFlagMeta = {
-  'NONE': CustomerFlagMeta(
-    code: 'NONE',
+  'NORMAL': CustomerFlagMeta(
+    code: 'NORMAL',
     label: 'Bình thường',
     backgroundColor: Color(0xFFF3F4F6),
     foregroundColor: Color(0xFF4B5563),
@@ -192,7 +194,7 @@ const Map<String, CustomerFlagMeta> kCustomerFlagMeta = {
   ),
   'VIP_ATTENTION': CustomerFlagMeta(
     code: 'VIP_ATTENTION',
-    label: 'Ưu tiên CSKH',
+    label: 'Ưu tiên đặc biệt',
     backgroundColor: Color(0xFFFEF3C7),
     foregroundColor: Color(0xFF92400E),
     borderColor: Color(0xFFF59E0B),
@@ -207,41 +209,35 @@ const Map<String, CustomerFlagMeta> kCustomerFlagMeta = {
 };
 
 const Map<String, CustomerNoteCategoryMeta> kCustomerNoteCategoryMeta = {
-  'GENERAL': CustomerNoteCategoryMeta(
-    code: 'GENERAL',
-    label: 'Chung',
-    backgroundColor: Color(0xFFF3F4F6),
-    foregroundColor: Color(0xFF374151),
-  ),
   'PREFERENCE': CustomerNoteCategoryMeta(
     code: 'PREFERENCE',
     label: 'Sở thích',
+    backgroundColor: Color(0xFFE0F2FE),
+    foregroundColor: Color(0xFF0369A1),
+  ),
+  'CARE': CustomerNoteCategoryMeta(
+    code: 'CARE',
+    label: 'Chăm sóc',
     backgroundColor: Color(0xFFECFDF5),
     foregroundColor: Color(0xFF047857),
   ),
-  'ISSUE': CustomerNoteCategoryMeta(
-    code: 'ISSUE',
-    label: 'Sự cố',
-    backgroundColor: Color(0xFFFEE2E2),
-    foregroundColor: Color(0xFFB91C1C),
-  ),
-  'COMPENSATION': CustomerNoteCategoryMeta(
-    code: 'COMPENSATION',
-    label: 'Đền bù',
+  'COMPLAINT': CustomerNoteCategoryMeta(
+    code: 'COMPLAINT',
+    label: 'Phản ánh',
     backgroundColor: Color(0xFFFFFBEB),
     foregroundColor: Color(0xFFB45309),
   ),
-  'TIER_OVERRIDE': CustomerNoteCategoryMeta(
-    code: 'TIER_OVERRIDE',
-    label: 'Đổi hạng',
-    backgroundColor: Color(0xFFEDE9FE),
-    foregroundColor: Color(0xFF6D28D9),
+  'ALERT': CustomerNoteCategoryMeta(
+    code: 'ALERT',
+    label: 'Cảnh báo',
+    backgroundColor: Color(0xFFFEE2E2),
+    foregroundColor: Color(0xFFB91C1C),
   ),
 };
 
 const Map<String, String> kPreferredChannelLabels = {
-  'PHONE': 'Điện thoại',
   'ZALO': 'Zalo',
+  'PHONE': 'Điện thoại',
   'EMAIL': 'Email',
 };
 
@@ -335,8 +331,9 @@ String formatTierThreshold(LoyaltyTierMeta tier, {bool? isEn}) {
 }
 
 CustomerFlagMeta getCustomerFlagMeta(String? flagStatus, {bool? isEn}) {
-  final code = (flagStatus ?? 'NONE').trim().toUpperCase();
-  final base = kCustomerFlagMeta[code] ?? kCustomerFlagMeta['NONE']!;
+  final raw = (flagStatus ?? 'NORMAL').trim().toUpperCase();
+  final code = (raw.isEmpty || raw == 'NONE') ? 'NORMAL' : raw;
+  final base = kCustomerFlagMeta[code] ?? kCustomerFlagMeta['NORMAL']!;
   final useEn = isEn ?? AppL10n.isEn;
   if (!useEn) return base;
   return CustomerFlagMeta(
@@ -349,8 +346,9 @@ CustomerFlagMeta getCustomerFlagMeta(String? flagStatus, {bool? isEn}) {
 }
 
 CustomerNoteCategoryMeta getCustomerNoteCategoryMeta(String? category, {bool? isEn}) {
-  final code = (category ?? 'GENERAL').trim().toUpperCase();
-  final base = kCustomerNoteCategoryMeta[code] ?? kCustomerNoteCategoryMeta['GENERAL']!;
+  final raw = (category ?? 'CARE').trim().toUpperCase();
+  final code = (raw.isEmpty || raw == 'GENERAL') ? 'CARE' : raw;
+  final base = kCustomerNoteCategoryMeta[code] ?? kCustomerNoteCategoryMeta['CARE']!;
   final useEn = isEn ?? AppL10n.isEn;
   if (!useEn) return base;
   return CustomerNoteCategoryMeta(
