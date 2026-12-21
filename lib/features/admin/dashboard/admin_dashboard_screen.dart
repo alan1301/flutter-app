@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:hotel_mobile_app/core/l10n/app_l10n.dart';
 import 'package:hotel_mobile_app/core/network/api_exception.dart';
 import 'package:hotel_mobile_app/core/rbac/permission_groups.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
@@ -137,7 +138,10 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
               LuxuryErrorRetryCard(
                 key: const Key('admin_dashboard_error'),
                 buttonKey: const Key('admin_dashboard_retry_btn'),
-                title: 'Không thể tải dữ liệu Tổng quan',
+                title: context.tr(
+                  'Không thể tải dữ liệu Tổng quan',
+                  'Unable to load overview data',
+                ),
                 message: initialError,
                 onRetry: () =>
                     ref.read(adminNotificationsProvider.notifier).manualSync(),
@@ -221,8 +225,11 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
     if (!canViewRev) {
       ToastHelper.error(
         context,
-        'Tài khoản không có quyền trích xuất dữ liệu doanh thu.',
-        title: 'Từ chối quyền hạn',
+        context.tr(
+          'Tài khoản không có quyền trích xuất dữ liệu doanh thu.',
+          'Your account does not have permission to export revenue data.',
+        ),
+        title: context.tr('Từ chối quyền hạn', 'Permission denied'),
       );
       return;
     }
@@ -235,27 +242,34 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
             bookings: bookings,
             transactions: txs,
             mode: 'summary',
+            isEn: context.isEn,
           );
       if (!mounted) return;
       final fileName = path.split('/').last;
       ToastHelper.success(
         context,
-        'Đã tạo tệp báo cáo: $fileName',
-        title: 'Xuất Excel Thành Công',
+        context.tr(
+          'Đã tạo tệp báo cáo: $fileName',
+          'Report created: $fileName',
+        ),
+        title: context.tr('Xuất Excel Thành Công', 'Excel Export Complete'),
       );
     } on ApiException catch (e) {
       if (!mounted) return;
       ToastHelper.error(
         context,
         e.message,
-        title: 'Xuất Excel thất bại',
+        title: context.tr('Xuất Excel thất bại', 'Excel export failed'),
       );
     } catch (_) {
       if (!mounted) return;
       ToastHelper.error(
         context,
-        'Không thể xuất tệp Excel lúc này. Vui lòng thử lại sau.',
-        title: 'Xuất Excel thất bại',
+        context.tr(
+          'Không thể xuất tệp Excel lúc này. Vui lòng thử lại sau.',
+          'Unable to export the Excel file right now. Please try again later.',
+        ),
+        title: context.tr('Xuất Excel thất bại', 'Excel export failed'),
       );
     } finally {
       if (mounted) {
@@ -277,26 +291,35 @@ class _EmptyPermissionCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: AppColors.borderColor),
       ),
-      child: const Column(
+      child: Column(
         children: [
-          Icon(
+          const Icon(
             Icons.lock_outline_rounded,
             size: 36,
             color: AppColors.textMuted,
           ),
-          SizedBox(height: 8),
+          const SizedBox(height: 8),
           Text(
-            'Không có quyền hiển thị dữ liệu Tổng quan',
-            style: TextStyle(
+            context.tr(
+              'Không có quyền hiển thị dữ liệu Tổng quan',
+              'No permission to view Overview data',
+            ),
+            style: const TextStyle(
               color: AppColors.navyDark,
               fontWeight: FontWeight.w700,
             ),
           ),
-          SizedBox(height: 4),
+          const SizedBox(height: 4),
           Text(
-            'Vai trò hiện tại không có quyền xem KPI, doanh thu hoặc đặt phòng.',
+            context.tr(
+              'Vai trò hiện tại không có quyền xem KPI, doanh thu hoặc đặt phòng.',
+              'Your current role does not have access to KPI, revenue, or bookings.',
+            ),
             textAlign: TextAlign.center,
-            style: TextStyle(color: AppColors.textSecondary, fontSize: 12.5),
+            style: const TextStyle(
+              color: AppColors.textSecondary,
+              fontSize: 12.5,
+            ),
           ),
         ],
       ),
