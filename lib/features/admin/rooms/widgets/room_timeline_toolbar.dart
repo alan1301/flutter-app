@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:hotel_mobile_app/core/l10n/app_l10n.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
 import 'package:hotel_mobile_app/core/theme/app_theme.dart';
 import 'package:hotel_mobile_app/core/utils/date_formatter.dart';
@@ -41,8 +42,10 @@ class RoomTimelineToolbar extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 10),
                 ),
                 icon: const Icon(Icons.chevron_left_rounded, size: 18),
-                label:
-                    const Text('7 ngày trước', style: TextStyle(fontSize: 12)),
+                label: Text(
+                  context.tr('7 ngày trước', 'Prev 7d'),
+                  style: const TextStyle(fontSize: 12),
+                ),
               ),
               const SizedBox(width: 6),
               OutlinedButton(
@@ -52,7 +55,10 @@ class RoomTimelineToolbar extends StatelessWidget {
                   minimumSize: const Size(0, 34),
                   padding: const EdgeInsets.symmetric(horizontal: 10),
                 ),
-                child: const Text('Hôm nay', style: TextStyle(fontSize: 12)),
+                child: Text(
+                  context.tr('Hôm nay', 'Today'),
+                  style: const TextStyle(fontSize: 12),
+                ),
               ),
               const SizedBox(width: 6),
               OutlinedButton.icon(
@@ -63,7 +69,10 @@ class RoomTimelineToolbar extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 10),
                 ),
                 icon: const Icon(Icons.chevron_right_rounded, size: 18),
-                label: const Text('7 ngày sau', style: TextStyle(fontSize: 12)),
+                label: Text(
+                  context.tr('7 ngày sau', 'Next 7d'),
+                  style: const TextStyle(fontSize: 12),
+                ),
               ),
             ],
           ),
@@ -84,18 +93,18 @@ class RoomTimelineToolbar extends StatelessWidget {
                   fontWeight: FontWeight.w600,
                 ),
               ),
-              const _LegendBadge(
-                label: 'Đang giữ chỗ',
+              _LegendBadge(
+                label: context.tr('Đang giữ chỗ', 'Holding'),
                 color: AppColors.statusInfoBg,
                 dotColor: AppColors.statusInfoDot,
               ),
-              const _LegendBadge(
-                label: 'Chờ check-in',
+              _LegendBadge(
+                label: context.tr('Chờ check-in', 'Pending check-in'),
                 color: AppColors.statusPendingBg,
                 dotColor: AppColors.statusPendingDot,
               ),
-              const _LegendBadge(
-                label: 'Đã check-in',
+              _LegendBadge(
+                label: context.tr('Đã check-in', 'Checked in'),
                 color: AppColors.statusOccupiedBg,
                 dotColor: AppColors.statusOccupiedDot,
               ),
