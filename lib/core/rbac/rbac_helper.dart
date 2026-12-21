@@ -131,8 +131,9 @@ abstract final class RbacHelper {
   /// Checks access to an admin navigation tab using the [checkPermission] callback.
   static bool canAccessAdminTab(
     String tabId,
-    bool Function(String permKey) checkPermission,
-  ) {
+    bool Function(String permKey) checkPermission, {
+    bool isSysAdmin = false,
+  }) {
     return switch (tabId) {
       AdminTabIds.dashboard =>
         checkPermission(PermissionKeys.viewKpi) ||
@@ -147,9 +148,7 @@ abstract final class RbacHelper {
         checkPermission(PermissionKeys.viewCustomers) ||
             checkPermission(PermissionKeys.manageCustomers) ||
             checkPermission(PermissionKeys.manageCustomerTier),
-      AdminTabIds.sagaMonitor =>
-        checkPermission(PermissionKeys.manageBookings) ||
-            checkPermission(PermissionKeys.configPermissions),
+      AdminTabIds.sagaMonitor => false,
       AdminTabIds.financialLedger =>
         checkPermission(PermissionKeys.manageFinances),
       AdminTabIds.usersManagement =>
@@ -157,6 +156,7 @@ abstract final class RbacHelper {
             checkPermission(PermissionKeys.manageStaff),
       AdminTabIds.permissionsConfig =>
         checkPermission(PermissionKeys.configPermissions),
+      AdminTabIds.auditLogs => isSysAdmin,
       _ => false,
     };
   }
@@ -173,6 +173,7 @@ abstract final class RbacHelper {
     return canAccessAdminTab(
       tabId,
       (permKey) => hasPermission(user, rolesConfig, permKey),
+      isSysAdmin: user.isSysAdmin,
     );
   }
 }
