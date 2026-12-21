@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:hotel_mobile_app/core/l10n/app_l10n.dart';
+import 'package:hotel_mobile_app/core/l10n/domain_l10n.dart';
 import 'package:hotel_mobile_app/core/rbac/rbac_helper.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
 import 'package:hotel_mobile_app/models/role_model.dart';
@@ -22,7 +24,7 @@ class StaffSummaryBar extends StatelessWidget {
       children: [
         Expanded(
           child: _SummaryPill(
-            label: 'Tổng nhân sự',
+            label: context.tr('Tổng nhân sự', 'Total staff'),
             value: '$totalCount',
             color: AppColors.navyDark,
           ),
@@ -30,7 +32,7 @@ class StaffSummaryBar extends StatelessWidget {
         const SizedBox(width: 8),
         Expanded(
           child: _SummaryPill(
-            label: 'Hoạt động',
+            label: context.tr('Hoạt động', 'Active'),
             value: '$activeCount',
             color: AppColors.successDark,
           ),
@@ -38,7 +40,7 @@ class StaffSummaryBar extends StatelessWidget {
         const SizedBox(width: 8),
         Expanded(
           child: _SummaryPill(
-            label: 'Đã khóa',
+            label: context.tr('Đã khóa', 'Locked'),
             value: '$lockedCount',
             color: AppColors.dangerDark,
           ),
@@ -148,14 +150,17 @@ class StaffFilterBar extends StatelessWidget {
             controller: searchController,
             onChanged: onSearchChanged,
             decoration: InputDecoration(
-              hintText: 'Tìm tên nhân viên, email, mã NV...',
+              hintText: context.tr(
+                'Tìm tên nhân viên, email, mã NV...',
+                'Search staff name, email, ID...',
+              ),
               prefixIcon: const Icon(
                 Icons.search_rounded,
                 color: AppColors.goldDark,
               ),
               suffixIcon: searchQuery.isNotEmpty
                   ? IconButton(
-                      tooltip: 'Xóa từ khóa',
+                      tooltip: context.tr('Xóa từ khóa', 'Clear search'),
                       icon: const Icon(Icons.clear_rounded),
                       onPressed: onClearSearch,
                     )
@@ -181,7 +186,7 @@ class StaffFilterBar extends StatelessWidget {
                           : AppColors.borderColor,
                     ),
                     label: Text(
-                      'Tất cả vai trò',
+                      context.tr('Tất cả vai trò', 'All roles'),
                       style: TextStyle(
                         color: roleFilter == 'ALL'
                             ? AppColors.goldLight
@@ -219,7 +224,10 @@ class StaffFilterBar extends StatelessWidget {
                           ),
                           const SizedBox(width: 6),
                           Text(
-                            role.name.isNotEmpty ? role.name : role.id,
+                            DomainL10n.roleName(
+                              role.name.isNotEmpty ? role.name : role.id,
+                              isEn: context.isEn,
+                            ),
                             style: TextStyle(
                               color: roleFilter == role.id
                                   ? AppColors.goldLight
@@ -255,7 +263,9 @@ class StaffFilterBar extends StatelessWidget {
                             : AppColors.borderColor,
                       ),
                       label: Text(
-                        chip.label,
+                        context.isEn
+                            ? DomainL10n.status(chip.label, isEn: true)
+                            : chip.label,
                         style: TextStyle(
                           color: statusFilter == chip.value
                               ? AppColors.goldLight
