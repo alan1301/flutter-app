@@ -7,6 +7,8 @@ import 'package:hotel_mobile_app/core/utils/currency_formatter.dart';
 import 'package:hotel_mobile_app/core/widgets/luxury_button.dart';
 import 'package:hotel_mobile_app/core/widgets/toast_helper.dart';
 import 'package:hotel_mobile_app/features/admin/ledger/transactions_provider.dart';
+import 'package:hotel_mobile_app/features/booking/bookings_provider.dart';
+import 'package:hotel_mobile_app/models/booking_model.dart';
 import 'package:hotel_mobile_app/models/transaction_model.dart';
 
 /// Opens a modal bottom sheet for recording a direct ledger receipt (`ManualTxModal`).
@@ -43,8 +45,69 @@ class _ManualTxSheetState extends ConsumerState<ManualTxSheet> {
   final _amountController = TextEditingController();
   final _reasonController = TextEditingController();
 
+  String _selectedCategory = TransactionCategory.service;
+  String _selectedBookingId = 'THU-LE';
+  String _lastAutoFilledGuest = '';
   String _selectedMethod = PaymentMethod.vietQr;
   bool _isSubmitting = false;
+
+  int _bookingSortPriority(String status) {
+    switch (status) {
+      case BookingStatus.checkedIn:
+        return 0;
+      case BookingStatus.pendingCheckIn:
+        return 1;
+      case BookingStatus.pendingPaymentVerification:
+        return 2;
+      case BookingStatus.holding:
+        return 3;
+      case BookingStatus.completed:
+        return 4;
+      default:
+        return 5;
+    }
+  }
+
+  List<BookingModel> _eligibleBookings(List<BookingModel> allBookings) {
+    final eligible = allBookings
+        .where((b) => !b.isCancelled && !b.isExpiredHold)
+        .toList();
+    eligible.sort(
+      (a, b) => _bookingSortPriority(a.status)
+          .compareTo(_bookingSortPriority(b.status)),
+    );
+    return eligible;
+  }
+
+  void _handleBookingChanged(
+    String? nextBookingId,
+    List<BookingModel> eligibleBookings,
+  ) {
+    if (nextBookingId == null) return;
+    setState(() => _selectedBookingId = nextBookingId);
+
+    final currentGuest = _customerController.text.trim();
+    final canAutoFill =
+        currentGuest.isEmpty || currentGuest == _lastAutoFilledGuest;
+    if (!canAutoFill) return;
+
+    if (nextBookingId == 'THU-LE') {
+      if (currentGuest == _lastAutoFilledGuest) {
+        _customerController.clear();
+        _lastAutoFilledGuest = '';
+      }
+      return;
+    }
+
+    for (final b in eligibleBookings) {
+      if (b.id == nextBookingId) {
+        final name = b.customerName.trim();
+        _customerController.text = name;
+        _lastAutoFilledGuest = name;
+        break;
+      }
+    }
+  }
 
   @override
   void dispose() {
@@ -69,6 +132,8 @@ class _ManualTxSheetState extends ConsumerState<ManualTxSheet> {
               amount: amount,
               method: _selectedMethod,
               reason: reason,
+              category: _selectedCategory,
+              bookingId: _selectedBookingId,
             );
     if (!mounted) return;
     setState(() => _isSubmitting = false);
@@ -100,6 +165,12 @@ class _ManualTxSheetState extends ConsumerState<ManualTxSheet> {
   @override
   Widget build(BuildContext context) {
     final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
+    final allBookings = ref.watch(bookingsProvider.select((s) => s.bookings));
+    final eligibleBookings = _eligibleBookings(allBookings);
+    final validBookingId = _selectedBookingId == 'THU-LE' ||
+            eligibleBookings.any((b) => b.id == _selectedBookingId)
+        ? _selectedBookingId
+        : 'THU-LE';
 
     return Padding(
       padding: EdgeInsets.fromLTRB(20, 14, 20, 20 + bottomInset),
@@ -158,8 +229,8 @@ class _ManualTxSheetState extends ConsumerState<ManualTxSheet> {
                         ),
                         Text(
                           context.tr(
-                            'Hạch toán trực tiếp vào sổ quỹ (Mã đơn: THU-LE)',
-                            'Posted directly to ledger (Ref: THU-LE)',
+                            'Hạch toán vào sổ quỹ (Mã đơn: $validBookingId)',
+                            'Posted to ledger (Ref: $validBookingId)',
                           ),
                           style: const TextStyle(
                             color: AppColors.textMuted,
@@ -178,6 +249,91 @@ class _ManualTxSheetState extends ConsumerState<ManualTxSheet> {
                 ],
               ),
               const SizedBox(height: 16),
+              DropdownButtonFormField<String>(
+                key: const Key('manual_tx_category_field'),
+                initialValue: _selectedCategory,
+                isExpanded: true,
+                decoration: InputDecoration(
+                  labelText: context.tr(
+                    'Hạng Mục Doanh Thu *',
+                    'Revenue Category *',
+                  ),
+                  prefixIcon: const Icon(
+                    Icons.category_outlined,
+                    color: AppColors.goldDark,
+                  ),
+                ),
+                items: [
+                  DropdownMenuItem<String>(
+                    value: TransactionCategory.service,
+                    child: Text(
+                      context.tr(
+                        'Dịch vụ / Minibar',
+                        'Service / Minibar',
+                      ),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  DropdownMenuItem<String>(
+                    value: TransactionCategory.room,
+                    child: Text(
+                      context.tr(
+                        'Tiền phòng / Phụ thu',
+                        'Room / Surcharge',
+                      ),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
+                onChanged: _isSubmitting
+                    ? null
+                    : (val) {
+                        if (val != null) {
+                          setState(() => _selectedCategory = val);
+                        }
+                      },
+              ),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<String>(
+                key: const Key('manual_tx_booking_field'),
+                initialValue: validBookingId,
+                isExpanded: true,
+                decoration: InputDecoration(
+                  labelText: context.tr(
+                    'Gắn Với Đơn Đặt Phòng',
+                    'Linked Booking',
+                  ),
+                  prefixIcon: const Icon(
+                    Icons.link_rounded,
+                    color: AppColors.goldDark,
+                  ),
+                ),
+                items: [
+                  DropdownMenuItem<String>(
+                    value: 'THU-LE',
+                    child: Text(
+                      context.tr(
+                        'Thu lẻ (không gắn đơn)',
+                        'Walk-in / Standalone (THU-LE)',
+                      ),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  for (final b in eligibleBookings)
+                    DropdownMenuItem<String>(
+                      value: b.id,
+                      child: Text(
+                        '${b.id} • P.${b.roomId} — ${b.customerName} (${b.status})',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                ],
+                onChanged: _isSubmitting
+                    ? null
+                    : (val) => _handleBookingChanged(val, eligibleBookings),
+              ),
+              const SizedBox(height: 12),
               TextFormField(
                 key: const Key('manual_tx_customer_field'),
                 controller: _customerController,
@@ -291,10 +447,15 @@ class _ManualTxSheetState extends ConsumerState<ManualTxSheet> {
                     'Lý Do / Nội Dung Thu *',
                     'Reason / Description *',
                   ),
-                  hintText: context.tr(
-                    'VD: Đặt cọc phòng 301 / Phụ thu buffet',
-                    'e.g. Deposit for Room 301 / Breakfast surcharge',
-                  ),
+                  hintText: _selectedCategory == TransactionCategory.room
+                      ? context.tr(
+                          'VD: Đặt cọc phòng 301 / Phụ thu nhận phòng sớm',
+                          'e.g. Deposit for Room 301 / Early check-in fee',
+                        )
+                      : context.tr(
+                          'VD: Minibar / Giặt ủi / Spa / Buffet sáng',
+                          'e.g. Minibar / Laundry / Spa / Breakfast buffet',
+                        ),
                   prefixIcon: const Icon(
                     Icons.description_outlined,
                     color: AppColors.goldDark,
