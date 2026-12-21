@@ -25,7 +25,7 @@ class NotificationToastPayload {
 @immutable
 class MappedSseEvent {
   const MappedSseEvent({
-    required this.notification,
+    this.notification,
     this.knownBookingId,
     this.knownTxId,
     this.toast,
@@ -34,9 +34,10 @@ class MappedSseEvent {
     this.syncTransactions = false,
     this.syncSagas = false,
     this.syncStaffAndRoles = false,
+    this.syncCustomers = false,
   });
 
-  final NotificationModel notification;
+  final NotificationModel? notification;
   final String? knownBookingId;
   final String? knownTxId;
   final NotificationToastPayload? toast;
@@ -45,13 +46,15 @@ class MappedSseEvent {
   final bool syncTransactions;
   final bool syncSagas;
   final bool syncStaffAndRoles;
+  final bool syncCustomers;
 
   bool get needsSync =>
       syncRooms ||
       syncBookings ||
       syncTransactions ||
       syncSagas ||
-      syncStaffAndRoles;
+      syncStaffAndRoles ||
+      syncCustomers;
 }
 
 /// Diff output computed when reconciling polled bookings and transactions.
@@ -77,6 +80,14 @@ abstract final class NotificationEventMapper {
       return null;
     }
 
+    if (type == NotificationEventType.customerUpdated) {
+      return const MappedSseEvent(
+        notification: null,
+        toast: null,
+        syncCustomers: true,
+      );
+    }
+
     final notif = NotificationModel.fromSseEvent(eventJson);
     final rawData = notif.data;
     final entityId = rawData['id']?.toString().trim() ?? '';
@@ -99,6 +110,7 @@ abstract final class NotificationEventMapper {
           ),
           syncBookings: true,
           syncRooms: true,
+          syncCustomers: true,
         );
 
       case NotificationEventType.bookingHeld:
@@ -136,7 +148,7 @@ abstract final class NotificationEventMapper {
           ),
           syncBookings: true,
           syncRooms: true,
-          syncSagas: true,
+          syncSagas: false,
         );
 
       case NotificationEventType.transactionCreated:
@@ -177,6 +189,7 @@ abstract final class NotificationEventMapper {
           ),
           syncBookings: true,
           syncRooms: true,
+          syncCustomers: true,
         );
 
       case NotificationEventType.transactionConfirmed:
@@ -230,13 +243,10 @@ abstract final class NotificationEventMapper {
         );
 
       case NotificationEventType.customerUpdated:
-        return MappedSseEvent(
-          notification: notif,
-          toast: NotificationToastPayload(
-            title: notif.title,
-            message: notif.message,
-            type: ToastType.info,
-          ),
+        return const MappedSseEvent(
+          notification: null,
+          toast: null,
+          syncCustomers: true,
         );
 
       default:
