@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:hotel_mobile_app/core/l10n/app_l10n.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
 
 /// Visual types for floating luxury toast notifications.
@@ -38,31 +39,32 @@ abstract final class ToastHelper {
     ToastType type = ToastType.info,
     Duration duration = const Duration(seconds: 3),
   }) {
+    final isEn = AppL10n.isEn;
     final config = switch (type) {
       ToastType.gold => (
           color: AppColors.primary,
           icon: Icons.verified_rounded,
-          defaultTitle: 'Thông báo',
+          defaultTitle: isEn ? 'Notice' : 'Thông báo',
         ),
       ToastType.success => (
           color: AppColors.statusAvailableDot,
           icon: Icons.check_circle_rounded,
-          defaultTitle: 'Thành công',
+          defaultTitle: isEn ? 'Success' : 'Thành công',
         ),
       ToastType.danger => (
           color: AppColors.statusOccupiedDot,
           icon: Icons.error_rounded,
-          defaultTitle: 'Lỗi',
+          defaultTitle: isEn ? 'Error' : 'Lỗi',
         ),
       ToastType.warning => (
           color: AppColors.statusPendingDot,
           icon: Icons.warning_amber_rounded,
-          defaultTitle: 'Cảnh báo',
+          defaultTitle: isEn ? 'Warning' : 'Cảnh báo',
         ),
       ToastType.info => (
           color: AppColors.statusInfoDot,
           icon: Icons.info_rounded,
-          defaultTitle: 'Thông tin',
+          defaultTitle: isEn ? 'Info' : 'Thông tin',
         ),
     };
 
