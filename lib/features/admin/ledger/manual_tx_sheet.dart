@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:hotel_mobile_app/core/l10n/app_l10n.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
 import 'package:hotel_mobile_app/core/utils/currency_formatter.dart';
 import 'package:hotel_mobile_app/core/widgets/luxury_button.dart';
@@ -75,14 +76,24 @@ class _ManualTxSheetState extends ConsumerState<ManualTxSheet> {
     if (saved != null) {
       ToastHelper.success(
         context,
-        'Đã ghi nhận +${CurrencyFormatter.formatVND(saved.amount)} từ ${saved.customerName} vào sổ quỹ.',
-        title: 'Thu tiền thành công',
+        context.tr(
+          'Đã ghi nhận +${CurrencyFormatter.formatVND(saved.amount)} từ ${saved.customerName} vào sổ quỹ.',
+          'Recorded +${CurrencyFormatter.formatVND(saved.amount)} from ${saved.customerName} in the ledger.',
+        ),
+        title: context.tr('Thu tiền thành công', 'Payment recorded'),
       );
       Navigator.of(context).pop(saved);
     } else {
       final err = ref.read(transactionsProvider).errorMessage ??
-          'Không thể ghi nhận giao dịch lúc này.';
-      ToastHelper.error(context, err, title: 'Lỗi ghi nhận thu tiền');
+          context.tr(
+            'Không thể ghi nhận giao dịch lúc này.',
+            'Unable to record transaction right now.',
+          );
+      ToastHelper.error(
+        context,
+        err,
+        title: context.tr('Lỗi ghi nhận thu tiền', 'Failed to record payment'),
+      );
     }
   }
 
@@ -130,21 +141,27 @@ class _ManualTxSheetState extends ConsumerState<ManualTxSheet> {
                     ),
                   ),
                   const SizedBox(width: 12),
-                  const Expanded(
+                  Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Ghi Nhận Thu Tiền / Đặt Cọc Trực Tiếp',
-                          style: TextStyle(
+                          context.tr(
+                            'Ghi Nhận Thu Tiền / Đặt Cọc Trực Tiếp',
+                            'Record Direct Payment / Deposit',
+                          ),
+                          style: const TextStyle(
                             color: AppColors.navyDark,
                             fontSize: 16,
                             fontWeight: FontWeight.w800,
                           ),
                         ),
                         Text(
-                          'Hạch toán trực tiếp vào sổ quỹ (Mã đơn: THU-LE)',
-                          style: TextStyle(
+                          context.tr(
+                            'Hạch toán trực tiếp vào sổ quỹ (Mã đơn: THU-LE)',
+                            'Posted directly to ledger (Ref: THU-LE)',
+                          ),
+                          style: const TextStyle(
                             color: AppColors.textMuted,
                             fontSize: 12,
                           ),
@@ -153,7 +170,7 @@ class _ManualTxSheetState extends ConsumerState<ManualTxSheet> {
                     ),
                   ),
                   IconButton(
-                    tooltip: 'Đóng',
+                    tooltip: context.tr('Đóng', 'Close'),
                     onPressed:
                         _isSubmitting ? null : () => Navigator.of(context).pop(),
                     icon: const Icon(Icons.close_rounded),
@@ -166,17 +183,23 @@ class _ManualTxSheetState extends ConsumerState<ManualTxSheet> {
                 controller: _customerController,
                 enabled: !_isSubmitting,
                 textCapitalization: TextCapitalization.characters,
-                decoration: const InputDecoration(
-                  labelText: 'Tên Khách Hàng *',
-                  hintText: 'VD: Khách VIP Trịnh Thăng Bình',
-                  prefixIcon: Icon(
+                decoration: InputDecoration(
+                  labelText: context.tr('Tên Khách Hàng *', 'Guest Name *'),
+                  hintText: context.tr(
+                    'VD: Khách VIP Trịnh Thăng Bình',
+                    'e.g. John Doe (VIP)',
+                  ),
+                  prefixIcon: const Icon(
                     Icons.person_outline_rounded,
                     color: AppColors.goldDark,
                   ),
                 ),
                 validator: (value) {
                   if (value == null || value.trim().isEmpty) {
-                    return 'Vui lòng nhập tên khách hàng.';
+                    return context.tr(
+                      'Vui lòng nhập tên khách hàng.',
+                      'Please enter the guest name.',
+                    );
                   }
                   return null;
                 },
@@ -188,10 +211,13 @@ class _ManualTxSheetState extends ConsumerState<ManualTxSheet> {
                 enabled: !_isSubmitting,
                 keyboardType: TextInputType.number,
                 inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                decoration: const InputDecoration(
-                  labelText: 'Số Tiền Thu (VNĐ) *',
-                  hintText: 'VD: 1500000',
-                  prefixIcon: Icon(
+                decoration: InputDecoration(
+                  labelText: context.tr(
+                    'Số Tiền Thu (VNĐ) *',
+                    'Amount Collected (VND) *',
+                  ),
+                  hintText: context.tr('VD: 1500000', 'e.g. 1500000'),
+                  prefixIcon: const Icon(
                     Icons.payments_outlined,
                     color: AppColors.goldDark,
                   ),
@@ -199,7 +225,10 @@ class _ManualTxSheetState extends ConsumerState<ManualTxSheet> {
                 validator: (value) {
                   final parsed = double.tryParse(value?.trim() ?? '');
                   if (parsed == null || parsed <= 0) {
-                    return 'Vui lòng nhập số tiền thu > 0.';
+                    return context.tr(
+                      'Vui lòng nhập số tiền thu > 0.',
+                      'Please enter an amount > 0.',
+                    );
                   }
                   return null;
                 },
@@ -209,9 +238,12 @@ class _ManualTxSheetState extends ConsumerState<ManualTxSheet> {
                 key: const Key('manual_tx_method_field'),
                 initialValue: _selectedMethod,
                 isExpanded: true,
-                decoration: const InputDecoration(
-                  labelText: 'Hình Thức Thanh Toán *',
-                  prefixIcon: Icon(
+                decoration: InputDecoration(
+                  labelText: context.tr(
+                    'Hình Thức Thanh Toán *',
+                    'Payment Method *',
+                  ),
+                  prefixIcon: const Icon(
                     Icons.account_balance_wallet_outlined,
                     color: AppColors.goldDark,
                   ),
@@ -221,7 +253,20 @@ class _ManualTxSheetState extends ConsumerState<ManualTxSheet> {
                       (opt) => DropdownMenuItem<String>(
                         value: opt.value,
                         child: Text(
-                          opt.label,
+                          switch (opt.value) {
+                            PaymentMethod.vietQr => context.tr(
+                                'Chuyển khoản VietQR',
+                                'VietQR Bank Transfer',
+                              ),
+                            PaymentMethod.cash => context.tr(
+                                'Tiền mặt tại quầy',
+                                'Cash at Front Desk',
+                              ),
+                            _ => context.tr(
+                                'Thẻ tín dụng / POS',
+                                'Credit Card / POS',
+                              ),
+                          },
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
@@ -241,17 +286,26 @@ class _ManualTxSheetState extends ConsumerState<ManualTxSheet> {
                 controller: _reasonController,
                 enabled: !_isSubmitting,
                 maxLines: 2,
-                decoration: const InputDecoration(
-                  labelText: 'Lý Do / Nội Dung Thu *',
-                  hintText: 'VD: Đặt cọc phòng 301 / Phụ thu buffet',
-                  prefixIcon: Icon(
+                decoration: InputDecoration(
+                  labelText: context.tr(
+                    'Lý Do / Nội Dung Thu *',
+                    'Reason / Description *',
+                  ),
+                  hintText: context.tr(
+                    'VD: Đặt cọc phòng 301 / Phụ thu buffet',
+                    'e.g. Deposit for Room 301 / Breakfast surcharge',
+                  ),
+                  prefixIcon: const Icon(
                     Icons.description_outlined,
                     color: AppColors.goldDark,
                   ),
                 ),
                 validator: (value) {
                   if (value == null || value.trim().isEmpty) {
-                    return 'Vui lòng nhập lý do hoặc nội dung thu.';
+                    return context.tr(
+                      'Vui lòng nhập lý do hoặc nội dung thu.',
+                      'Please enter a payment description.',
+                    );
                   }
                   return null;
                 },
@@ -259,7 +313,10 @@ class _ManualTxSheetState extends ConsumerState<ManualTxSheet> {
               const SizedBox(height: 18),
               LuxuryButton(
                 key: const Key('manual_tx_submit_btn'),
-                label: 'Lưu Giao Dịch Vào Sổ Quỹ',
+                label: context.tr(
+                  'Lưu Giao Dịch Vào Sổ Quỹ',
+                  'Save Transaction to Ledger',
+                ),
                 icon: Icons.check_circle_outline_rounded,
                 variant: LuxuryButtonVariant.gold,
                 isLoading: _isSubmitting,
