@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:hotel_mobile_app/core/l10n/app_l10n.dart';
+import 'package:hotel_mobile_app/core/l10n/locale_provider.dart';
 import 'package:hotel_mobile_app/core/router/app_router.dart';
 import 'package:hotel_mobile_app/core/theme/app_theme.dart';
 import 'package:hotel_mobile_app/core/widgets/toast_helper.dart';
@@ -40,12 +43,17 @@ class _GrandHotelAppState extends ConsumerState<GrandHotelApp> {
   @override
   void initState() {
     super.initState();
-    Future.microtask(() => ref.read(authProvider.notifier).initialize());
+    Future.microtask(() {
+      ref.read(localeProvider.notifier).loadSavedLanguage();
+      ref.read(authProvider.notifier).initialize();
+    });
   }
 
   @override
   Widget build(BuildContext context) {
     final router = ref.watch(appRouterProvider);
+    final appLang = ref.watch(localeProvider);
+    AppL10n.current = appLang;
 
     ref.listen<AuthState>(authProvider, (previous, next) {
       final didExpire =
@@ -64,7 +72,7 @@ class _GrandHotelAppState extends ConsumerState<GrandHotelApp> {
         if (messenger == null) return;
         ToastHelper.showOnMessenger(
           messenger,
-          title: 'Phiên đăng nhập hết hạn',
+          title: appLang.isEnglish ? 'Session expired' : 'Phiên đăng nhập hết hạn',
           message: next.errorMessage!,
           type: ToastType.warning,
           duration: const Duration(seconds: 4),
@@ -74,6 +82,16 @@ class _GrandHotelAppState extends ConsumerState<GrandHotelApp> {
 
     return MaterialApp.router(
       title: 'Grand Hotel',
+      locale: appLang.locale,
+      supportedLocales: const [
+        Locale('vi'),
+        Locale('en'),
+      ],
+      localizationsDelegates: const [
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
       scaffoldMessengerKey: _scaffoldMessengerKey,
       debugShowCheckedModeBanner: false,
       scrollBehavior: const LuxuryScrollBehavior(),
