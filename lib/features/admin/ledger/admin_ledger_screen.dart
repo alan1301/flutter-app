@@ -74,8 +74,11 @@ class _AdminLedgerScreenState extends ConsumerState<AdminLedgerScreen> {
           tx.customerName.toLowerCase().contains(q) ||
           tx.type.toLowerCase().contains(q);
 
-      final matchesMethod =
-          _methodFilter == 'ALL' || tx.method == _methodFilter;
+      final matchesMethod = switch (_methodFilter) {
+        'ALL' => true,
+        PaymentMethod.creditCard => TransactionsState.isCardMethod(tx.method),
+        _ => tx.method == _methodFilter,
+      };
 
       final matchesStatus = switch (_statusFilter) {
         'ALL' => true,
@@ -172,6 +175,7 @@ class _AdminLedgerScreenState extends ConsumerState<AdminLedgerScreen> {
             .where(
               (b) =>
                   b.status == BookingStatus.pendingCheckIn ||
+                  b.status == BookingStatus.pendingPaymentVerification ||
                   b.status == BookingStatus.checkedIn,
             )
             .fold<double>(
@@ -214,6 +218,12 @@ class _AdminLedgerScreenState extends ConsumerState<AdminLedgerScreen> {
               cardTotal: txState.totalCard,
               cardCount: txState.cardApprovedCount,
               depositHolding: totalDepositHolding,
+              onTapPending: pendingCount > 0
+                  ? () => setState(
+                        () => _statusFilter =
+                            TransactionStatus.pendingConfirmation,
+                      )
+                  : null,
             ),
             const SizedBox(height: 14),
             _buildSearchAndFilters(pendingCount),
