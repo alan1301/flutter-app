@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:hotel_mobile_app/core/l10n/app_l10n.dart';
 import 'package:hotel_mobile_app/core/network/api_exception.dart';
 import 'package:hotel_mobile_app/core/providers/core_providers.dart';
 import 'package:hotel_mobile_app/features/auth/auth_repository.dart';
@@ -126,9 +127,12 @@ class AuthNotifier extends Notifier<AuthState> {
       if (fetched.isLocked) {
         await secureStorage.deleteToken();
         await prefs.clearSessionData();
-        state = const AuthState(
+        state = AuthState(
           status: AuthStatus.guest,
-          errorMessage: 'Tài khoản của bạn đã bị khóa hoặc vô hiệu hóa.',
+          errorMessage: AppL10n.tr(
+            'Tài khoản của bạn đã bị khóa hoặc vô hiệu hóa.',
+            'Your account has been locked or disabled.',
+          ),
         );
         return;
       }
@@ -209,7 +213,10 @@ class AuthNotifier extends Notifier<AuthState> {
     } catch (_) {
       state = state.copyWith(
         isLoading: false,
-        errorMessage: 'Không thể đăng nhập lúc này. Vui lòng thử lại.',
+        errorMessage: AppL10n.tr(
+          'Không thể đăng nhập lúc này. Vui lòng thử lại.',
+          'Unable to sign in right now. Please try again.',
+        ),
         isRateLimited: false,
       );
       return null;
@@ -245,7 +252,10 @@ class AuthNotifier extends Notifier<AuthState> {
     } catch (_) {
       state = state.copyWith(
         isLoading: false,
-        errorMessage: 'Không thể đăng ký tài khoản lúc này. Vui lòng thử lại.',
+        errorMessage: AppL10n.tr(
+          'Không thể đăng ký tài khoản lúc này. Vui lòng thử lại.',
+          'Unable to register your account right now. Please try again.',
+        ),
         isRateLimited: false,
       );
       return null;
@@ -287,7 +297,10 @@ class AuthNotifier extends Notifier<AuthState> {
     } catch (_) {
       state = state.copyWith(
         isLoading: false,
-        errorMessage: 'Không thể cập nhật hồ sơ lúc này. Vui lòng thử lại.',
+        errorMessage: AppL10n.tr(
+          'Không thể cập nhật hồ sơ lúc này. Vui lòng thử lại.',
+          'Unable to update your profile right now. Please try again.',
+        ),
         isRateLimited: false,
       );
       return null;
@@ -333,7 +346,10 @@ class AuthNotifier extends Notifier<AuthState> {
     if (!ref.mounted) return;
     state = AuthState(
       status: AuthStatus.guest,
-      errorMessage: 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.',
+      errorMessage: AppL10n.tr(
+        'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.',
+        'Your session has expired. Please sign in again.',
+      ),
       sessionExpiredCount: state.sessionExpiredCount + 1,
     );
   }
