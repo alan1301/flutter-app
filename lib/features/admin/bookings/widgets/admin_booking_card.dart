@@ -23,6 +23,7 @@ class AdminBookingCard extends StatelessWidget {
     required this.onCheckIn,
     required this.onCancel,
     required this.onCheckout,
+    this.onChangeRoom,
   });
 
   final BookingModel booking;
@@ -36,6 +37,7 @@ class AdminBookingCard extends StatelessWidget {
   final VoidCallback onCheckIn;
   final VoidCallback onCancel;
   final VoidCallback onCheckout;
+  final VoidCallback? onChangeRoom;
 
   @override
   Widget build(BuildContext context) {
@@ -115,6 +117,44 @@ class AdminBookingCard extends StatelessWidget {
                   fontSize: 11.5,
                   color: AppColors.statusInfoText,
                   fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+            if (booking.isPendingPaymentVerification) ...[
+              const SizedBox(height: 8),
+              Container(
+                key: Key('booking_pending_verify_pill_${booking.id}'),
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                decoration: BoxDecoration(
+                  color: AppColors.warningLight,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(
+                    color: AppColors.warning.withValues(alpha: 0.65),
+                  ),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.schedule_rounded,
+                      size: 14,
+                      color: AppColors.warningDark,
+                    ),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(
+                        context.tr(
+                          'Chờ duyệt giao dịch ở Sổ quỹ',
+                          'Awaiting ledger verification',
+                        ),
+                        style: const TextStyle(
+                          color: AppColors.warningDark,
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
@@ -288,7 +328,9 @@ class AdminBookingCard extends StatelessWidget {
                     isLoading: isCancelling,
                     onPressed: isAnyBusy ? null : onCancel,
                   ),
-                if (booking.isPendingCheckIn && canCheckInOut)
+                if ((booking.isPendingCheckIn ||
+                        booking.isPendingPaymentVerification) &&
+                    canCheckInOut)
                   LuxuryButton(
                     key: Key('booking_checkin_btn_${booking.id}'),
                     label: 'Check-in',
@@ -298,7 +340,23 @@ class AdminBookingCard extends StatelessWidget {
                     isLoading: isCheckingIn,
                     onPressed: isAnyBusy ? null : onCheckIn,
                   ),
-                if (booking.isPendingCheckIn && canCancel)
+                if ((booking.isHolding ||
+                        booking.isPendingPaymentVerification ||
+                        booking.isPendingCheckIn ||
+                        booking.isCheckedIn) &&
+                    canCheckInOut &&
+                    onChangeRoom != null)
+                  LuxuryButton(
+                    key: Key('booking_change_room_btn_${booking.id}'),
+                    label: context.tr('Đổi phòng', 'Change room'),
+                    icon: Icons.swap_horiz_rounded,
+                    variant: LuxuryButtonVariant.outlineGold,
+                    isSmall: true,
+                    onPressed: isAnyBusy ? null : onChangeRoom,
+                  ),
+                if ((booking.isPendingCheckIn ||
+                        booking.isPendingPaymentVerification) &&
+                    canCancel)
                   LuxuryButton(
                     key: Key('booking_cancel_btn_${booking.id}'),
                     label: context.tr('Hủy đơn', 'Cancel'),
