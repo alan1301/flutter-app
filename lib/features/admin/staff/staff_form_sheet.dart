@@ -8,6 +8,7 @@ import 'package:hotel_mobile_app/features/admin/permissions/roles_provider.dart'
 import 'package:hotel_mobile_app/features/admin/shell/admin_context_provider.dart';
 import 'package:hotel_mobile_app/features/admin/staff/staff_provider.dart';
 import 'package:hotel_mobile_app/features/admin/staff/staff_repository.dart';
+import 'package:hotel_mobile_app/features/admin/staff/widgets/staff_form_sections.dart';
 import 'package:hotel_mobile_app/models/role_model.dart';
 import 'package:hotel_mobile_app/models/user_model.dart';
 
@@ -81,8 +82,7 @@ class _StaffFormSheetState extends ConsumerState<StaffFormSheet> {
     _selectedRoleId =
         normInitial.isNotEmpty ? normInitial : 'ROLE_RECEPTIONIST';
 
-    _selectedStatus =
-        staff != null && staff.isLocked ? 'locked' : 'active';
+    _selectedStatus = staff != null && staff.isLocked ? 'locked' : 'active';
   }
 
   List<RoleModel> _availableRolesRaw() {
@@ -99,37 +99,6 @@ class _StaffFormSheetState extends ConsumerState<StaffFormSheet> {
     _emailController.dispose();
     _phoneController.dispose();
     super.dispose();
-  }
-
-  List<RoleModel> _buildSelectableRoles(
-    List<RoleModel> allRoles, {
-    required bool callerIsSysAdmin,
-  }) {
-    final filtered = allRoles.where((r) {
-      final norm = RbacHelper.normalizeRoleId(r.id);
-      if (norm == 'ROLE_USER') return false;
-      if (norm == 'ROLE_SYSADMIN' && !callerIsSysAdmin && !_isEditingSysAdmin) {
-        return false;
-      }
-      return true;
-    }).toList();
-
-    if (!filtered.any(
-      (r) => RbacHelper.normalizeRoleId(r.id) == _selectedRoleId,
-    )) {
-      final fallbackName = widget.staffToEdit?.roleName.isNotEmpty == true
-          ? widget.staffToEdit!.roleName
-          : _selectedRoleId;
-      filtered.add(
-        RoleModel(
-          id: _selectedRoleId,
-          name: fallbackName,
-          badgeColor: '#64748b',
-        ),
-      );
-    }
-
-    return filtered;
   }
 
   Future<void> _submit(List<RoleModel> roleOptions) async {
@@ -195,9 +164,12 @@ class _StaffFormSheetState extends ConsumerState<StaffFormSheet> {
         ? rolesFromProvider
         : adminCtx.rolesConfig;
 
-    final roleOptions = _buildSelectableRoles(
-      allRoles,
+    final roleOptions = buildSelectableStaffRoles(
+      allRoles: allRoles,
+      selectedRoleId: _selectedRoleId,
       callerIsSysAdmin: adminCtx.isSysAdminUser,
+      isEditingSysAdmin: _isEditingSysAdmin,
+      staffToEdit: widget.staffToEdit,
     );
     final effectiveSelectedRole = roleOptions.any(
       (r) => RbacHelper.normalizeRoleId(r.id) == _selectedRoleId,
@@ -214,72 +186,11 @@ class _StaffFormSheetState extends ConsumerState<StaffFormSheet> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Center(
-                child: Container(
-                  width: 44,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: AppColors.borderColor,
-                    borderRadius: BorderRadius.circular(99),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 14),
-              Row(
-                children: [
-                  Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: AppColors.navyDark,
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(
-                        color: AppColors.goldPrimary.withValues(alpha: 0.6),
-                      ),
-                    ),
-                    alignment: Alignment.center,
-                    child: Icon(
-                      _isEditing
-                          ? Icons.manage_accounts_rounded
-                          : Icons.person_add_alt_1_rounded,
-                      color: AppColors.goldPrimary,
-                      size: 20,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          _isEditing
-                              ? 'Chỉnh Sửa Nhân Sự — ${widget.staffToEdit!.displayName}'
-                              : 'Thêm Nhân Sự Mới',
-                          style: const TextStyle(
-                            color: AppColors.navyDark,
-                            fontSize: 16,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                        Text(
-                          _isEditing
-                              ? 'Cập nhật hồ sơ & phân gán vai trò'
-                              : 'Cấp tài khoản đăng nhập hệ thống quản trị',
-                          style: const TextStyle(
-                            color: AppColors.textMuted,
-                            fontSize: 12,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  IconButton(
-                    tooltip: 'Đóng',
-                    onPressed:
-                        _isSubmitting ? null : () => Navigator.of(context).pop(),
-                    icon: const Icon(Icons.close_rounded),
-                  ),
-                ],
+              StaffFormHeader(
+                isEditing: _isEditing,
+                staffDisplayName: widget.staffToEdit?.displayName,
+                isSubmitting: _isSubmitting,
+                onClose: () => Navigator.of(context).pop(),
               ),
               const SizedBox(height: 16),
               TextFormField(
@@ -407,92 +318,15 @@ class _StaffFormSheetState extends ConsumerState<StaffFormSheet> {
                 },
               ),
               const SizedBox(height: 12),
-              DropdownButtonFormField<String>(
-                key: const Key('staff_form_role_field'),
-                initialValue: effectiveSelectedRole,
-                isExpanded: true,
-                decoration: const InputDecoration(
-                  labelText: 'Phân Gán Vai Trò *',
-                  prefixIcon: Icon(
-                    Icons.shield_outlined,
-                    color: AppColors.goldDark,
-                  ),
-                ),
-                items: roleOptions
-                    .map(
-                      (r) => DropdownMenuItem<String>(
-                        value: RbacHelper.normalizeRoleId(r.id),
-                        child: Row(
-                          children: [
-                            Container(
-                              width: 10,
-                              height: 10,
-                              decoration: BoxDecoration(
-                                color: AppColors.parseHexColor(r.badgeColor),
-                                shape: BoxShape.circle,
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                r.name.isNotEmpty ? r.name : r.id,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    )
-                    .toList(growable: false),
-                onChanged: (_isSubmitting || _isEditingSysAdmin)
-                    ? null
-                    : (val) {
-                        if (val != null) {
-                          setState(() => _selectedRoleId = val);
-                        }
-                      },
+              StaffRoleAndStatusFields(
+                roleOptions: roleOptions,
+                effectiveSelectedRole: effectiveSelectedRole,
+                selectedStatus: _selectedStatus,
+                isDisabled: _isSubmitting || _isEditingSysAdmin,
+                isEditingSysAdmin: _isEditingSysAdmin,
+                onRoleChanged: (val) => setState(() => _selectedRoleId = val),
+                onStatusChanged: (val) => setState(() => _selectedStatus = val),
               ),
-              const SizedBox(height: 12),
-              DropdownButtonFormField<String>(
-                key: const Key('staff_form_status_field'),
-                initialValue: _selectedStatus,
-                isExpanded: true,
-                decoration: const InputDecoration(
-                  labelText: 'Trạng Thái Tài Khoản',
-                  prefixIcon: Icon(
-                    Icons.verified_user_outlined,
-                    color: AppColors.goldDark,
-                  ),
-                ),
-                items: const [
-                  DropdownMenuItem<String>(
-                    value: 'active',
-                    child: Text('Đang hoạt động'),
-                  ),
-                  DropdownMenuItem<String>(
-                    value: 'locked',
-                    child: Text('Tạm khóa'),
-                  ),
-                ],
-                onChanged: (_isSubmitting || _isEditingSysAdmin)
-                    ? null
-                    : (val) {
-                        if (val != null) {
-                          setState(() => _selectedStatus = val);
-                        }
-                      },
-              ),
-              if (_isEditingSysAdmin) ...[
-                const SizedBox(height: 8),
-                const Text(
-                  'Tài khoản SysAdmin được bảo vệ: không thể hạ cấp vai trò hoặc tạm khóa.',
-                  style: TextStyle(
-                    color: AppColors.warningDark,
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
               const SizedBox(height: 18),
               LuxuryButton(
                 key: const Key('staff_form_submit_btn'),
