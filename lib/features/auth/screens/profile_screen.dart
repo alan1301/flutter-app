@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:hotel_mobile_app/core/l10n/app_l10n.dart';
+import 'package:hotel_mobile_app/core/l10n/domain_l10n.dart';
 import 'package:hotel_mobile_app/core/router/app_router.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
 import 'package:hotel_mobile_app/core/utils/date_formatter.dart';
 import 'package:hotel_mobile_app/core/utils/form_validators.dart';
+import 'package:hotel_mobile_app/core/widgets/language_switcher.dart';
 import 'package:hotel_mobile_app/core/widgets/luxury_button.dart';
 import 'package:hotel_mobile_app/core/widgets/toast_helper.dart';
 import 'package:hotel_mobile_app/features/auth/auth_provider.dart';
@@ -158,8 +161,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     });
     ToastHelper.success(
       context,
-      'Thông tin cá nhân và ảnh CCCD đã được lưu trữ thành công.',
-      title: 'Cập nhật hồ sơ thành công',
+      context.tr(
+        'Thông tin cá nhân và ảnh CCCD đã được lưu trữ thành công.',
+        'Your personal details and ID photos have been saved.',
+      ),
+      title: context.tr('Cập nhật hồ sơ thành công', 'Profile updated'),
     );
   }
 
@@ -168,14 +174,17 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
-          title: const Text('Xác nhận đăng xuất'),
-          content: const Text(
-            'Quý khách có chắc chắn muốn đăng xuất khỏi tài khoản Grand Hotel?',
+          title: Text(context.tr('Xác nhận đăng xuất', 'Confirm sign out')),
+          content: Text(
+            context.tr(
+              'Quý khách có chắc chắn muốn đăng xuất khỏi tài khoản Grand Hotel?',
+              'Are you sure you want to sign out of your Grand Hotel account?',
+            ),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: const Text('Hủy'),
+              child: Text(context.tr('Hủy', 'Cancel')),
             ),
             ElevatedButton(
               onPressed: () => Navigator.of(dialogContext).pop(true),
@@ -183,7 +192,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 backgroundColor: AppColors.danger,
                 foregroundColor: Colors.white,
               ),
-              child: const Text('Đăng xuất'),
+              child: Text(context.tr('Đăng xuất', 'Sign out')),
             ),
           ],
         );
@@ -195,8 +204,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     if (!mounted) return;
     ToastHelper.info(
       context,
-      'Quý khách đã đăng xuất an toàn khỏi hệ thống.',
-      title: 'Đã đăng xuất',
+      context.tr(
+        'Quý khách đã đăng xuất an toàn khỏi hệ thống.',
+        'You have safely signed out.',
+      ),
+      title: context.tr('Đã đăng xuất', 'Signed out'),
     );
     context.go(AppRoutes.explore);
   }
@@ -217,12 +229,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     if (user == null) {
       return Scaffold(
         backgroundColor: AppColors.backgroundLight,
-        appBar: AppBar(title: const Text('HỒ SƠ CÁ NHÂN')),
+        appBar: AppBar(title: Text(context.tr('HỒ SƠ CÁ NHÂN', 'PROFILE'))),
         body: Center(
           child: Padding(
             padding: const EdgeInsets.all(24),
             child: LuxuryButton(
-              label: 'Đăng nhập ngay',
+              label: context.tr('Đăng nhập ngay', 'Sign in now'),
               variant: LuxuryButtonVariant.gold,
               onPressed: () => context.go(AppRoutes.login),
             ),
@@ -242,7 +254,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       backgroundColor: AppColors.backgroundLight,
       appBar: AppBar(
         automaticallyImplyLeading: !widget.embeddedInShell,
-        title: const Text('HỒ SƠ & ĐỊNH DANH'),
+        title: Text(context.tr('HỒ SƠ & ĐỊNH DANH', 'PROFILE & IDENTITY')),
         leading: widget.embeddedInShell
             ? null
             : IconButton(
@@ -269,6 +281,43 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   hasVerifiedCccd: hasVerifiedCccd,
                   hasNumberOnly: hasNumberOnly,
                 ),
+                const SizedBox(height: 16),
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 18,
+                      vertical: 14,
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.language_rounded,
+                          color: AppColors.primary,
+                          size: 20,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            context.tr('Ngôn ngữ hiển thị', 'Display Language'),
+                            style: Theme.of(context)
+                                .textTheme
+                                .titleSmall
+                                ?.copyWith(
+                                  color: AppColors.navyDark,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        const LanguageSwitcher(dense: true),
+                      ],
+                    ),
+                  ),
+                ),
+                if (!user.hasAdminAccess) ...[
+                  const SizedBox(height: 16),
+                  ProfileLoyaltySummaryCard(user: user),
+                ],
                 if (user.hasAdminAccess) ...[
                   const SizedBox(height: 16),
                   ProfileAdminAccessCard(
@@ -292,9 +341,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        const ProfileSectionHeader(
+                        ProfileSectionHeader(
                           icon: Icons.person_outline_rounded,
-                          title: '1. Thông tin liên hệ',
+                          title: context.tr(
+                            '1. Thông tin liên hệ',
+                            '1. Contact Information',
+                          ),
                         ),
                         const SizedBox(height: 16),
                         TextFormField(
@@ -303,16 +355,19 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                           enabled: !authState.isLoading,
                           textCapitalization: TextCapitalization.characters,
                           inputFormatters: [UpperCaseTextFormatter()],
-                          decoration: const InputDecoration(
-                            labelText: 'Họ và tên *',
-                            prefixIcon: Icon(
+                          decoration: InputDecoration(
+                            labelText: context.tr('Họ và tên *', 'Full name *'),
+                            prefixIcon: const Icon(
                               Icons.badge_outlined,
                               color: AppColors.goldDark,
                             ),
                           ),
                           validator: (value) {
                             if (value == null || value.trim().isEmpty) {
-                              return 'Vui lòng nhập họ và tên.';
+                              return context.tr(
+                                'Vui lòng nhập họ và tên.',
+                                'Please enter your full name.',
+                              );
                             }
                             return null;
                           },
@@ -323,9 +378,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                           controller: _phoneController,
                           enabled: !authState.isLoading,
                           keyboardType: TextInputType.phone,
-                          decoration: const InputDecoration(
-                            labelText: 'Số điện thoại *',
-                            prefixIcon: Icon(
+                          decoration: InputDecoration(
+                            labelText:
+                                context.tr('Số điện thoại *', 'Phone number *'),
+                            prefixIcon: const Icon(
                               Icons.phone_outlined,
                               color: AppColors.goldDark,
                             ),
@@ -333,6 +389,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                           validator: (value) => FormValidators.validateVnPhone(
                             value,
                             required: true,
+                            isEn: context.isEn,
                           ),
                         ),
                         const SizedBox(height: 14),
@@ -341,7 +398,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                           controller: _emailController,
                           readOnly: true,
                           decoration: InputDecoration(
-                            labelText: 'Email / Tài khoản',
+                            labelText:
+                                context.tr('Email / Tài khoản', 'Email / Account'),
                             fillColor: const Color(0xFFF1F5F9),
                             prefixIcon: const Icon(
                               Icons.email_outlined,
@@ -365,10 +423,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                   initialDate: DateTime(1995, 1, 1),
                                   firstDate: DateTime(1920, 1, 1),
                                 ),
-                                decoration: const InputDecoration(
-                                  labelText: 'Ngày sinh',
+                                decoration: InputDecoration(
+                                  labelText:
+                                      context.tr('Ngày sinh', 'Date of birth'),
                                   hintText: 'dd/MM/yyyy',
-                                  prefixIcon: Icon(
+                                  prefixIcon: const Icon(
                                     Icons.calendar_today_outlined,
                                     color: AppColors.goldDark,
                                     size: 19,
@@ -382,14 +441,19 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                               child: DropdownButtonFormField<String>(
                                 key: ValueKey('profile_gender_$_gender'),
                                 initialValue: _gender,
-                                decoration: const InputDecoration(
-                                  labelText: 'Giới tính',
+                                decoration: InputDecoration(
+                                  labelText: context.tr('Giới tính', 'Gender'),
                                 ),
                                 items: _genderOptions
                                     .map(
                                       (option) => DropdownMenuItem<String>(
                                         value: option,
-                                        child: Text(option),
+                                        child: Text(
+                                          DomainL10n.gender(
+                                            option,
+                                            isEn: context.isEn,
+                                          ),
+                                        ),
                                       ),
                                     )
                                     .toList(),
@@ -409,9 +473,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                           key: const Key('profile_nationality_field'),
                           controller: _nationalityController,
                           enabled: !authState.isLoading,
-                          decoration: const InputDecoration(
-                            labelText: 'Quốc tịch',
-                            prefixIcon: Icon(
+                          decoration: InputDecoration(
+                            labelText: context.tr('Quốc tịch', 'Nationality'),
+                            prefixIcon: const Icon(
                               Icons.public_rounded,
                               color: AppColors.goldDark,
                             ),
@@ -422,18 +486,24 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                           key: const Key('profile_address_field'),
                           controller: _addressController,
                           enabled: !authState.isLoading,
-                          decoration: const InputDecoration(
-                            labelText: 'Địa chỉ thường trú',
-                            prefixIcon: Icon(
+                          decoration: InputDecoration(
+                            labelText: context.tr(
+                              'Địa chỉ thường trú',
+                              'Permanent address',
+                            ),
+                            prefixIcon: const Icon(
                               Icons.location_on_outlined,
                               color: AppColors.goldDark,
                             ),
                           ),
                         ),
                         const SizedBox(height: 24),
-                        const ProfileSectionHeader(
+                        ProfileSectionHeader(
                           icon: Icons.credit_card_rounded,
-                          title: '2. Định danh CCCD & Ảnh chụp',
+                          title: context.tr(
+                            '2. Định danh CCCD & Ảnh chụp',
+                            '2. National ID / Passport & Photos',
+                          ),
                         ),
                         const SizedBox(height: 16),
                         TextFormField(
@@ -445,10 +515,13 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                             fontWeight: FontWeight.w700,
                             letterSpacing: 1.0,
                           ),
-                          decoration: const InputDecoration(
-                            labelText: 'Số CCCD (9 hoặc 12 số)',
+                          decoration: InputDecoration(
+                            labelText: context.tr(
+                              'Số CCCD (9 hoặc 12 số)',
+                              'ID Number (9 or 12 digits)',
+                            ),
                             counterText: '',
-                            prefixIcon: Icon(
+                            prefixIcon: const Icon(
                               Icons.badge_rounded,
                               color: AppColors.goldDark,
                             ),
@@ -456,6 +529,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                           validator: (value) => FormValidators.validateCccd(
                             value,
                             required: false,
+                            isEn: context.isEn,
                           ),
                         ),
                         const SizedBox(height: 14),
@@ -469,10 +543,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                             initialDate: DateTime(2022, 1, 1),
                             firstDate: DateTime(1970, 1, 1),
                           ),
-                          decoration: const InputDecoration(
-                            labelText: 'Ngày cấp CCCD',
+                          decoration: InputDecoration(
+                            labelText: context.tr('Ngày cấp CCCD', 'Issue date'),
                             hintText: 'dd/MM/yyyy',
-                            prefixIcon: Icon(
+                            prefixIcon: const Icon(
                               Icons.event_available_outlined,
                               color: AppColors.goldDark,
                             ),
@@ -483,9 +557,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                           key: const Key('profile_cccd_place_field'),
                           controller: _cccdPlaceController,
                           enabled: !authState.isLoading,
-                          decoration: const InputDecoration(
-                            labelText: 'Nơi cấp CCCD',
-                            prefixIcon: Icon(
+                          decoration: InputDecoration(
+                            labelText:
+                                context.tr('Nơi cấp CCCD', 'Issuing authority'),
+                            prefixIcon: const Icon(
                               Icons.account_balance_outlined,
                               color: AppColors.goldDark,
                             ),
@@ -497,7 +572,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                             Expanded(
                               child: CccdUploadPicker(
                                 key: const Key('profile_cccd_front_picker'),
-                                label: 'Đổi CCCD Mặt Trước',
+                                label: context.tr(
+                                  'Đổi CCCD Mặt Trước',
+                                  'Update ID Front',
+                                ),
                                 imageBase64: _cccdFrontBase64,
                                 enabled: !authState.isLoading,
                                 onImageChanged: (val) =>
@@ -508,7 +586,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                             Expanded(
                               child: CccdUploadPicker(
                                 key: const Key('profile_cccd_back_picker'),
-                                label: 'Đổi CCCD Mặt Sau',
+                                label: context.tr(
+                                  'Đổi CCCD Mặt Sau',
+                                  'Update ID Back',
+                                ),
                                 imageBase64: _cccdBackBase64,
                                 enabled: !authState.isLoading,
                                 onImageChanged: (val) =>
@@ -521,8 +602,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                         LuxuryButton(
                           key: const Key('profile_save_btn'),
                           label: authState.isLoading
-                              ? 'Đang lưu hồ sơ...'
-                              : 'Lưu Thay Đổi Hồ Sơ',
+                              ? context.tr('Đang lưu hồ sơ...', 'Saving...')
+                              : context.tr(
+                                  'Lưu Thay Đổi Hồ Sơ',
+                                  'Save Profile Changes',
+                                ),
                           icon: Icons.save_rounded,
                           variant: LuxuryButtonVariant.gold,
                           isLoading: authState.isLoading,
@@ -537,7 +621,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 const SizedBox(height: 18),
                 LuxuryButton(
                   key: const Key('profile_logout_btn'),
-                  label: 'Đăng Xuất',
+                  label: context.tr('Đăng Xuất', 'Sign Out'),
                   icon: Icons.logout_rounded,
                   variant: LuxuryButtonVariant.danger,
                   fullWidth: true,
