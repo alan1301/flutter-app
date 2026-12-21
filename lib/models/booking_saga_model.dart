@@ -1,3 +1,4 @@
+import 'package:hotel_mobile_app/core/l10n/app_l10n.dart';
 import 'package:hotel_mobile_app/models/json_helpers.dart';
 
 /// Vietnamese display names for distributed booking Saga execution steps.
@@ -22,6 +23,28 @@ const Map<String, String> kSagaStepLabelsVi = {
   'RELEASE_ROOM_NIGHTS': 'Giải phóng khóa đêm phòng',
 };
 
+/// English display names for distributed booking Saga execution steps.
+const Map<String, String> kSagaStepLabelsEn = {
+  'LOCK_INVENTORY': 'Lock room-night inventory',
+  'CREATE_BOOKING': 'Create booking record',
+  'INITIALIZE_PAYMENT': 'Initialize payment / room hold',
+  'SYNC_ROOM_STATUS': 'Sync room status',
+  'VALIDATE_HOLD': 'Validate active hold',
+  'CONFIRM_PAYMENT_TX': 'Record VietQR transaction',
+  'CONFIRM_PAYMENT': 'Confirm deposit payment',
+  'CONFIRM_LOCKS': 'Finalize room-night locks',
+  'UPDATE_BOOKING_STATUS': 'Update booking -> Pending check-in',
+  'COMPENSATE_PAYMENT': 'Compensate: Cancel pending payment',
+  'CANCEL_BOOKING_RECORD': 'Compensate: Cancel / expire booking',
+  'RELEASE_LOCKS': 'Compensate: Release room-night locks',
+  'ACQUIRE_ROOM_NIGHTS': 'Lock room-night schedule',
+  'INIT_PAYMENT': 'Initialize VietQR payment',
+  'SYNC_AND_NOTIFY': 'Sync status & notify',
+  'COMPENSATE_BOOKING': 'Compensate: Mark booking failed / cancelled',
+  'COMPENSATE_ROOM_NIGHTS': 'Compensate: Release locked nights',
+  'RELEASE_ROOM_NIGHTS': 'Release room-night locks',
+};
+
 /// Vietnamese display names for Saga orchestration types.
 const Map<String, String> kSagaTypeLabelsVi = {
   'CREATE_BOOKING': 'Tạo đơn đặt phòng',
@@ -33,10 +56,27 @@ const Map<String, String> kSagaTypeLabelsVi = {
   'CHANGE_ROOM': 'Đổi phòng lưu trú',
 };
 
+/// English display names for Saga orchestration types.
+const Map<String, String> kSagaTypeLabelsEn = {
+  'CREATE_BOOKING': 'Create booking',
+  'ONLINE_VIETQR_BOOKING': 'Online VietQR booking',
+  'DIRECT_BOOKING': 'Direct booking',
+  'CONFIRM_PAYMENT': 'Confirm payment',
+  'CANCEL_BOOKING': 'Cancel booking',
+  'EXPIRE_HOLD': 'Expire room hold',
+  'CHANGE_ROOM': 'Change room',
+};
+
 /// Vietnamese display names for Saga step execution directions.
 const Map<String, String> kSagaStepActionLabelsVi = {
   'FORWARD': 'Thực thi',
   'COMPENSATE': 'Hoàn tác',
+};
+
+/// English display names for Saga step execution directions.
+const Map<String, String> kSagaStepActionLabelsEn = {
+  'FORWARD': 'Execute',
+  'COMPENSATE': 'Compensate',
 };
 
 /// Single step entry inside `BookingSaga.steps[]`.
@@ -66,8 +106,21 @@ class SagaStepLog {
   final DateTime? timestamp;
 
   String get displayLabel => kSagaStepLabelsVi[stepName] ?? stepName;
+  String localizedLabel({bool? isEn}) {
+    final useEn = isEn ?? AppL10n.isEn;
+    return (useEn ? kSagaStepLabelsEn[stepName] : kSagaStepLabelsVi[stepName]) ??
+        stepName;
+  }
+
   String get displayAction =>
       kSagaStepActionLabelsVi[action.toUpperCase()] ?? action;
+  String localizedAction({bool? isEn}) {
+    final key = action.toUpperCase();
+    final useEn = isEn ?? AppL10n.isEn;
+    return (useEn ? kSagaStepActionLabelsEn[key] : kSagaStepActionLabelsVi[key]) ??
+        action;
+  }
+
   bool get isCompensate => action.toUpperCase() == 'COMPENSATE';
 }
 
@@ -135,8 +188,21 @@ class BookingSagaModel {
 
   String get displaySagaType =>
       kSagaTypeLabelsVi[sagaType.toUpperCase()] ?? sagaType;
+  String localizedSagaType({bool? isEn}) {
+    final key = sagaType.toUpperCase();
+    final useEn = isEn ?? AppL10n.isEn;
+    return (useEn ? kSagaTypeLabelsEn[key] : kSagaTypeLabelsVi[key]) ?? sagaType;
+  }
+
   String get displayCurrentStep =>
       kSagaStepLabelsVi[currentStep] ?? currentStep;
+  String localizedCurrentStep({bool? isEn}) {
+    final useEn = isEn ?? AppL10n.isEn;
+    return (useEn
+            ? kSagaStepLabelsEn[currentStep]
+            : kSagaStepLabelsVi[currentStep]) ??
+        currentStep;
+  }
 
   int? get durationMs {
     if (createdAt == null || updatedAt == null) return null;
