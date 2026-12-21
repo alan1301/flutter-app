@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:hotel_mobile_app/core/l10n/app_l10n.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
 import 'package:hotel_mobile_app/core/utils/currency_formatter.dart';
 import 'package:hotel_mobile_app/features/admin/dashboard/revenue_calculator.dart';
@@ -25,10 +26,13 @@ class DashboardFinancialKpiGrid extends StatelessWidget {
       if (canViewRev)
         _KpiCard(
           key: const Key('kpi_net_revenue'),
-          label: 'Tổng Doanh Thu Thuần',
+          label: context.tr('Tổng Doanh Thu Thuần', 'Total Net Revenue'),
           value: CurrencyFormatter.formatVND(summary.totalRevenue),
-          subtitle: 'Lũy kế theo bộ lọc',
-          badgeText: summary.yoyGrowthText,
+          subtitle: context.tr('Lũy kế theo bộ lọc', 'Filtered cumulative total'),
+          badgeText: _KpiCard._localizeGrowthBadge(
+            context,
+            summary.yoyGrowthText,
+          ),
           accentColor: AppColors.goldDark,
           iconBgColor: AppColors.goldLight,
           icon: Icons.monetization_on_outlined,
@@ -36,10 +40,12 @@ class DashboardFinancialKpiGrid extends StatelessWidget {
       if (canViewRev)
         _KpiCard(
           key: const Key('kpi_room_vs_service'),
-          label: 'Tiền Phòng vs Dịch Vụ',
+          label: context.tr('Tiền Phòng vs Dịch Vụ', 'Room vs. Services'),
           value: CurrencyFormatter.formatVND(summary.roomRevenue),
-          subtitle:
-              'Dịch vụ & Minibar: ${CurrencyFormatter.formatVND(summary.serviceRevenue)} ($servicePct%)',
+          subtitle: context.tr(
+            'Dịch vụ & Minibar: ${CurrencyFormatter.formatVND(summary.serviceRevenue)} ($servicePct%)',
+            'Services & Minibar: ${CurrencyFormatter.formatVND(summary.serviceRevenue)} ($servicePct%)',
+          ),
           accentColor: AppColors.info,
           iconBgColor: AppColors.infoLight,
           icon: Icons.apartment_rounded,
@@ -47,9 +53,18 @@ class DashboardFinancialKpiGrid extends StatelessWidget {
       if (canViewKpi)
         _KpiCard(
           key: const Key('kpi_nights_occ'),
-          label: 'Số Đêm Phòng & Lấp Đầy',
-          value: '${CurrencyFormatter.formatNumber(summary.totalNights)} Đêm',
-          subtitle: 'Tỷ lệ lấp đầy TB: ${summary.avgOcc}%',
+          label: context.tr(
+            'Số Đêm Phòng & Lấp Đầy',
+            'Room Nights & Occupancy',
+          ),
+          value: context.tr(
+            '${CurrencyFormatter.formatNumber(summary.totalNights)} Đêm',
+            '${CurrencyFormatter.formatNumber(summary.totalNights)} Nights',
+          ),
+          subtitle: context.tr(
+            'Tỷ lệ lấp đầy TB: ${summary.avgOcc}%',
+            'Avg occupancy: ${summary.avgOcc}%',
+          ),
           accentColor: AppColors.emeraldAction,
           iconBgColor: AppColors.successLight,
           icon: Icons.bed_rounded,
@@ -57,9 +72,12 @@ class DashboardFinancialKpiGrid extends StatelessWidget {
       if (canViewRev)
         _KpiCard(
           key: const Key('kpi_adr_revpar'),
-          label: 'Chỉ Số ADR & RevPAR',
+          label: context.tr('Chỉ Số ADR & RevPAR', 'ADR & RevPAR'),
           value: 'ADR: ${CurrencyFormatter.formatVND(summary.adr)}',
-          subtitle: 'RevPAR: ${CurrencyFormatter.formatVND(summary.revPar)} / phòng',
+          subtitle: context.tr(
+            'RevPAR: ${CurrencyFormatter.formatVND(summary.revPar)} / phòng',
+            'RevPAR: ${CurrencyFormatter.formatVND(summary.revPar)} / room',
+          ),
           accentColor: AppColors.purpleDark,
           iconBgColor: AppColors.purpleLight,
           icon: Icons.pie_chart_outline_rounded,
@@ -67,10 +85,18 @@ class DashboardFinancialKpiGrid extends StatelessWidget {
       if (canViewRev)
         _KpiCard(
           key: const Key('kpi_deposit_settled'),
-          label: 'Dòng Tiền Cọc & Thực Thu',
-          value: 'Cọc: ${CurrencyFormatter.formatVND(summary.depositCollected)}',
-          subtitle:
-              'Thực thu thanh toán: ${CurrencyFormatter.formatVND(summary.settledRevenue)}',
+          label: context.tr(
+            'Dòng Tiền Cọc & Thực Thu',
+            'Deposits & Settled Cash',
+          ),
+          value: context.tr(
+            'Cọc: ${CurrencyFormatter.formatVND(summary.depositCollected)}',
+            'Deposit: ${CurrencyFormatter.formatVND(summary.depositCollected)}',
+          ),
+          subtitle: context.tr(
+            'Thực thu thanh toán: ${CurrencyFormatter.formatVND(summary.settledRevenue)}',
+            'Settled revenue: ${CurrencyFormatter.formatVND(summary.settledRevenue)}',
+          ),
           accentColor: AppColors.warningDark,
           iconBgColor: AppColors.warningLight,
           icon: Icons.account_balance_wallet_outlined,
@@ -101,9 +127,9 @@ class DashboardRoomStatusKpiGrid extends StatelessWidget {
       if (canViewKpi)
         _KpiCard(
           key: const Key('kpi_total_rooms'),
-          label: 'Tổng Số Phòng',
+          label: context.tr('Tổng Số Phòng', 'Total Rooms'),
           value: '${kpis.totalRooms}',
-          subtitle: 'Hệ thống phòng lưu trú',
+          subtitle: context.tr('Hệ thống phòng lưu trú', 'Room inventory'),
           accentColor: AppColors.infoDark,
           iconBgColor: AppColors.infoLight,
           icon: Icons.domain_rounded,
@@ -111,9 +137,12 @@ class DashboardRoomStatusKpiGrid extends StatelessWidget {
       if (canViewKpi)
         _KpiCard(
           key: const Key('kpi_available_rooms'),
-          label: 'Phòng Đang Trống',
+          label: context.tr('Phòng Đang Trống', 'Available Rooms'),
           value: '${kpis.availableRooms}',
-          subtitle: '${kpis.reservedRooms} phòng đang chờ nhận',
+          subtitle: context.tr(
+            '${kpis.reservedRooms} phòng đang chờ nhận',
+            '${kpis.reservedRooms} reserved awaiting check-in',
+          ),
           accentColor: AppColors.success,
           iconBgColor: AppColors.successLight,
           icon: Icons.meeting_room_outlined,
@@ -121,9 +150,12 @@ class DashboardRoomStatusKpiGrid extends StatelessWidget {
       if (canViewKpi)
         _KpiCard(
           key: const Key('kpi_occupied_rooms'),
-          label: 'Phòng Đang Thuê',
+          label: context.tr('Phòng Đang Thuê', 'Occupied Rooms'),
           value: '${kpis.occupiedRooms}',
-          subtitle: 'Tỷ lệ lấp đầy: ${kpis.occRate}%',
+          subtitle: context.tr(
+            'Tỷ lệ lấp đầy: ${kpis.occRate}%',
+            'Occupancy rate: ${kpis.occRate}%',
+          ),
           accentColor: AppColors.danger,
           iconBgColor: AppColors.dangerLight,
           icon: Icons.how_to_reg_rounded,
@@ -131,10 +163,12 @@ class DashboardRoomStatusKpiGrid extends StatelessWidget {
       if (canViewRev)
         _KpiCard(
           key: const Key('kpi_total_collected'),
-          label: 'Thực Thu Tiền Về',
+          label: context.tr('Thực Thu Tiền Về', 'Cash Collected'),
           value: CurrencyFormatter.formatVND(kpis.totalCollected),
-          subtitle:
-              'Cọc đang giữ: ${CurrencyFormatter.formatVND(kpis.totalDepositHolding)}',
+          subtitle: context.tr(
+            'Cọc đang giữ: ${CurrencyFormatter.formatVND(kpis.totalDepositHolding)}',
+            'Deposits held: ${CurrencyFormatter.formatVND(kpis.totalDepositHolding)}',
+          ),
           accentColor: AppColors.goldDark,
           iconBgColor: AppColors.goldLight,
           icon: Icons.savings_outlined,
@@ -191,6 +225,18 @@ class _KpiCard extends StatelessWidget {
   final Color iconBgColor;
   final IconData icon;
   final String? badgeText;
+
+  static String _localizeGrowthBadge(BuildContext context, String raw) {
+    if (!context.isEn) return raw;
+    if (raw == 'Năm Cơ Sở') return 'Base Year';
+    if (raw == 'Chưa có dữ liệu năm trước') return 'No prior-year data';
+    if (raw == 'Dữ liệu thực tế 2026') return '2026 actuals';
+    if (raw == 'Tổng Hợp 3 Năm') return '3-Year Summary';
+    if (raw.endsWith('Lũy Kế')) {
+      return raw.replaceFirst('Lũy Kế', 'Cumulative');
+    }
+    return raw;
+  }
 
   @override
   Widget build(BuildContext context) {
