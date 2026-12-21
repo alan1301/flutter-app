@@ -13,11 +13,15 @@ class CheckoutAddonLine {
     required this.name,
     required this.detail,
     required this.lineTotal,
+    this.isPerNight = false,
+    this.unitPrice = 0.0,
   });
 
   final String name;
   final String detail;
   final double lineTotal;
+  final bool isPerNight;
+  final double unitPrice;
 }
 
 /// Pure billing calculation helper for checkout totals, deposits, and remaining balance.
@@ -29,6 +33,8 @@ class CheckoutBillSummary {
     required this.addonLines,
     required this.addonsTotal,
     required this.minibar,
+    this.loyaltyDiscountPercent = 0,
+    this.loyaltyDiscountAmount = 0.0,
     required this.grandTotal,
     required this.depositPaid,
     required this.pendingDeposit,
@@ -58,6 +64,8 @@ class CheckoutBillSummary {
               ? '$nights ngày x ${CurrencyFormatter.formatVND(unitPrice)}'
               : 'Gói dịch vụ theo đơn',
           lineTotal: lineTotal,
+          isPerNight: isPerNight,
+          unitPrice: unitPrice,
         ),
       );
     }
@@ -65,6 +73,12 @@ class CheckoutBillSummary {
     final existingMinibar = (booking != null && booking.minibar > 0)
         ? booking.minibar
         : 0.0;
+    final loyaltyDiscountPercent =
+        booking != null ? booking.loyaltyDiscountPercent : 0;
+    final loyaltyDiscountAmount =
+        (booking != null && booking.loyaltyDiscountAmount > 0)
+            ? booking.loyaltyDiscountAmount
+            : 0.0;
     final minibar = minibarOverride != null
         ? (minibarOverride >= 0 ? minibarOverride : 0.0)
         : existingMinibar;
@@ -75,13 +89,17 @@ class CheckoutBillSummary {
         final baseTotal = math.max(0.0, booking.totalAmount - existingMinibar);
         grandTotal = baseTotal + minibar;
       } else if (minibar > 0 &&
-          (booking.totalAmount - (roomTotal + addonsTotal)).abs() < 1.0) {
+          (booking.totalAmount - (roomTotal - loyaltyDiscountAmount + addonsTotal))
+                  .abs() <
+              1.0) {
         grandTotal = booking.totalAmount + minibar;
       } else {
         grandTotal = booking.totalAmount;
       }
     } else {
-      grandTotal = roomTotal + addonsTotal + minibar;
+      grandTotal = math.max(0.0, roomTotal - loyaltyDiscountAmount) +
+          addonsTotal +
+          minibar;
     }
 
     final depositPaid = (booking != null && booking.paidAmount > 0)
@@ -101,6 +119,8 @@ class CheckoutBillSummary {
       addonLines: List<CheckoutAddonLine>.unmodifiable(addonLines),
       addonsTotal: addonsTotal,
       minibar: minibar,
+      loyaltyDiscountPercent: loyaltyDiscountPercent,
+      loyaltyDiscountAmount: loyaltyDiscountAmount,
       grandTotal: grandTotal,
       depositPaid: depositPaid,
       pendingDeposit: pendingDeposit,
@@ -113,6 +133,8 @@ class CheckoutBillSummary {
   final List<CheckoutAddonLine> addonLines;
   final double addonsTotal;
   final double minibar;
+  final int loyaltyDiscountPercent;
+  final double loyaltyDiscountAmount;
   final double grandTotal;
   final double depositPaid;
   final double pendingDeposit;
