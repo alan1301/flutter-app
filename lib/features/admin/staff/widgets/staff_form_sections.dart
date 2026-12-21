@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:hotel_mobile_app/core/l10n/app_l10n.dart';
+import 'package:hotel_mobile_app/core/l10n/domain_l10n.dart';
 import 'package:hotel_mobile_app/core/rbac/rbac_helper.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
 import 'package:hotel_mobile_app/models/role_model.dart';
@@ -97,8 +99,11 @@ class StaffFormHeader extends StatelessWidget {
                 children: [
                   Text(
                     isEditing
-                        ? 'Chỉnh Sửa Nhân Sự — ${staffDisplayName ?? ''}'
-                        : 'Thêm Nhân Sự Mới',
+                        ? context.tr(
+                            'Chỉnh Sửa Nhân Sự — ${staffDisplayName ?? ''}',
+                            'Edit Staff — ${staffDisplayName ?? ''}',
+                          )
+                        : context.tr('Thêm Nhân Sự Mới', 'Add New Staff'),
                     style: const TextStyle(
                       color: AppColors.navyDark,
                       fontSize: 16,
@@ -107,8 +112,14 @@ class StaffFormHeader extends StatelessWidget {
                   ),
                   Text(
                     isEditing
-                        ? 'Cập nhật hồ sơ & phân gán vai trò'
-                        : 'Cấp tài khoản đăng nhập hệ thống quản trị',
+                        ? context.tr(
+                            'Cập nhật hồ sơ & phân gán vai trò',
+                            'Update profile & role assignment',
+                          )
+                        : context.tr(
+                            'Cấp tài khoản đăng nhập hệ thống quản trị',
+                            'Provision admin portal access',
+                          ),
                     style: const TextStyle(
                       color: AppColors.textMuted,
                       fontSize: 12,
@@ -118,7 +129,7 @@ class StaffFormHeader extends StatelessWidget {
               ),
             ),
             IconButton(
-              tooltip: 'Đóng',
+              tooltip: context.tr('Đóng', 'Close'),
               onPressed: isSubmitting ? null : onClose,
               icon: const Icon(Icons.close_rounded),
             ),
@@ -159,9 +170,9 @@ class StaffRoleAndStatusFields extends StatelessWidget {
           key: const Key('staff_form_role_field'),
           initialValue: effectiveSelectedRole,
           isExpanded: true,
-          decoration: const InputDecoration(
-            labelText: 'Phân Gán Vai Trò *',
-            prefixIcon: Icon(
+          decoration: InputDecoration(
+            labelText: context.tr('Phân Gán Vai Trò *', 'Assign Role *'),
+            prefixIcon: const Icon(
               Icons.shield_outlined,
               color: AppColors.goldDark,
             ),
@@ -183,7 +194,10 @@ class StaffRoleAndStatusFields extends StatelessWidget {
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          r.name.isNotEmpty ? r.name : r.id,
+                          DomainL10n.roleName(
+                            r.name.isNotEmpty ? r.name : r.id,
+                            isEn: context.isEn,
+                          ),
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
@@ -203,21 +217,21 @@ class StaffRoleAndStatusFields extends StatelessWidget {
           key: const Key('staff_form_status_field'),
           initialValue: selectedStatus,
           isExpanded: true,
-          decoration: const InputDecoration(
-            labelText: 'Trạng Thái Tài Khoản',
-            prefixIcon: Icon(
+          decoration: InputDecoration(
+            labelText: context.tr('Trạng Thái Tài Khoản', 'Account Status'),
+            prefixIcon: const Icon(
               Icons.verified_user_outlined,
               color: AppColors.goldDark,
             ),
           ),
-          items: const [
+          items: [
             DropdownMenuItem<String>(
               value: 'active',
-              child: Text('Đang hoạt động'),
+              child: Text(context.tr('Đang hoạt động', 'Active')),
             ),
             DropdownMenuItem<String>(
               value: 'locked',
-              child: Text('Tạm khóa'),
+              child: Text(context.tr('Tạm khóa', 'Locked')),
             ),
           ],
           onChanged: isDisabled
@@ -228,8 +242,11 @@ class StaffRoleAndStatusFields extends StatelessWidget {
         ),
         if (isEditingSysAdmin) ...[
           const SizedBox(height: 8),
-          const Text(
-            'Tài khoản SysAdmin được bảo vệ: không thể hạ cấp vai trò hoặc tạm khóa.',
+          Text(
+            context.tr(
+              'Tài khoản SysAdmin được bảo vệ: không thể hạ cấp vai trò hoặc tạm khóa.',
+              'The SysAdmin account is protected and cannot be downgraded or locked.',
+            ),
             style: TextStyle(
               color: AppColors.warningDark,
               fontSize: 11.5,
