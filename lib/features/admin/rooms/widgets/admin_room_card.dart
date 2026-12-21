@@ -28,6 +28,7 @@ class AdminRoomCard extends StatelessWidget {
     required this.onCompleteCleaning,
     required this.onEdit,
     required this.onDelete,
+    this.isProtectedFromDelete = false,
   });
 
   final RoomModel room;
@@ -38,6 +39,7 @@ class AdminRoomCard extends StatelessWidget {
   final bool canClean;
   final bool isBusy;
   final bool isAnyMutating;
+  final bool isProtectedFromDelete;
   final VoidCallback onTapUpcoming;
   final VoidCallback onWalkInCheckIn;
   final VoidCallback onConfirmCheckIn;
@@ -47,7 +49,7 @@ class AdminRoomCard extends StatelessWidget {
   final VoidCallback onDelete;
 
   Widget? _buildOneTapActionButton(BuildContext context) {
-    if (room.isAvailable && canCheckInOut && canCreateBooking) {
+    if (room.isAvailable && (canCheckInOut || canCreateBooking)) {
       return LuxuryButton(
         key: Key('room_action_checkin_${room.id}'),
         label: context.tr('Check-in Walk-in', 'Walk-in Check-in'),
@@ -219,14 +221,23 @@ class AdminRoomCard extends StatelessWidget {
                       ),
                       IconButton(
                         key: Key('room_action_delete_${room.id}'),
-                        tooltip: context.tr('Xóa phòng', 'Delete room'),
+                        tooltip: isProtectedFromDelete
+                            ? context.tr(
+                                'Không thể xóa phòng đang có khách hoặc đơn đặt hiệu lực',
+                                'Cannot delete a room with an active guest or booking',
+                              )
+                            : context.tr('Xóa phòng', 'Delete room'),
                         visualDensity: VisualDensity.compact,
-                        icon: const Icon(
+                        icon: Icon(
                           Icons.delete_outline_rounded,
-                          color: AppColors.danger,
+                          color: isProtectedFromDelete
+                              ? AppColors.onSurfaceSubtle
+                              : AppColors.danger,
                           size: 20,
                         ),
-                        onPressed: isAnyMutating ? null : onDelete,
+                        onPressed: (isAnyMutating || isProtectedFromDelete)
+                            ? null
+                            : onDelete,
                       ),
                     ],
                   ),
