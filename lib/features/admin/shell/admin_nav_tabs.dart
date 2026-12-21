@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:hotel_mobile_app/core/l10n/domain_l10n.dart';
 import 'package:hotel_mobile_app/core/rbac/permission_groups.dart';
 
 /// Navigation descriptor for an admin module tab.
@@ -21,9 +22,14 @@ class AdminNavTab {
   final IconData icon;
   final IconData activeIcon;
   final bool inBottomNav;
+
+  String localizedLabel({bool? isEn}) => DomainL10n.adminTabLabel(id, isEn: isEn);
+  String localizedShortLabel({bool? isEn}) =>
+      DomainL10n.adminTabShortLabel(id, isEn: isEn);
+  String localizedTitle({bool? isEn}) => DomainL10n.adminTabTitle(id, isEn: isEn);
 }
 
-/// Ordered list of all 7 admin module tabs.
+/// Ordered list of all 8 admin module tabs.
 const List<AdminNavTab> kAdminNavTabs = [
   AdminNavTab(
     id: AdminTabIds.dashboard,
@@ -51,6 +57,15 @@ const List<AdminNavTab> kAdminNavTabs = [
     icon: Icons.book_online_outlined,
     activeIcon: Icons.book_online_rounded,
     inBottomNav: true,
+  ),
+  AdminNavTab(
+    id: AdminTabIds.customersManagement,
+    label: 'Khách Hàng & CSKH',
+    shortLabel: 'Khách hàng',
+    title: 'Khách Hàng & CSKH',
+    icon: Icons.contacts_outlined,
+    activeIcon: Icons.contacts_rounded,
+    inBottomNav: false,
   ),
   AdminNavTab(
     id: AdminTabIds.sagaMonitor,
