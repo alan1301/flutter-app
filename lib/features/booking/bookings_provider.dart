@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:hotel_mobile_app/core/l10n/app_l10n.dart';
 import 'package:hotel_mobile_app/core/network/api_exception.dart';
 import 'package:hotel_mobile_app/features/admin/ledger/transactions_provider.dart';
 import 'package:hotel_mobile_app/features/auth/auth_provider.dart';
@@ -74,7 +75,10 @@ class BookingsNotifier extends Notifier<BookingsState> {
       state = state.copyWith(
         isLoading: false,
         hasLoaded: true,
-        errorMessage: 'Không thể tải danh sách đơn đặt phòng. Vui lòng thử lại.',
+        errorMessage: AppL10n.tr(
+          'Không thể tải danh sách đơn đặt phòng. Vui lòng thử lại.',
+          'Unable to load bookings. Please try again.',
+        ),
       );
     }
   }
@@ -112,7 +116,10 @@ class BookingsNotifier extends Notifier<BookingsState> {
         isRefreshing: false,
         isLoading: false,
         hasLoaded: true,
-        errorMessage: 'Không thể làm mới danh sách đơn đặt phòng lúc này.',
+        errorMessage: AppL10n.tr(
+          'Không thể làm mới danh sách đơn đặt phòng lúc này.',
+          'Unable to refresh bookings right now.',
+        ),
       );
     }
   }
@@ -178,7 +185,10 @@ class BookingsNotifier extends Notifier<BookingsState> {
       state = state.copyWith(
         isUpdating: false,
         clearCancellingId: true,
-        errorMessage: 'Không thể hủy đơn đặt phòng lúc này. Vui lòng thử lại.',
+        errorMessage: AppL10n.tr(
+          'Không thể hủy đơn đặt phòng lúc này. Vui lòng thử lại.',
+          'Unable to cancel this booking right now. Please try again.',
+        ),
       );
       return null;
     }
@@ -244,8 +254,10 @@ class BookingsNotifier extends Notifier<BookingsState> {
       if (!ref.mounted) return null;
       state = state.copyWith(
         isUpdating: false,
-        errorMessage:
-            'Không thể xác nhận thanh toán VietQR lúc này. Vui lòng thử lại.',
+        errorMessage: AppL10n.tr(
+          'Không thể xác nhận thanh toán VietQR lúc này. Vui lòng thử lại.',
+          'Unable to confirm VietQR payment right now. Please try again.',
+        ),
       );
       return null;
     }
@@ -347,8 +359,10 @@ class BookingsNotifier extends Notifier<BookingsState> {
       if (!ref.mounted) return false;
       state = state.copyWith(
         isUpdating: false,
-        errorMessage:
-            'Không thể hoàn tất quyết toán trả phòng lúc này. Vui lòng thử lại.',
+        errorMessage: AppL10n.tr(
+          'Không thể hoàn tất quyết toán trả phòng lúc này. Vui lòng thử lại.',
+          'Unable to finalize checkout settlement right now. Please try again.',
+        ),
       );
       return false;
     }
