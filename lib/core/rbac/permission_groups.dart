@@ -22,7 +22,7 @@ class PermissionGroup {
   final List<PermissionItem> permissions;
 }
 
-/// All 17 permission keys used for role-based access control.
+/// All 16 permission keys used for role-based access control.
 abstract final class PermissionKeys {
   static const String viewKpi = 'view_kpi';
   static const String viewRevenue = 'view_revenue';
@@ -36,7 +36,6 @@ abstract final class PermissionKeys {
   static const String viewStaff = 'view_staff';
   static const String manageStaff = 'manage_staff';
   static const String configPermissions = 'config_permissions';
-  static const String systemReset = 'system_reset';
   static const String viewCustomers = 'view_customers';
   static const String manageCustomerNotes = 'manage_customer_notes';
   static const String manageCustomers = 'manage_customers';
@@ -55,7 +54,6 @@ abstract final class PermissionKeys {
     viewStaff,
     manageStaff,
     configPermissions,
-    systemReset,
     viewCustomers,
     manageCustomerNotes,
     manageCustomers,
@@ -69,24 +67,26 @@ abstract final class AdminTabIds {
   static const String roomsManagement = 'rooms-management';
   static const String bookingsManagement = 'bookings-management';
   static const String customersManagement = 'customers-management';
+  /// Hidden on Web/Mobile navigation (kept for saga model/test references).
   static const String sagaMonitor = 'saga-monitor';
   static const String financialLedger = 'financial-ledger';
   static const String usersManagement = 'users-management';
   static const String permissionsConfig = 'permissions-config';
+  static const String auditLogs = 'audit-logs';
 
   static const List<String> all = [
     dashboard,
     roomsManagement,
     bookingsManagement,
     customersManagement,
-    sagaMonitor,
     financialLedger,
     usersManagement,
     permissionsConfig,
+    auditLogs,
   ];
 }
 
-/// The 7 permission groups encompassing all 17 RBAC permissions.
+/// The 6 permission groups encompassing all 16 RBAC permissions.
 const List<PermissionGroup> kPermissionGroups = [
   PermissionGroup(
     groupName: '1. Thống Kê & Báo Cáo',
@@ -174,17 +174,7 @@ const List<PermissionGroup> kPermissionGroups = [
     ],
   ),
   PermissionGroup(
-    groupName: '6. Quản Trị Hệ Thống',
-    permissions: [
-      PermissionItem(
-        key: PermissionKeys.systemReset,
-        label: 'Khôi phục dữ liệu gốc hệ thống',
-        description: 'Reset dữ liệu mẫu của khách sạn',
-      ),
-    ],
-  ),
-  PermissionGroup(
-    groupName: '7. Quản Lý Khách Hàng & CSKH',
+    groupName: '6. Quản Lý Khách Hàng & CSKH',
     permissions: [
       PermissionItem(
         key: PermissionKeys.viewCustomers,
@@ -210,7 +200,7 @@ const List<PermissionGroup> kPermissionGroups = [
   ),
 ];
 
-/// English definitions for the same 7 permission groups and 17 RBAC keys.
+/// English definitions for the same 6 permission groups and 16 RBAC keys.
 const List<PermissionGroup> kPermissionGroupsEn = [
   PermissionGroup(
     groupName: '1. Analytics & Reports',
@@ -298,17 +288,7 @@ const List<PermissionGroup> kPermissionGroupsEn = [
     ],
   ),
   PermissionGroup(
-    groupName: '6. System Administration',
-    permissions: [
-      PermissionItem(
-        key: PermissionKeys.systemReset,
-        label: 'Reset system demo data',
-        description: 'Restore default sample hotel data',
-      ),
-    ],
-  ),
-  PermissionGroup(
-    groupName: '7. Customers & CRM',
+    groupName: '6. Customers & CRM',
     permissions: [
       PermissionItem(
         key: PermissionKeys.viewCustomers,
