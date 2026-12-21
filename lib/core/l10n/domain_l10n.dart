@@ -277,6 +277,61 @@ abstract final class DomainL10n {
     'ALERT': 'Alert',
   };
 
+  static const Map<String, String> _auditActionLabelsVi = {
+    'CREATE_ROOM': 'Thêm phòng mới',
+    'UPDATE_ROOM': 'Cập nhật thông tin phòng',
+    'UPDATE_ROOM_STATUS': 'Cập nhật trạng thái phòng',
+    'DELETE_ROOM': 'Xóa phòng',
+    'CREATE_BOOKING': 'Tạo đơn đặt phòng',
+    'UPDATE_BOOKING_STATUS': 'Cập nhật trạng thái đơn',
+    'CHANGE_BOOKING_ROOM': 'Đổi phòng lưu trú',
+    'DELETE_BOOKING': 'Xóa đơn đặt phòng',
+    'CREATE_TRANSACTION': 'Tạo giao dịch thu chi',
+    'APPROVE_TRANSACTION': 'Duyệt giao dịch',
+    'CREATE_STAFF': 'Thêm nhân sự mới',
+    'UPDATE_STAFF': 'Cập nhật nhân sự',
+    'TOGGLE_STAFF_STATUS': 'Đổi trạng thái tài khoản',
+    'DELETE_STAFF': 'Xóa tài khoản nhân sự',
+    'GRANT_USER_ROLE': 'Cấp vai trò nhân sự',
+    'CREATE_ROLE': 'Tạo vai trò mới',
+    'UPDATE_ROLE_PERMISSIONS': 'Cập nhật phân quyền',
+    'DELETE_ROLE': 'Xóa vai trò',
+    'UPDATE_CUSTOMER_CRM': 'Cập nhật thông tin CSKH',
+    'UPDATE_CUSTOMER_TIER': 'Điều chỉnh hạng khách hàng',
+    'ADD_CUSTOMER_NOTE': 'Thêm ghi chú CSKH',
+    'DELETE_CUSTOMER_NOTE': 'Xóa ghi chú CSKH',
+  };
+
+  static const Map<String, String> _auditActionLabelsEn = {
+    'CREATE_ROOM': 'Create room',
+    'UPDATE_ROOM': 'Update room details',
+    'UPDATE_ROOM_STATUS': 'Update room status',
+    'DELETE_ROOM': 'Delete room',
+    'CREATE_BOOKING': 'Create booking',
+    'UPDATE_BOOKING_STATUS': 'Update booking status',
+    'CHANGE_BOOKING_ROOM': 'Change room assignment',
+    'DELETE_BOOKING': 'Delete booking',
+    'CREATE_TRANSACTION': 'Create transaction',
+    'APPROVE_TRANSACTION': 'Approve transaction',
+    'CREATE_STAFF': 'Add staff account',
+    'UPDATE_STAFF': 'Update staff account',
+    'TOGGLE_STAFF_STATUS': 'Toggle account status',
+    'DELETE_STAFF': 'Delete staff account',
+    'GRANT_USER_ROLE': 'Grant staff role',
+    'CREATE_ROLE': 'Create role',
+    'UPDATE_ROLE_PERMISSIONS': 'Update permissions',
+    'DELETE_ROLE': 'Delete role',
+    'UPDATE_CUSTOMER_CRM': 'Update customer CRM',
+    'UPDATE_CUSTOMER_TIER': 'Adjust loyalty tier',
+    'ADD_CUSTOMER_NOTE': 'Add CRM note',
+    'DELETE_CUSTOMER_NOTE': 'Delete CRM note',
+  };
+
+  static final RegExp _mongoObjectIdRegex = RegExp(r'^[a-fA-F0-9]{24}$');
+  static final RegExp _roleTokenRegex = RegExp(r'\bROLE_[A-Z0-9_]+\b');
+  static final RegExp _parenObjectIdRegex = RegExp(r'\s*\([a-fA-F0-9]{24}\)');
+  static final RegExp _standaloneObjectIdRegex = RegExp(r'\b[a-fA-F0-9]{24}\b');
+
   static const Map<String, String> _sagaTypeEn = {
     'CREATE_BOOKING': 'Create booking',
     'CONFIRM_PAYMENT': 'Confirm payment',
@@ -332,6 +387,11 @@ abstract final class DomainL10n {
       shortLabel: 'Access',
       title: 'Permissions Matrix',
     ),
+    AdminTabIds.auditLogs: (
+      label: 'Audit Logs',
+      shortLabel: 'Logs',
+      title: 'System Activity Audit Logs',
+    ),
   };
 
   static const Map<String, ({String label, String shortLabel, String title})>
@@ -375,6 +435,11 @@ abstract final class DomainL10n {
       label: 'Cấu Hình Phân Quyền',
       shortLabel: 'Phân quyền',
       title: 'Cấu Hình Phân Quyền',
+    ),
+    AdminTabIds.auditLogs: (
+      label: 'Nhật Ký Hoạt Động',
+      shortLabel: 'Nhật ký',
+      title: 'Nhật Ký Hoạt Động Hệ Thống',
     ),
   };
 
@@ -665,6 +730,47 @@ abstract final class DomainL10n {
     final useEn = isEn ?? AppL10n.isEn;
     return (useEn ? _adminTabEn[tabId]?.title : _adminTabVi[tabId]?.title) ??
         tabId;
+  }
+
+  static String auditActionLabel(String? action, {bool? isEn}) {
+    final useEn = isEn ?? AppL10n.isEn;
+    final raw = (action ?? '').trim();
+    if (raw.isEmpty) return useEn ? 'System action' : 'Thao tác hệ thống';
+    final upper = raw.toUpperCase();
+    if (useEn && _auditActionLabelsEn.containsKey(upper)) {
+      return _auditActionLabelsEn[upper]!;
+    }
+    if (!useEn && _auditActionLabelsVi.containsKey(upper)) {
+      return _auditActionLabelsVi[upper]!;
+    }
+    final words = raw.replaceAll('_', ' ').toLowerCase();
+    return words.isEmpty
+        ? raw
+        : '${words[0].toUpperCase()}${words.substring(1)}';
+  }
+
+  static String sanitizeEntityIdForDisplay(String? value) {
+    final trimmed = (value ?? '').trim();
+    if (trimmed.isEmpty || _mongoObjectIdRegex.hasMatch(trimmed)) {
+      return '';
+    }
+    return trimmed;
+  }
+
+  static String sanitizeTechnicalCopy(String? text, {bool? isEn}) {
+    if (text == null || text.isEmpty) return '';
+    final useEn = isEn ?? AppL10n.isEn;
+    var result = text.replaceAllMapped(_roleTokenRegex, (match) {
+      final token = match.group(0) ?? '';
+      return roleName(token, isEn: useEn);
+    });
+    result = result.replaceAll(_parenObjectIdRegex, '');
+    result = result.replaceAll(_standaloneObjectIdRegex, '');
+    result = result
+        .replaceAll(RegExp(r'\s{2,}'), ' ')
+        .replaceAllMapped(RegExp(r'\s+([,.;:!?])'), (m) => m.group(1) ?? '')
+        .trim();
+    return result;
   }
 
   static String customerGreeting(UserModel user, {bool? isEn}) {
