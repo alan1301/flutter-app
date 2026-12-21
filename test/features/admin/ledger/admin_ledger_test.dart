@@ -524,6 +524,7 @@ void main() {
 
       expect(manualTxPosted, isNotNull);
       expect(manualTxPosted?['bookingId'], 'THU-LE');
+      expect(manualTxPosted?['category'], TransactionCategory.service);
       expect(manualTxPosted?['status'], TransactionStatus.completed);
       expect(manualTxPosted?['amount'], 750000);
       expect(find.byKey(const Key('ledger_tx_card_TX-NEW-99')), findsOneWidget);
