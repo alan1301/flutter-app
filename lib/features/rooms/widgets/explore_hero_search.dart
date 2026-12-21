@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:hotel_mobile_app/core/l10n/app_l10n.dart';
+import 'package:hotel_mobile_app/core/l10n/domain_l10n.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
 import 'package:hotel_mobile_app/core/theme/app_theme.dart';
 import 'package:hotel_mobile_app/core/utils/date_formatter.dart';
+import 'package:hotel_mobile_app/core/widgets/loyalty_tier_badge.dart';
 import 'package:hotel_mobile_app/core/widgets/luxury_button.dart';
 import 'package:hotel_mobile_app/features/rooms/rooms_provider.dart';
 import 'package:hotel_mobile_app/models/user_model.dart';
@@ -23,19 +26,19 @@ class ExploreHeroSearch extends StatelessWidget {
     super.key,
   });
 
-  static const List<({String value, String label})> _roomTypeOptions = [
-    (value: RoomFilterType.all, label: 'Tất cả hạng phòng'),
-    (value: RoomFilterType.standard, label: 'Standard Deluxe'),
-    (value: RoomFilterType.superior, label: 'Superior Ocean'),
-    (value: RoomFilterType.suite, label: 'Executive Suite'),
-    (value: RoomFilterType.villa, label: 'Presidential Villa'),
+  static const List<({String value, String vi, String en})> _roomTypeOptions = [
+    (value: RoomFilterType.all, vi: 'Tất cả hạng phòng', en: 'All Room Types'),
+    (value: RoomFilterType.standard, vi: 'Standard Deluxe', en: 'Standard Deluxe'),
+    (value: RoomFilterType.superior, vi: 'Superior Ocean', en: 'Superior Ocean'),
+    (value: RoomFilterType.suite, vi: 'Executive Suite', en: 'Executive Suite'),
+    (value: RoomFilterType.villa, vi: 'Presidential Villa', en: 'Presidential Villa'),
   ];
 
-  static const List<({int value, String label})> _guestOptions = [
-    (value: 1, label: '1 Khách'),
-    (value: 2, label: '2 Khách (Cặp đôi)'),
-    (value: 4, label: '4 Khách (Gia đình)'),
-    (value: 6, label: '6+ Khách'),
+  static const List<({int value, String vi, String en})> _guestOptions = [
+    (value: 1, vi: '1 Khách', en: '1 Guest'),
+    (value: 2, vi: '2 Khách (Cặp đôi)', en: '2 Guests (Couple)'),
+    (value: 4, vi: '4 Khách (Gia đình)', en: '4 Guests (Family)'),
+    (value: 6, vi: '6+ Khách', en: '6+ Guests'),
   ];
 
   final UserModel? user;
@@ -63,7 +66,10 @@ class ExploreHeroSearch extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '01 ĐẠI LỘ HOÀNG GIA · HỆ THỐNG LƯU TRÚ 5 SAO',
+                  context.tr(
+                    '01 ĐẠI LỘ HOÀNG GIA · HỆ THỐNG LƯU TRÚ 5 SAO',
+                    '01 ROYAL BOULEVARD · 5-STAR HOSPITALITY',
+                  ),
                   style: AppTheme.monoStyle(
                     fontSize: 10.5,
                     color: AppColors.primary,
@@ -72,20 +78,45 @@ class ExploreHeroSearch extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 8),
-                Text(
-                  user != null
-                      ? 'Xin chào, ${user!.displayName}'
-                      : 'Trải Nghiệm Kỳ Nghỉ 5 Sao',
-                  style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                        color: AppColors.onSurface,
-                        fontSize: 26,
-                        fontWeight: FontWeight.w600,
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(
+                      user != null
+                          ? DomainL10n.customerGreeting(
+                              user!,
+                              isEn: context.isEn,
+                            )
+                          : context.tr(
+                              'Trải Nghiệm Kỳ Nghỉ 5 Sao',
+                              'Five-Star Architectural Stays',
+                            ),
+                      style:
+                          Theme.of(context).textTheme.headlineMedium?.copyWith(
+                                color: AppColors.onSurface,
+                                fontSize: 26,
+                                fontWeight: FontWeight.w600,
+                              ),
+                    ),
+                    if (user != null &&
+                        !user!.hasAdminAccess &&
+                        user!.loyaltyTier.trim().toUpperCase() != 'NEW')
+                      LoyaltyTierBadge(
+                        tier: user!.loyaltyTier,
+                        short: true,
+                        compact: true,
                       ),
+                  ],
                 ),
                 const SizedBox(height: 6),
-                const Text(
-                  'Kiểm tra lịch trống theo ngày thực tế, giữ chỗ VietQR tức thì và quản lý hành trình lưu trú chuẩn 5 sao.',
-                  style: TextStyle(
+                Text(
+                  context.tr(
+                    'Kiểm tra lịch trống theo ngày thực tế, giữ chỗ VietQR tức thì và quản lý hành trình lưu trú chuẩn 5 sao.',
+                    'Check live date-range availability, hold rooms instantly with VietQR, and manage your stay effortlessly.',
+                  ),
+                  style: const TextStyle(
                     color: AppColors.onSurfaceMuted,
                     fontSize: 13.5,
                     height: 1.45,
@@ -108,27 +139,27 @@ class ExploreHeroSearch extends StatelessWidget {
                   final isCompact = constraints.maxWidth < 290;
                   final checkInField = _DateSelectorField(
                     key: const Key('explore_checkin_field'),
-                    label: 'Ngày nhận phòng',
+                    label: context.tr('Ngày nhận phòng', 'Check-in'),
                     value: DateFormatter.formatDate(draftCheckIn),
                     icon: Icons.event_available_rounded,
                     onTap: onPickCheckIn,
                   );
                   final checkOutField = _DateSelectorField(
                     key: const Key('explore_checkout_field'),
-                    label: 'Ngày trả phòng',
+                    label: context.tr('Ngày trả phòng', 'Check-out'),
                     value: DateFormatter.formatDate(draftCheckOut),
                     icon: Icons.event_busy_rounded,
                     onTap: onPickCheckOut,
                   );
                   final roomTypeField = InputDecorator(
-                    decoration: const InputDecoration(
-                      labelText: 'Hạng phòng',
-                      prefixIcon: Icon(
+                    decoration: InputDecoration(
+                      labelText: context.tr('Hạng phòng', 'Room type'),
+                      prefixIcon: const Icon(
                         Icons.bed_rounded,
                         color: AppColors.primary,
                         size: 19,
                       ),
-                      contentPadding: EdgeInsets.symmetric(
+                      contentPadding: const EdgeInsets.symmetric(
                         horizontal: 10,
                         vertical: 4,
                       ),
@@ -144,7 +175,7 @@ class ExploreHeroSearch extends StatelessWidget {
                               (opt) => DropdownMenuItem<String>(
                                 value: opt.value,
                                 child: Text(
-                                  opt.label,
+                                  context.tr(opt.vi, opt.en),
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(fontSize: 13.5),
                                 ),
@@ -160,14 +191,14 @@ class ExploreHeroSearch extends StatelessWidget {
                     ),
                   );
                   final guestsField = InputDecorator(
-                    decoration: const InputDecoration(
-                      labelText: 'Số khách',
-                      prefixIcon: Icon(
+                    decoration: InputDecoration(
+                      labelText: context.tr('Số khách', 'Guests'),
+                      prefixIcon: const Icon(
                         Icons.group_rounded,
                         color: AppColors.primary,
                         size: 19,
                       ),
-                      contentPadding: EdgeInsets.symmetric(
+                      contentPadding: const EdgeInsets.symmetric(
                         horizontal: 10,
                         vertical: 4,
                       ),
@@ -183,7 +214,7 @@ class ExploreHeroSearch extends StatelessWidget {
                               (opt) => DropdownMenuItem<int>(
                                 value: opt.value,
                                 child: Text(
-                                  opt.label,
+                                  context.tr(opt.vi, opt.en),
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(fontSize: 13.5),
                                 ),
@@ -264,7 +295,7 @@ class ExploreHeroSearch extends StatelessWidget {
                       const SizedBox(height: 14),
                       LuxuryButton(
                         key: const Key('explore_search_btn'),
-                        label: 'Tìm Phòng',
+                        label: context.tr('Tìm Phòng', 'Search Rooms'),
                         icon: Icons.search_rounded,
                         variant: LuxuryButtonVariant.gold,
                         fullWidth: true,
