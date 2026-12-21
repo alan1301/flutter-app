@@ -21,7 +21,7 @@ import 'package:hotel_mobile_app/features/booking/bookings_provider.dart';
 import 'package:hotel_mobile_app/features/rooms/rooms_provider.dart';
 import 'package:hotel_mobile_app/models/booking_model.dart';
 
-/// 3-year Revenue Analytics, KPIs, fl_chart visualizations, 12-month matrix, and Excel export.
+/// Multi-year Revenue Analytics, KPIs, fl_chart visualizations, 12-month matrix, and Excel export.
 class AdminDashboardScreen extends ConsumerStatefulWidget {
   const AdminDashboardScreen({
     super.key,
@@ -36,8 +36,9 @@ class AdminDashboardScreen extends ConsumerStatefulWidget {
 }
 
 class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
-  String _yearFilter = RevenueYearFilter.y2026;
+  String _yearFilter = DateTime.now().year.toString();
   String _periodFilter = RevenuePeriodFilter.all;
+  String _roomTypeFilter = 'ALL';
   String _donutMode = 'room';
   bool _isExporting = false;
 
@@ -56,6 +57,8 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
     final canViewRev = adminCtx.checkPermission(PermissionKeys.viewRevenue);
     final canManageBookings =
         adminCtx.checkPermission(PermissionKeys.manageBookings);
+    final canManageFinances =
+        adminCtx.checkPermission(PermissionKeys.manageFinances);
 
     final hasDashboardAccess = canViewKpi || canViewRev || canManageBookings;
     final allCollectionsEmpty =
@@ -83,15 +86,27 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
             bookings: bookings,
             rooms: rooms,
           );
+    final availableYears = RevenueCalculator.resolveAvailableYears(
+      monthly: historical.monthly,
+      transactions: transactions,
+      bookings: bookings,
+    );
+    final effectiveYearFilter = _yearFilter == RevenueYearFilter.all ||
+            availableYears.contains(int.tryParse(_yearFilter))
+        ? _yearFilter
+        : availableYears.last.toString();
+
     final summary = RevenueCalculator.computeSummary(
       historical: historical,
-      yearFilter: _yearFilter,
+      yearFilter: effectiveYearFilter,
       periodFilter: _periodFilter,
       roomCount: rooms.length,
+      availableYears: availableYears,
     );
     final matrix = RevenueCalculator.computeMatrix(
       historical: historical,
       periodFilter: _periodFilter,
+      availableYears: availableYears,
     );
     final baseRoomKpis = RevenueCalculator.computeRoomStatusKpis(
       rooms: rooms,
@@ -108,6 +123,10 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
             occRate: baseRoomKpis.occRate,
             totalCollected: txState.financialSummary!.totalCollected,
             totalDepositHolding: txState.financialSummary!.totalDepositHolding,
+            pendingDepositConfirmationCount:
+                txState.financialSummary!.pendingDepositConfirmationCount,
+            pendingTransactionCount:
+                txState.financialSummary!.pendingTransactionCount,
           )
         : baseRoomKpis;
 
@@ -115,10 +134,19 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
         ? RevenueCalculator.computeDonutByRoomType(
             bookings: bookings,
             rooms: rooms,
+            roomTypeFilter: _roomTypeFilter,
           )
-        : RevenueCalculator.computeDonutByPaymentMethod(
-            historical.confirmedTransactions,
-          );
+        : (txState.financialSummary != null
+            ? RevenueCalculator.computeDonutByPaymentMethodFromSummary(
+                txState.financialSummary!,
+              )
+            : RevenueCalculator.computeDonutByPaymentMethod(
+                historical.confirmedTransactions,
+              ));
+
+    final hasPendingReconciliation =
+        roomKpis.pendingDepositConfirmationCount > 0 ||
+            roomKpis.pendingTransactionCount > 0;
 
     return LuxuryRefreshIndicator(
       onRefresh: () => ref.read(adminNotificationsProvider.notifier).manualSync(),
@@ -149,19 +177,85 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
             else ...[
               if (canViewRev) ...[
                 DashboardRevenueToolbarCard(
-                  yearFilter: _yearFilter,
+                  yearFilter: effectiveYearFilter,
                   periodFilter: _periodFilter,
+                  availableYears: availableYears,
+                  roomTypeFilter: _roomTypeFilter,
                   isExporting: _isExporting,
                   onYearChanged: (v) => setState(() => _yearFilter = v),
                   onPeriodChanged: (v) => setState(() => _periodFilter = v),
+                  onRoomTypeChanged: (v) => setState(() => _roomTypeFilter = v),
                   onExportExcel: () => _handleExportExcel(
                     historical: historical,
                     bookings: bookings,
                     transactions: transactions,
+                    availableYears: availableYears,
                     canViewRev: canViewRev,
+                    mode: 'summary',
+                  ),
+                  onExportDetailedExcel: () => _handleExportExcel(
+                    historical: historical,
+                    bookings: bookings,
+                    transactions: transactions,
+                    availableYears: availableYears,
+                    canViewRev: canViewRev,
+                    mode: 'detailed',
                   ),
                 ),
                 const SizedBox(height: 16),
+                if (hasPendingReconciliation) ...[
+                  Container(
+                    key: const Key('dashboard_pending_reconciliation_banner'),
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: AppColors.warningLight,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: AppColors.warning.withValues(alpha: 0.65),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.warning_amber_rounded,
+                          color: AppColors.warningDark,
+                          size: 20,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            context.tr(
+                              'Có ${roomKpis.pendingDepositConfirmationCount} đơn chờ xác nhận cọc • ${roomKpis.pendingTransactionCount} giao dịch chờ duyệt tại Sổ quỹ.',
+                              '${roomKpis.pendingDepositConfirmationCount} bookings awaiting deposit check • ${roomKpis.pendingTransactionCount} pending ledger transactions.',
+                            ),
+                            style: const TextStyle(
+                              color: AppColors.warningDark,
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                        TextButton(
+                          onPressed: () => widget.onNavigateTab(
+                            canManageFinances
+                                ? AdminTabIds.financialLedger
+                                : AdminTabIds.bookingsManagement,
+                          ),
+                          child: Text(
+                            canManageFinances
+                                ? context.tr('Sổ quỹ', 'Ledger')
+                                : context.tr('Đơn đặt', 'Bookings'),
+                            style: const TextStyle(
+                              color: AppColors.warningDark,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                ],
               ],
               if (canViewRev || canViewKpi) ...[
                 DashboardFinancialKpiGrid(
@@ -180,8 +274,9 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
               if (canViewRev) ...[
                 RevenueTrendChartCard(
                   historical: historical,
-                  yearFilter: _yearFilter,
+                  yearFilter: effectiveYearFilter,
                   periodFilter: _periodFilter,
+                  availableYears: availableYears,
                 ),
                 const SizedBox(height: 16),
                 RevenueDonutChartCard(
@@ -197,7 +292,9 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
                     historical: historical,
                     bookings: bookings,
                     transactions: transactions,
+                    availableYears: availableYears,
                     canViewRev: canViewRev,
+                    mode: 'summary',
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -220,7 +317,9 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
     required HistoricalRevenueData historical,
     required List<BookingModel> bookings,
     required List<dynamic> transactions,
+    required List<int> availableYears,
     required bool canViewRev,
+    String mode = 'summary',
   }) async {
     if (!canViewRev) {
       ToastHelper.error(
@@ -241,7 +340,8 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
             historicalRevenue: historical,
             bookings: bookings,
             transactions: txs,
-            mode: 'summary',
+            availableYears: availableYears,
+            mode: mode,
             isEn: context.isEn,
           );
       if (!mounted) return;
