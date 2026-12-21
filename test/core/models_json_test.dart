@@ -1,8 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hotel_mobile_app/core/rbac/permission_groups.dart';
+import 'package:hotel_mobile_app/models/audit_log_model.dart';
 import 'package:hotel_mobile_app/models/booking_conflict_model.dart';
 import 'package:hotel_mobile_app/models/booking_model.dart';
 import 'package:hotel_mobile_app/models/booking_saga_model.dart';
+import 'package:hotel_mobile_app/models/customer_crm_model.dart';
 import 'package:hotel_mobile_app/models/notification_model.dart';
 import 'package:hotel_mobile_app/models/role_model.dart';
 import 'package:hotel_mobile_app/models/room_model.dart';
@@ -252,6 +254,33 @@ void main() {
 
       final expired = heldBooking.copyWith(status: BookingStatus.expiredHold);
       expect(expired.isExpiredHold, isTrue);
+
+      final noShow = BookingModel.fromJson({
+        'id': 'BK-NS-1',
+        'customerName': 'Lê D',
+        'roomId': '303',
+        'checkIn': '2026-12-20',
+        'checkOut': '2026-12-23',
+        'status': BookingStatus.noShow,
+        'cancellationPolicyCode': 'FLEXIBLE_72H',
+        'lateArrivalNote': 'Đến sau 23:00',
+        'rescheduleCount': 1,
+        'previousCheckIn': '2026-12-18',
+        'previousCheckOut': '2026-12-21',
+        'cancellationFee': 2000000,
+        'refundAmount': 4000000,
+        'refundStatus': 'PENDING_APPROVAL',
+        'creditBalance': 500000,
+        'noShowAt': '2026-12-21T00:00:00Z',
+      });
+      expect(noShow.isNoShow, isTrue);
+      expect(noShow.cancellationPolicyCode, 'FLEXIBLE_72H');
+      expect(noShow.rescheduleCount, 1);
+      expect(noShow.cancellationFee, 2000000);
+      expect(noShow.refundAmount, 4000000);
+      expect(noShow.refundStatus, 'PENDING_APPROVAL');
+      expect(noShow.creditBalance, 500000);
+      expect(BookingModel.fromJson(noShow.toJson()), noShow);
     });
   });
 
@@ -331,10 +360,13 @@ void main() {
         'month': 10,
         'staff': 'VietQR (Duyệt: Khoa)',
         'status': TransactionStatus.completed,
+        'category': TransactionCategory.room,
         'createdAtInstant': '2026-10-09T07:30:00Z',
       });
 
       expect(completed.isConfirmedTransaction, isTrue);
+      expect(completed.category, TransactionCategory.room);
+      expect(completed.toJson()['category'], TransactionCategory.room);
       expect(TransactionModel.fromJson(completed.toJson()), completed);
 
       final pending = completed.copyWith(
@@ -347,6 +379,24 @@ void main() {
 
       final success = completed.copyWith(status: TransactionStatus.success);
       expect(success.isConfirmedTransaction, isTrue);
+
+      final refundTx = TransactionModel.fromJson({
+        'id': 'TX-RF-1',
+        'bookingId': 'BK-NS-1',
+        'customerName': 'Lê D',
+        'type': 'Hoàn tiền đơn BK-NS-1',
+        'method': PaymentMethod.vietQr,
+        'amount': 4000000,
+        'category': TransactionCategory.refund,
+        'direction': 'OUT',
+        'refundRequestId': 'RF-100',
+        'referenceCode': 'UNC-123',
+        'status': TransactionStatus.completed,
+      });
+      expect(refundTx.isOutflow, isTrue);
+      expect(refundTx.refundRequestId, 'RF-100');
+      expect(refundTx.referenceCode, 'UNC-123');
+      expect(TransactionModel.fromJson(refundTx.toJson()), refundTx);
     });
   });
 
@@ -457,8 +507,8 @@ void main() {
         },
       });
       expect(sagaComp.id, 'saga-comp-SAGA-200');
-      expect(sagaComp.title, 'Saga Compensation đã kích hoạt');
-      expect(sagaComp.targetTab, AdminTabIds.sagaMonitor);
+      expect(sagaComp.title, 'Đã tự động hoàn tác giữ chỗ');
+      expect(sagaComp.targetTab, AdminTabIds.bookingsManagement);
 
       final roleUpd = NotificationModel.fromSseEvent({
         'eventId': 'evt-7',
@@ -500,6 +550,85 @@ void main() {
       });
       expect(bkDel.id, 'bk-del-BK-999');
       expect(bkDel.targetTab, AdminTabIds.bookingsManagement);
+    });
+  });
+
+  group('AuditLogModel & Customer CRM models', () {
+    test('parses AuditLogModel fields cleanly', () {
+      final log = AuditLogModel.fromJson({
+        'id': 'AL-01',
+        'actorUsername': 'sysadmin',
+        'actorName': 'Tổng Giám Đốc',
+        'actorRole': 'ROLE_SYSADMIN',
+        'action': 'ROOM_UPDATED',
+        'entityType': 'ROOM',
+        'entityId': '301',
+        'summary': 'Cập nhật giá phòng 301',
+        'ipAddress': '127.0.0.1',
+        'createdAt': '2026-12-20T08:00:00Z',
+      });
+      expect(log.id, 'AL-01');
+      expect(log.action, 'ROOM_UPDATED');
+      expect(log.entityType, 'ROOM');
+      expect(log.entityId, '301');
+      expect(log.actorName, 'Tổng Giám Đốc');
+      expect(log.createdAt, DateTime.utc(2026, 12, 20, 8, 0));
+    });
+
+    test('parses CustomerSummaryModel, CustomerKpiModel, and normalizes CustomerNoteModel', () {
+      final summary = CustomerSummaryModel.fromJson({
+        'id': 'CUST-1',
+        'fullName': 'Nguyễn Lan Anh',
+        'phone': '0901234567',
+        'computedTier': 'GOLD',
+        'activeBookings': 2,
+        'notesCount': 3,
+        'flagStatus': 'NONE',
+        'hasAccount': true,
+        'returningGuest': true,
+        'totalNights': 8,
+        'trustScore': 95,
+        'daysUntilBirthday': 5,
+        'averageSpend': 2500000,
+      });
+      expect(summary.computedTier, 'GOLD');
+      expect(summary.autoTier, 'GOLD');
+      expect(summary.activeBookings, 2);
+      expect(summary.activeStays, 2);
+      expect(summary.notesCount, 3);
+      expect(summary.careNoteCount, 3);
+      expect(summary.flagStatus, 'NORMAL');
+      expect(summary.hasAccount, isTrue);
+      expect(summary.isReturningGuest, isTrue);
+      expect(summary.totalNights, 8);
+      expect(summary.trustScore, 95);
+      expect(summary.daysUntilBirthday, 5);
+
+      final kpi = CustomerKpiModel.fromJson({
+        'totalCustomers': 50,
+        'vipAndGoldCount': 12,
+        'upcomingBirthdaysCount': 4,
+        'retentionRate': 62,
+        'activeStaysCount': 7,
+      });
+      expect(kpi.vipAndGoldCount, 12);
+      expect(kpi.goldOrVipCount, 12);
+      expect(kpi.upcomingBirthdaysCount, 4);
+      expect(kpi.upcomingBirthdays, 4);
+      expect(kpi.retentionRate, 62);
+      expect(kpi.activeStaysCount, 7);
+
+      final note = CustomerNoteModel.fromJson({
+        'id': 'NOTE-1',
+        'category': 'GENERAL',
+        'content': 'Khách thích phòng yên tĩnh',
+        'createdById': 'NV-1',
+        'createdByName': 'Lễ Tân Lan',
+        'createdByRole': 'ROLE_RECEPTIONIST',
+      });
+      expect(note.category, 'CARE');
+      expect(note.createdByName, 'Lễ Tân Lan');
+      expect(note.createdBy, 'Lễ Tân Lan');
     });
   });
 }
