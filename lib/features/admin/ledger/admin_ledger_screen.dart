@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:hotel_mobile_app/core/l10n/app_l10n.dart';
+import 'package:hotel_mobile_app/core/l10n/domain_l10n.dart';
 import 'package:hotel_mobile_app/core/rbac/permission_groups.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
 import 'package:hotel_mobile_app/core/utils/currency_formatter.dart';
@@ -87,19 +89,27 @@ class _AdminLedgerScreenState extends ConsumerState<AdminLedgerScreen> {
 
   Future<void> _confirmAndApprove(TransactionModel tx) async {
     final refLabel = (tx.bookingId ?? '').trim().isNotEmpty
-        ? ' (Đơn ${DisplayFormatter.friendlyCode(tx.bookingId, prefix: 'BK')})'
+        ? context.tr(
+            ' (Đơn ${DisplayFormatter.friendlyCode(tx.bookingId, prefix: 'BK')})',
+            ' (Booking ${DisplayFormatter.friendlyCode(tx.bookingId, prefix: 'BK')})',
+          )
         : '';
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogCtx) => AlertDialog(
-        title: const Text('Xác nhận đã thu tiền'),
+        title: Text(
+          context.tr('Xác nhận đã thu tiền', 'Confirm Payment Received'),
+        ),
         content: Text(
-          'Xác nhận đã nhận đủ ${CurrencyFormatter.formatVND(tx.amount)} của khách hàng ${tx.customerName}$refLabel?',
+          context.tr(
+            'Xác nhận đã nhận đủ ${CurrencyFormatter.formatVND(tx.amount)} của khách hàng ${tx.customerName}$refLabel?',
+            'Confirm receipt of ${CurrencyFormatter.formatVND(tx.amount)} from ${tx.customerName}$refLabel?',
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogCtx).pop(false),
-            child: const Text('Hủy'),
+            child: Text(context.tr('Hủy', 'Cancel')),
           ),
           FilledButton(
             key: const Key('confirm_tx_dialog_ok_btn'),
@@ -107,7 +117,7 @@ class _AdminLedgerScreenState extends ConsumerState<AdminLedgerScreen> {
               backgroundColor: AppColors.emeraldAction,
             ),
             onPressed: () => Navigator.of(dialogCtx).pop(true),
-            child: const Text('Xác Nhận Đã Thu'),
+            child: Text(context.tr('Xác Nhận Đã Thu', 'Confirm Received')),
           ),
         ],
       ),
@@ -123,13 +133,26 @@ class _AdminLedgerScreenState extends ConsumerState<AdminLedgerScreen> {
     if (result != null) {
       ToastHelper.success(
         context,
-        'Giao dịch VietQR đã được duyệt và trừ vào số tiền còn lại của đơn đặt phòng.',
-        title: 'Đã xác nhận nhận tiền cọc',
+        context.tr(
+          'Giao dịch VietQR đã được duyệt và trừ vào số tiền còn lại của đơn đặt phòng.',
+          'VietQR transfer approved and deducted from the booking balance.',
+        ),
+        title: context.tr(
+          'Đã xác nhận nhận tiền cọc',
+          'Deposit payment confirmed',
+        ),
       );
     } else {
       final err = ref.read(transactionsProvider).errorMessage ??
-          'Không thể xác nhận giao dịch.';
-      ToastHelper.error(context, err, title: 'Xác nhận thất bại');
+          context.tr(
+            'Không thể xác nhận giao dịch.',
+            'Unable to confirm transaction.',
+          );
+      ToastHelper.error(
+        context,
+        err,
+        title: context.tr('Xác nhận thất bại', 'Confirmation failed'),
+      );
     }
   }
 
@@ -166,9 +189,9 @@ class _AdminLedgerScreenState extends ConsumerState<AdminLedgerScreen> {
               backgroundColor: AppColors.goldPrimary,
               foregroundColor: AppColors.textOnGold,
               icon: const Icon(Icons.add_rounded),
-              label: const Text(
-                'Thu Tiền Trực Tiếp',
-                style: TextStyle(fontWeight: FontWeight.w700),
+              label: Text(
+                context.tr('Thu Tiền Trực Tiếp', 'Record Payment'),
+                style: const TextStyle(fontWeight: FontWeight.w700),
               ),
               onPressed: () => showManualTxSheet(context),
             )
@@ -208,7 +231,10 @@ class _AdminLedgerScreenState extends ConsumerState<AdminLedgerScreen> {
               LuxuryErrorRetryCard(
                 key: const Key('admin_ledger_error'),
                 buttonKey: const Key('admin_ledger_retry_btn'),
-                title: 'Không thể tải sổ quỹ giao dịch',
+                title: context.tr(
+                  'Không thể tải sổ quỹ giao dịch',
+                  'Unable to load financial ledger',
+                ),
                 message: txState.errorMessage!,
                 onRetry: () => ref
                     .read(transactionsProvider.notifier)
@@ -260,14 +286,17 @@ class _AdminLedgerScreenState extends ConsumerState<AdminLedgerScreen> {
             controller: _searchController,
             onChanged: (val) => setState(() => _searchQuery = val),
             decoration: InputDecoration(
-              hintText: 'Tìm mã giao dịch, mã đơn, tên khách...',
+              hintText: context.tr(
+                'Tìm mã giao dịch, mã đơn, tên khách...',
+                'Search transaction ID, booking ID, guest...',
+              ),
               prefixIcon: const Icon(
                 Icons.search_rounded,
                 color: AppColors.goldDark,
               ),
               suffixIcon: _searchQuery.isNotEmpty
                   ? IconButton(
-                      tooltip: 'Xóa từ khóa',
+                      tooltip: context.tr('Xóa từ khóa', 'Clear search'),
                       icon: const Icon(Icons.clear_rounded),
                       onPressed: () {
                         _searchController.clear();
@@ -279,9 +308,9 @@ class _AdminLedgerScreenState extends ConsumerState<AdminLedgerScreen> {
             ),
           ),
           const SizedBox(height: 10),
-          const Text(
-            'Phương thức thanh toán',
-            style: TextStyle(
+          Text(
+            context.tr('Phương thức thanh toán', 'Payment method'),
+            style: const TextStyle(
               color: AppColors.textSecondary,
               fontSize: 11.5,
               fontWeight: FontWeight.w700,
@@ -306,7 +335,9 @@ class _AdminLedgerScreenState extends ConsumerState<AdminLedgerScreen> {
                             : AppColors.borderColor,
                       ),
                       label: Text(
-                        chip.label,
+                        context.isEn
+                            ? DomainL10n.status(chip.label, isEn: true)
+                            : chip.label,
                         style: TextStyle(
                           color: _methodFilter == chip.value
                               ? AppColors.goldLight
@@ -323,9 +354,9 @@ class _AdminLedgerScreenState extends ConsumerState<AdminLedgerScreen> {
             ),
           ),
           const SizedBox(height: 10),
-          const Text(
-            'Trạng thái duyệt',
-            style: TextStyle(
+          Text(
+            context.tr('Trạng thái duyệt', 'Approval status'),
+            style: const TextStyle(
               color: AppColors.textSecondary,
               fontSize: 11.5,
               fontWeight: FontWeight.w700,
@@ -351,8 +382,10 @@ class _AdminLedgerScreenState extends ConsumerState<AdminLedgerScreen> {
                       ),
                       label: Text(
                         chip.value == TransactionStatus.pendingConfirmation
-                            ? '${chip.label} ($pendingCount)'
-                            : chip.label,
+                            ? '${context.isEn ? DomainL10n.status(chip.label, isEn: true) : chip.label} ($pendingCount)'
+                            : (context.isEn
+                                ? DomainL10n.status(chip.label, isEn: true)
+                                : chip.label),
                         style: TextStyle(
                           color: _statusFilter == chip.value
                               ? AppColors.goldLight
