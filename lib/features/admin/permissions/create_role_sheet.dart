@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:hotel_mobile_app/core/l10n/app_l10n.dart';
 import 'package:hotel_mobile_app/core/rbac/rbac_helper.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
 import 'package:hotel_mobile_app/core/widgets/luxury_button.dart';
@@ -76,14 +77,24 @@ class _CreateRoleSheetState extends ConsumerState<CreateRoleSheet> {
     if (created != null) {
       ToastHelper.success(
         context,
-        "Đã thêm vai trò '${created.name}' vào ma trận quyền hạn.",
-        title: 'Tạo vai trò mới',
+        context.tr(
+          "Đã thêm vai trò '${created.name}' vào ma trận quyền hạn.",
+          "Added role '${created.name}' to the permissions matrix.",
+        ),
+        title: context.tr('Tạo vai trò mới', 'Role created'),
       );
       Navigator.of(context).pop(created);
     } else {
-      final err =
-          ref.read(rolesProvider).errorMessage ?? 'Không thể tạo vai trò mới.';
-      ToastHelper.error(context, err, title: 'Lỗi tạo vai trò');
+      final err = ref.read(rolesProvider).errorMessage ??
+          context.tr(
+            'Không thể tạo vai trò mới.',
+            'Unable to create new role.',
+          );
+      ToastHelper.error(
+        context,
+        err,
+        title: context.tr('Lỗi tạo vai trò', 'Create role failed'),
+      );
     }
   }
 
@@ -133,21 +144,27 @@ class _CreateRoleSheetState extends ConsumerState<CreateRoleSheet> {
                     ),
                   ),
                   const SizedBox(width: 12),
-                  const Expanded(
+                  Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Tạo Vai Trò Chức Danh Mới',
-                          style: TextStyle(
+                          context.tr(
+                            'Tạo Vai Trò Chức Danh Mới',
+                            'Create New Role',
+                          ),
+                          style: const TextStyle(
                             color: AppColors.navyDark,
                             fontSize: 16,
                             fontWeight: FontWeight.w800,
                           ),
                         ),
                         Text(
-                          'Thêm vai trò mới vào ma trận phân quyền RBAC',
-                          style: TextStyle(
+                          context.tr(
+                            'Thêm vai trò mới vào ma trận phân quyền RBAC',
+                            'Add a custom role to the RBAC permissions matrix',
+                          ),
+                          style: const TextStyle(
                             color: AppColors.textMuted,
                             fontSize: 12,
                           ),
@@ -156,7 +173,7 @@ class _CreateRoleSheetState extends ConsumerState<CreateRoleSheet> {
                     ),
                   ),
                   IconButton(
-                    tooltip: 'Đóng',
+                    tooltip: context.tr('Đóng', 'Close'),
                     onPressed:
                         _isSubmitting ? null : () => Navigator.of(context).pop(),
                     icon: const Icon(Icons.close_rounded),
@@ -168,17 +185,26 @@ class _CreateRoleSheetState extends ConsumerState<CreateRoleSheet> {
                 key: const Key('create_role_name_field'),
                 controller: _nameController,
                 enabled: !_isSubmitting,
-                decoration: const InputDecoration(
-                  labelText: 'Tên Vai Trò (Chức Danh) *',
-                  hintText: 'VD: Quản Lý F&B Nhà Hàng',
-                  prefixIcon: Icon(
+                decoration: InputDecoration(
+                  labelText: context.tr(
+                    'Tên Vai Trò (Chức Danh) *',
+                    'Role Display Name *',
+                  ),
+                  hintText: context.tr(
+                    'VD: Quản Lý F&B Nhà Hàng',
+                    'e.g. Restaurant F&B Manager',
+                  ),
+                  prefixIcon: const Icon(
                     Icons.work_outline_rounded,
                     color: AppColors.goldDark,
                   ),
                 ),
                 validator: (value) {
                   if (value == null || value.trim().isEmpty) {
-                    return 'Vui lòng nhập tên vai trò.';
+                    return context.tr(
+                      'Vui lòng nhập tên vai trò.',
+                      'Please enter a role name.',
+                    );
                   }
                   return null;
                 },
@@ -189,10 +215,13 @@ class _CreateRoleSheetState extends ConsumerState<CreateRoleSheet> {
                 controller: _idController,
                 enabled: !_isSubmitting,
                 onChanged: (_) => setState(() {}),
-                decoration: const InputDecoration(
-                  labelText: 'Mã Vai Trò (ID không dấu) *',
-                  hintText: 'VD: fnb_manager',
-                  prefixIcon: Icon(
+                decoration: InputDecoration(
+                  labelText: context.tr(
+                    'Mã Vai Trò (ID không dấu) *',
+                    'Role ID (ASCII letters/numbers) *',
+                  ),
+                  hintText: context.tr('VD: fnb_manager', 'e.g. fnb_manager'),
+                  prefixIcon: const Icon(
                     Icons.key_rounded,
                     color: AppColors.goldDark,
                   ),
@@ -200,13 +229,19 @@ class _CreateRoleSheetState extends ConsumerState<CreateRoleSheet> {
                 validator: (value) {
                   final normalized = RbacHelper.normalizeRoleId(value);
                   if (normalized.isEmpty) {
-                    return 'Mã vai trò không hợp lệ (dùng chữ cái/số không dấu).';
+                    return context.tr(
+                      'Mã vai trò không hợp lệ (dùng chữ cái/số không dấu).',
+                      'Invalid role ID (use ASCII letters or numbers).',
+                    );
                   }
                   final duplicate = existingRoles.any(
                     (r) => RbacHelper.normalizeRoleId(r.id) == normalized,
                   );
                   if (duplicate) {
-                    return "Mã vai trò '$normalized' đã tồn tại.";
+                    return context.tr(
+                      "Mã vai trò '$normalized' đã tồn tại.",
+                      "Role ID '$normalized' already exists.",
+                    );
                   }
                   return null;
                 },
@@ -215,9 +250,9 @@ class _CreateRoleSheetState extends ConsumerState<CreateRoleSheet> {
                 const SizedBox(height: 6),
                 Row(
                   children: [
-                    const Text(
-                      'Chuẩn hóa thành: ',
-                      style: TextStyle(
+                    Text(
+                      context.tr('Chuẩn hóa thành: ', 'Normalized as: '),
+                      style: const TextStyle(
                         color: AppColors.textMuted,
                         fontSize: 11.5,
                       ),
@@ -246,9 +281,9 @@ class _CreateRoleSheetState extends ConsumerState<CreateRoleSheet> {
                 ),
               ],
               const SizedBox(height: 14),
-              const Text(
-                'Màu Sắc Nhận Diện',
-                style: TextStyle(
+              Text(
+                context.tr('Màu Sắc Nhận Diện', 'Badge Color'),
+                style: const TextStyle(
                   color: AppColors.textSecondary,
                   fontSize: 12.5,
                   fontWeight: FontWeight.w700,
@@ -304,10 +339,13 @@ class _CreateRoleSheetState extends ConsumerState<CreateRoleSheet> {
                 controller: _descController,
                 enabled: !_isSubmitting,
                 maxLines: 2,
-                decoration: const InputDecoration(
-                  labelText: 'Mô Tả Nhiệm Vụ',
-                  hintText: 'Mô tả phạm vi trách nhiệm của vai trò...',
-                  prefixIcon: Icon(
+                decoration: InputDecoration(
+                  labelText: context.tr('Mô Tả Nhiệm Vụ', 'Responsibilities'),
+                  hintText: context.tr(
+                    'Mô tả phạm vi trách nhiệm của vai trò...',
+                    'Describe the scope of responsibilities for this role...',
+                  ),
+                  prefixIcon: const Icon(
                     Icons.notes_rounded,
                     color: AppColors.goldDark,
                   ),
@@ -316,7 +354,7 @@ class _CreateRoleSheetState extends ConsumerState<CreateRoleSheet> {
               const SizedBox(height: 18),
               LuxuryButton(
                 key: const Key('create_role_submit_btn'),
-                label: 'Khởi Tạo Vai Trò Mới',
+                label: context.tr('Khởi Tạo Vai Trò Mới', 'Create Role'),
                 icon: Icons.add_rounded,
                 variant: LuxuryButtonVariant.gold,
                 isLoading: _isSubmitting,
