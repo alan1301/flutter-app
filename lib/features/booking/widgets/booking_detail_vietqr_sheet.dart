@@ -1,6 +1,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:hotel_mobile_app/core/constants/bank_config.dart';
+import 'package:hotel_mobile_app/core/l10n/app_l10n.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
 import 'package:hotel_mobile_app/core/theme/app_theme.dart';
 import 'package:hotel_mobile_app/core/utils/currency_formatter.dart';
@@ -46,7 +47,10 @@ Future<void> showBookingDetailVietQrSheet({
               ),
               const SizedBox(height: 16),
               Text(
-                'MÃ CHUYỂN KHOẢN VIETQR',
+                sheetContext.tr(
+                  'MÃ CHUYỂN KHOẢN VIETQR',
+                  'VIETQR TRANSFER CODE',
+                ),
                 style: AppTheme.monoStyle(
                   fontSize: 12.5,
                   color: AppColors.primary,
@@ -56,7 +60,10 @@ Future<void> showBookingDetailVietQrSheet({
               ),
               const SizedBox(height: 6),
               Text(
-                'Quét mã NAPAS 24/7 để hoàn tất tiền cọc cho đơn ${booking.id}',
+                sheetContext.tr(
+                  'Quét mã NAPAS 24/7 để hoàn tất tiền cọc cho đơn ${booking.id}',
+                  'Scan with NAPAS 24/7 banking app to complete deposit for ${booking.id}',
+                ),
                 textAlign: TextAlign.center,
                 style: const TextStyle(
                   color: AppColors.onSurfaceMuted,
@@ -121,24 +128,24 @@ Future<void> showBookingDetailVietQrSheet({
                 ),
                 child: Column(
                   children: [
-                    const _SheetBankRow(
-                      label: 'Ngân hàng',
+                    _SheetBankRow(
+                      label: sheetContext.tr('Ngân hàng', 'Bank'),
                       value: 'MB BANK (Quân Đội)',
                     ),
                     const SizedBox(height: 8),
-                    const _SheetBankRow(
-                      label: 'Số tài khoản',
+                    _SheetBankRow(
+                      label: sheetContext.tr('Số tài khoản', 'Account No.'),
                       value: BankConfig.accountNo,
                       highlight: true,
                     ),
                     const SizedBox(height: 8),
-                    const _SheetBankRow(
-                      label: 'Chủ tài khoản',
+                    _SheetBankRow(
+                      label: sheetContext.tr('Chủ tài khoản', 'Account Name'),
                       value: BankConfig.accountName,
                     ),
                     const SizedBox(height: 8),
                     _SheetBankRow(
-                      label: 'Nội dung CK',
+                      label: sheetContext.tr('Nội dung CK', 'Transfer Memo'),
                       value: transferContent,
                       highlight: true,
                     ),
@@ -151,27 +158,33 @@ Future<void> showBookingDetailVietQrSheet({
                   Expanded(
                     child: LuxuryButton(
                       key: const Key('detail_vietqr_copy_account_btn'),
-                      label: 'Sao Chép STK',
+                      label: sheetContext.tr('Sao Chép STK', 'Copy Account'),
                       icon: Icons.copy_rounded,
                       variant: LuxuryButtonVariant.outlineGold,
                       isSmall: true,
                       fullWidth: true,
-                      onPressed: () =>
-                          onCopyText(BankConfig.accountNo, 'số tài khoản'),
+                      onPressed: () => onCopyText(
+                        BankConfig.accountNo,
+                        sheetContext.tr('số tài khoản', 'account number'),
+                      ),
                     ),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: LuxuryButton(
                       key: const Key('detail_vietqr_copy_content_btn'),
-                      label: 'Sao Chép Nội Dung',
+                      label:
+                          sheetContext.tr('Sao Chép Nội Dung', 'Copy Memo'),
                       icon: Icons.content_copy_rounded,
                       variant: LuxuryButtonVariant.outlineGold,
                       isSmall: true,
                       fullWidth: true,
                       onPressed: () => onCopyText(
                         transferContent,
-                        'nội dung chuyển khoản',
+                        sheetContext.tr(
+                          'nội dung chuyển khoản',
+                          'transfer memo',
+                        ),
                       ),
                     ),
                   ),
@@ -180,7 +193,7 @@ Future<void> showBookingDetailVietQrSheet({
               const SizedBox(height: 14),
               LuxuryButton(
                 key: const Key('detail_vietqr_close_btn'),
-                label: 'Đóng',
+                label: sheetContext.tr('Đóng', 'Close'),
                 variant: LuxuryButtonVariant.gold,
                 fullWidth: true,
                 onPressed: () => Navigator.of(sheetContext).pop(),
