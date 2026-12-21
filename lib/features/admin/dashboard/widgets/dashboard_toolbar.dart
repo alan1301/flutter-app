@@ -3,7 +3,7 @@ import 'package:hotel_mobile_app/core/l10n/app_l10n.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
 import 'package:hotel_mobile_app/features/admin/dashboard/revenue_calculator.dart';
 
-/// Filter toolbar and Excel export trigger for the 3-year revenue dashboard.
+/// Filter toolbar and dual Excel export triggers for the multi-year revenue dashboard.
 class DashboardRevenueToolbarCard extends StatelessWidget {
   const DashboardRevenueToolbarCard({
     super.key,
@@ -13,6 +13,10 @@ class DashboardRevenueToolbarCard extends StatelessWidget {
     required this.onYearChanged,
     required this.onPeriodChanged,
     required this.onExportExcel,
+    this.availableYears = const [2024, 2025, 2026],
+    this.roomTypeFilter = 'ALL',
+    this.onRoomTypeChanged,
+    this.onExportDetailedExcel,
   });
 
   final String yearFilter;
@@ -21,9 +25,35 @@ class DashboardRevenueToolbarCard extends StatelessWidget {
   final ValueChanged<String> onYearChanged;
   final ValueChanged<String> onPeriodChanged;
   final VoidCallback onExportExcel;
+  final List<int> availableYears;
+  final String roomTypeFilter;
+  final ValueChanged<String>? onRoomTypeChanged;
+  final VoidCallback? onExportDetailedExcel;
 
   @override
   Widget build(BuildContext context) {
+    final years = availableYears.isNotEmpty
+        ? (List<int>.from(availableYears)..sort())
+        : const [2024, 2025, 2026];
+    final firstYear = years.first;
+    final lastYear = years.last;
+    final yearCount = years.length;
+    final effectiveYearFilter = yearFilter == RevenueYearFilter.all ||
+            years.contains(int.tryParse(yearFilter))
+        ? yearFilter
+        : lastYear.toString();
+
+    final yearItems = <String, String>{
+      RevenueYearFilter.all:
+          context.tr('Tất cả $yearCount năm', 'All $yearCount years'),
+      for (final y in years.reversed)
+        y.toString(): context.tr('Năm $y', 'Year $y'),
+    };
+    const roomTypeOptions = ['ALL', 'Villa', 'Suite', 'Superior', 'Standard'];
+    final effectiveRoomType = roomTypeOptions.contains(roomTypeFilter)
+        ? roomTypeFilter
+        : 'ALL';
+
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -56,8 +86,8 @@ class DashboardRevenueToolbarCard extends StatelessWidget {
                   children: [
                     Text(
                       context.tr(
-                        'BÁO CÁO DOANH THU 3 NĂM (2024 - 2026)',
-                        '3-YEAR REVENUE REPORT (2024 - 2026)',
+                        'BÁO CÁO DOANH THU $yearCount NĂM ($firstYear - $lastYear)',
+                        '$yearCount-YEAR REVENUE REPORT ($firstYear - $lastYear)',
                       ),
                       style: const TextStyle(
                         color: AppColors.primary,
@@ -90,13 +120,8 @@ class DashboardRevenueToolbarCard extends StatelessWidget {
             children: [
               _FilterDropdown(
                 key: const Key('dashboard_year_filter'),
-                value: yearFilter,
-                items: {
-                  RevenueYearFilter.all: context.tr('Tất cả 3 năm', 'All 3 years'),
-                  RevenueYearFilter.y2026: context.tr('Năm 2026', 'Year 2026'),
-                  RevenueYearFilter.y2025: context.tr('Năm 2025', 'Year 2025'),
-                  RevenueYearFilter.y2024: context.tr('Năm 2024', 'Year 2024'),
-                },
+                value: effectiveYearFilter,
+                items: yearItems,
                 onChanged: onYearChanged,
               ),
               _FilterDropdown(
@@ -116,6 +141,19 @@ class DashboardRevenueToolbarCard extends StatelessWidget {
                 },
                 onChanged: onPeriodChanged,
               ),
+              if (onRoomTypeChanged != null)
+                _FilterDropdown(
+                  key: const Key('dashboard_room_type_filter'),
+                  value: effectiveRoomType,
+                  items: {
+                    'ALL': context.tr('Mọi hạng phòng', 'All rooms'),
+                    'Villa': 'Villa',
+                    'Suite': 'Suite',
+                    'Superior': 'Superior',
+                    'Standard': 'Standard',
+                  },
+                  onChanged: onRoomTypeChanged!,
+                ),
               FilledButton.icon(
                 key: const Key('dashboard_export_excel_btn'),
                 onPressed: isExporting ? null : onExportExcel,
@@ -150,6 +188,33 @@ class DashboardRevenueToolbarCard extends StatelessWidget {
                   ),
                 ),
               ),
+              if (onExportDetailedExcel != null)
+                OutlinedButton.icon(
+                  key: const Key('dashboard_export_detailed_btn'),
+                  onPressed: isExporting ? null : onExportDetailedExcel,
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.primary,
+                    side: const BorderSide(color: AppColors.primaryBorder),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 11,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                  icon: const Icon(Icons.table_rows_outlined, size: 17),
+                  label: Text(
+                    context.tr(
+                      'Chi tiết (.xlsx)',
+                      'Details (.xlsx)',
+                    ),
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 12.5,
+                    ),
+                  ),
+                ),
             ],
           ),
         ],
@@ -173,7 +238,7 @@ class _FilterDropdown extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 10),
       decoration: BoxDecoration(
         color: AppColors.canvas,
         borderRadius: BorderRadius.circular(10),
@@ -193,7 +258,10 @@ class _FilterDropdown extends StatelessWidget {
               .map(
                 (entry) => DropdownMenuItem<String>(
                   value: entry.key,
-                  child: Text(entry.value),
+                  child: Text(
+                    entry.value,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
               )
               .toList(growable: false),
