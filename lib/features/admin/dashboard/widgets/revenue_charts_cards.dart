@@ -16,15 +16,26 @@ class RevenueTrendChartCard extends StatelessWidget {
     required this.historical,
     required this.yearFilter,
     required this.periodFilter,
+    this.availableYears,
   });
 
   final HistoricalRevenueData historical;
   final String yearFilter;
   final String periodFilter;
+  final List<int>? availableYears;
 
   @override
   Widget build(BuildContext context) {
     final targetMonths = RevenueCalculator.targetMonthsForPeriod(periodFilter);
+    final years = (availableYears != null && availableYears!.isNotEmpty)
+        ? (List<int>.from(availableYears!)..sort())
+        : RevenueCalculator.resolveAvailableYears(
+            monthly: historical.monthly,
+            transactions: historical.confirmedTransactions,
+          );
+    final yearCount = years.length;
+    final lastYear = years.last;
+    final prevYear = years.length >= 2 ? years[years.length - 2] : lastYear - 1;
 
     List<FlSpot> spotsForYear(int year) {
       return [
@@ -38,58 +49,46 @@ class RevenueTrendChartCard extends StatelessWidget {
       ];
     }
 
-    final include2024 =
-        yearFilter == RevenueYearFilter.all || yearFilter == RevenueYearFilter.y2024;
-    final include2025 =
-        yearFilter == RevenueYearFilter.all || yearFilter == RevenueYearFilter.y2025;
-    final include2026 =
-        yearFilter == RevenueYearFilter.all || yearFilter == RevenueYearFilter.y2026;
+    final activeYears = yearFilter == RevenueYearFilter.all
+        ? years
+        : [int.tryParse(yearFilter) ?? lastYear];
+
+    const fallbackColors = <Color>[
+      AppColors.textMuted,
+      AppColors.purple,
+      AppColors.emeraldAction,
+    ];
+
+    Color colorForYear(int year) {
+      if (year == lastYear) return AppColors.goldPrimary;
+      if (year == prevYear) return AppColors.info;
+      final idx = years.indexOf(year);
+      return fallbackColors[(idx >= 0 ? idx : 0) % fallbackColors.length];
+    }
 
     final bars = <LineChartBarData>[];
     final barYears = <int>[];
-
-    if (include2024) {
+    for (final year in activeYears) {
+      final isFocus = year == lastYear;
+      final isPrev = year == prevYear;
+      final color = colorForYear(year);
       bars.add(
         LineChartBarData(
-          spots: spotsForYear(2024),
+          spots: spotsForYear(year),
           isCurved: true,
           curveSmoothness: 0.3,
-          color: AppColors.textMuted,
-          barWidth: 2,
-          dotData: const FlDotData(show: false),
+          color: color,
+          barWidth: isFocus ? 3.5 : (isPrev ? 2.5 : 2),
+          belowBarData: isFocus
+              ? BarAreaData(
+                  show: true,
+                  color: AppColors.goldPrimary.withValues(alpha: 0.16),
+                )
+              : BarAreaData(show: false),
+          dotData: FlDotData(show: isFocus),
         ),
       );
-      barYears.add(2024);
-    }
-    if (include2025) {
-      bars.add(
-        LineChartBarData(
-          spots: spotsForYear(2025),
-          isCurved: true,
-          curveSmoothness: 0.3,
-          color: AppColors.info,
-          barWidth: 2.5,
-          dotData: const FlDotData(show: false),
-        ),
-      );
-      barYears.add(2025);
-    }
-    if (include2026) {
-      bars.add(
-        LineChartBarData(
-          spots: spotsForYear(2026),
-          isCurved: true,
-          curveSmoothness: 0.3,
-          color: AppColors.goldPrimary,
-          barWidth: 3.5,
-          belowBarData: BarAreaData(
-            show: true,
-            color: AppColors.goldPrimary.withValues(alpha: 0.16),
-          ),
-          dotData: const FlDotData(show: true),
-        ),
-      );
-      barYears.add(2026);
+      barYears.add(year);
     }
 
     double rawMax = 0;
@@ -104,17 +103,15 @@ class RevenueTrendChartCard extends StatelessWidget {
     final isEn = context.isEn;
     return DashboardSectionCard(
       title: context.tr(
-        'Xu Hướng Doanh Thu 12 Tháng & So Sánh 3 Năm',
-        '12-Month Revenue Trend & 3-Year Comparison',
+        'Xu Hướng Doanh Thu 12 Tháng & So Sánh $yearCount Năm',
+        '12-Month Revenue Trend & $yearCount-Year Comparison',
       ),
       icon: Icons.show_chart_rounded,
       trailing: Wrap(
         spacing: 10,
         children: [
-          if (include2024) const _LegendDot(color: AppColors.textMuted, label: '2024'),
-          if (include2025) const _LegendDot(color: AppColors.info, label: '2025'),
-          if (include2026)
-            const _LegendDot(color: AppColors.goldPrimary, label: '2026'),
+          for (final y in barYears)
+            _LegendDot(color: colorForYear(y), label: '$y'),
         ],
       ),
       child: SizedBox(
@@ -198,7 +195,7 @@ class RevenueTrendChartCard extends StatelessWidget {
                 getTooltipItems: (touchedSpots) => touchedSpots.map((spot) {
                   final year = spot.barIndex < barYears.length
                       ? barYears[spot.barIndex]
-                      : 2026;
+                      : lastYear;
                   return LineTooltipItem(
                     '$year: ${CurrencyFormatter.formatCompactVND(spot.y * 1000000, isEn: isEn)} ₫',
                     const TextStyle(
