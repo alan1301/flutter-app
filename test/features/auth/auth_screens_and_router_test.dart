@@ -276,6 +276,35 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(AdminShellScreen), findsOneWidget);
     });
+
+    testWidgets('shows returning welcome greeting on ExploreHomeScreen when returningLogin is true', (
+      WidgetTester tester,
+    ) async {
+      final returningStorage = _FakeSecureStorage(token: 'returning-jwt');
+      await tester.pumpWidget(
+        _buildTestApp(
+          storage: returningStorage,
+          onRequest: (options, body) async {
+            return _json({
+              'success': true,
+              'data': {
+                'id': 'U-RET',
+                'username': 'returning@example.com',
+                'fullName': 'KHÁCH QUEN',
+                'roleId': 'ROLE_USER',
+                'roles': ['ROLE_USER'],
+                'loginCount': 2,
+                'returningLogin': true,
+                'effectivePermissions': {},
+              },
+            });
+          },
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Chào mừng trở lại, KHÁCH QUEN'), findsOneWidget);
+    });
   });
 
   group('LoginScreen', () {
