@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:hotel_mobile_app/core/l10n/app_l10n.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
 import 'package:hotel_mobile_app/core/widgets/luxury_button.dart';
 import 'package:hotel_mobile_app/core/widgets/luxury_refresh_indicator.dart';
@@ -22,11 +23,11 @@ class AdminSagaMonitorScreen extends ConsumerStatefulWidget {
 
 class _AdminSagaMonitorScreenState
     extends ConsumerState<AdminSagaMonitorScreen> {
-  static const List<({String value, String label})> _filterChips = [
-    (value: 'ALL', label: 'Tất cả'),
-    (value: 'COMPLETED', label: 'Hoàn tất'),
-    (value: 'AWAITING_PAYMENT', label: 'Chờ thanh toán'),
-    (value: 'COMPENSATED', label: 'Đã hoàn tác'),
+  static const List<({String value, String vi, String en})> _filterChips = [
+    (value: 'ALL', vi: 'Tất cả', en: 'All'),
+    (value: 'COMPLETED', vi: 'Hoàn tất', en: 'Completed'),
+    (value: 'AWAITING_PAYMENT', vi: 'Chờ thanh toán', en: 'Awaiting Payment'),
+    (value: 'COMPENSATED', vi: 'Đã hoàn tác', en: 'Compensated'),
   ];
 
   final _searchController = TextEditingController();
@@ -64,8 +65,11 @@ class _AdminSagaMonitorScreenState
     if (target == null) {
       ToastHelper.warning(
         context,
-        'Vui lòng chọn một phòng thử nghiệm trước khi chạy mô phỏng hoàn tác.',
-        title: 'Chưa chọn phòng thử nghiệm',
+        context.tr(
+          'Vui lòng chọn một phòng thử nghiệm trước khi chạy mô phỏng hoàn tác.',
+          'Please select a test room before running the rollback simulation.',
+        ),
+        title: context.tr('Chưa chọn phòng thử nghiệm', 'No test room selected'),
       );
       return;
     }
@@ -73,20 +77,28 @@ class _AdminSagaMonitorScreenState
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogCtx) => AlertDialog(
-        title: const Text('Xác nhận mô phỏng hoàn tác giao dịch'),
+        title: Text(
+          dialogCtx.tr(
+            'Xác nhận mô phỏng hoàn tác giao dịch',
+            'Confirm rollback simulation',
+          ),
+        ),
         content: Text(
-          'Hệ thống sẽ tạo một giao dịch mô phỏng lỗi thanh toán và tự động hoàn tác trên Phòng ${target!.id} (${target.name}). Bạn có chắc chắn muốn tiếp tục?',
+          dialogCtx.tr(
+            'Hệ thống sẽ tạo một giao dịch mô phỏng lỗi thanh toán và tự động hoàn tác trên Phòng ${target!.id} (${target.name}). Bạn có chắc chắn muốn tiếp tục?',
+            'The system will simulate a payment failure and automatically roll back on Room ${target.id} (${target.name}). Do you want to continue?',
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogCtx).pop(false),
-            child: const Text('Hủy'),
+            child: Text(dialogCtx.tr('Hủy', 'Cancel')),
           ),
           FilledButton(
             key: const Key('confirm_saga_rollback_ok_btn'),
             style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
             onPressed: () => Navigator.of(dialogCtx).pop(true),
-            child: const Text('Chạy mô phỏng'),
+            child: Text(dialogCtx.tr('Chạy mô phỏng', 'Run simulation')),
           ),
         ],
       ),
@@ -101,7 +113,10 @@ class _AdminSagaMonitorScreenState
     ToastHelper.warning(
       context,
       res.message,
-      title: 'Đã kích hoạt hoàn tác giao dịch',
+      title: context.tr(
+        'Đã kích hoạt hoàn tác giao dịch',
+        'Transaction rollback triggered',
+      ),
     );
   }
 
@@ -152,23 +167,26 @@ class _AdminSagaMonitorScreenState
             childAspectRatio: 2.0,
             children: [
               SagaKpiCard(
-                label: 'Tổng lượt Saga',
+                label: context.tr('Tổng lượt Saga', 'Total Sagas'),
                 value: '${allSagas.length}',
                 accentTop: true,
                 valueColor: AppColors.onSurface,
               ),
               SagaKpiCard(
-                label: 'Thành công',
+                label: context.tr('Thành công', 'Completed'),
                 value: '$completedCount',
                 valueColor: AppColors.statusAvailableText,
               ),
               SagaKpiCard(
-                label: 'Chờ thanh toán',
+                label: context.tr('Chờ thanh toán', 'Awaiting Payment'),
                 value: '$awaitingCount',
                 valueColor: AppColors.statusInfoText,
               ),
               SagaKpiCard(
-                label: 'Đã hoàn tác / Thất bại',
+                label: context.tr(
+                  'Đã hoàn tác / Thất bại',
+                  'Compensated / Failed',
+                ),
                 value: '$compensatedCount',
                 valueColor: AppColors.statusPendingText,
               ),
@@ -180,7 +198,10 @@ class _AdminSagaMonitorScreenState
             controller: _searchController,
             onChanged: (val) => setState(() => _searchQuery = val),
             decoration: InputDecoration(
-              hintText: 'Tìm theo mã giao dịch, mã đơn, số phòng...',
+              hintText: context.tr(
+                'Tìm theo mã giao dịch, mã đơn, số phòng...',
+                'Search by saga ID, booking code, room...',
+              ),
               prefixIcon: const Icon(
                 Icons.search_rounded,
                 size: 20,
@@ -222,7 +243,7 @@ class _AdminSagaMonitorScreenState
                             ),
                             showCheckmark: false,
                             label: Text(
-                              chip.label,
+                              context.tr(chip.vi, chip.en),
                               style: TextStyle(
                                 color: sagasState.statusFilter == chip.value
                                     ? Colors.white
@@ -242,7 +263,7 @@ class _AdminSagaMonitorScreenState
               ),
               IconButton(
                 key: const Key('saga_refresh_btn'),
-                tooltip: 'Làm mới',
+                tooltip: context.tr('Làm mới', 'Refresh'),
                 onPressed: sagasState.isLoading
                     ? null
                     : () => ref.read(sagasProvider.notifier).refresh(),
@@ -260,18 +281,24 @@ class _AdminSagaMonitorScreenState
             const LuxuryListShimmer(variant: LuxuryShimmerVariant.booking)
           else if (sagasState.errorMessage != null && allSagas.isEmpty)
             LuxuryErrorRetryCard(
-              title: 'Không thể tải nhật ký Saga',
+              title: context.tr(
+                'Không thể tải nhật ký Saga',
+                'Unable to load Saga logs',
+              ),
               message: sagasState.errorMessage!,
               onRetry: () => ref.read(sagasProvider.notifier).refresh(),
             )
           else if (filtered.isEmpty)
-            const Card(
+            Card(
               child: Padding(
-                padding: EdgeInsets.all(24),
+                padding: const EdgeInsets.all(24),
                 child: Center(
                   child: Text(
-                    'Chưa có bản ghi Saga nào phù hợp bộ lọc.',
-                    style: TextStyle(
+                    context.tr(
+                      'Chưa có bản ghi Saga nào phù hợp bộ lọc.',
+                      'No Saga records match the current filter.',
+                    ),
+                    style: const TextStyle(
                       color: AppColors.onSurfaceMuted,
                       fontSize: 13.5,
                     ),
@@ -313,9 +340,12 @@ class _AdminSagaMonitorScreenState
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'Kiểm thử hoàn tác giao dịch (Quản trị hệ thống)',
-              style: TextStyle(
+            Text(
+              context.tr(
+                'Kiểm thử hoàn tác giao dịch (Quản trị hệ thống)',
+                'Rollback simulation (System Admin)',
+              ),
+              style: const TextStyle(
                 color: AppColors.onSurface,
                 fontSize: 13.5,
                 fontWeight: FontWeight.w600,
@@ -325,13 +355,13 @@ class _AdminSagaMonitorScreenState
             DropdownButtonFormField<String>(
               key: const Key('saga_demo_room_selector'),
               initialValue: activeId,
-              hint: const Text(
-                'Chọn phòng thử nghiệm...',
-                style: TextStyle(fontSize: 13),
+              hint: Text(
+                context.tr('Chọn phòng thử nghiệm...', 'Select a test room...'),
+                style: const TextStyle(fontSize: 13),
               ),
               isExpanded: true,
-              decoration: const InputDecoration(
-                labelText: 'Phòng thử nghiệm',
+              decoration: InputDecoration(
+                labelText: context.tr('Phòng thử nghiệm', 'Test room'),
                 isDense: true,
               ),
               items: rooms
@@ -339,7 +369,10 @@ class _AdminSagaMonitorScreenState
                     (r) => DropdownMenuItem<String>(
                       value: r.id,
                       child: Text(
-                        'Phòng ${r.id} - ${r.name}',
+                        context.tr(
+                          'Phòng ${r.id} - ${r.name}',
+                          'Room ${r.id} - ${r.name}',
+                        ),
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(fontSize: 13),
                       ),
@@ -355,7 +388,10 @@ class _AdminSagaMonitorScreenState
             const SizedBox(height: 10),
             LuxuryButton(
               key: const Key('saga_demo_rollback_btn'),
-              label: 'Mô phỏng hoàn tác giao dịch',
+              label: context.tr(
+                'Mô phỏng hoàn tác giao dịch',
+                'Simulate rollback',
+              ),
               icon: Icons.replay_rounded,
               variant: LuxuryButtonVariant.danger,
               isLoading: isSimulating,
