@@ -1,11 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:hotel_mobile_app/core/l10n/app_l10n.dart';
+import 'package:hotel_mobile_app/core/l10n/domain_l10n.dart';
 import 'package:hotel_mobile_app/core/router/app_router.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
 import 'package:hotel_mobile_app/core/theme/app_theme.dart';
 import 'package:hotel_mobile_app/core/utils/currency_formatter.dart';
 import 'package:hotel_mobile_app/core/utils/date_formatter.dart';
+import 'package:hotel_mobile_app/core/utils/loyalty_utils.dart';
+import 'package:hotel_mobile_app/core/widgets/loyalty_tier_badge.dart';
 import 'package:hotel_mobile_app/core/widgets/luxury_button.dart';
 import 'package:hotel_mobile_app/core/widgets/toast_helper.dart';
 import 'package:hotel_mobile_app/core/widgets/ux_state_widgets.dart';
@@ -57,8 +61,11 @@ class _RoomDetailScreenState extends ConsumerState<RoomDetailScreen> {
     if (!authState.isAuthenticated) {
       ToastHelper.info(
         context,
-        'Vui lòng đăng nhập hoặc đăng ký kèm CCCD để đặt phòng.',
-        title: 'Yêu cầu đăng nhập',
+        context.tr(
+          'Vui lòng đăng nhập hoặc đăng ký kèm CCCD để đặt phòng.',
+          'Please sign in or register with your ID to book a room.',
+        ),
+        title: context.tr('Yêu cầu đăng nhập', 'Sign in required'),
       );
       context.push(AppRoutes.login);
       return;
@@ -67,8 +74,11 @@ class _RoomDetailScreenState extends ConsumerState<RoomDetailScreen> {
     if (!allowCalendarInspect && !_isBookable(room)) {
       ToastHelper.error(
         context,
-        'Phòng này hiện không còn khả dụng.',
-        title: 'Thông báo',
+        context.tr(
+          'Phòng này hiện không còn khả dụng.',
+          'This room is no longer available.',
+        ),
+        title: context.tr('Thông báo', 'Notice'),
       );
       return;
     }
@@ -87,12 +97,17 @@ class _RoomDetailScreenState extends ConsumerState<RoomDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final roomsState = ref.watch(roomsProvider);
+    final currentUser = ref.watch(authProvider.select((s) => s.user));
     final room = roomsState.findDisplayRoomById(widget.roomId) ?? widget.initialRoom;
 
     if (room == null) {
       return Scaffold(
         backgroundColor: AppColors.canvas,
-        appBar: AppBar(title: Text('PHÒNG ${widget.roomId}')),
+        appBar: AppBar(
+          title: Text(
+            context.tr('PHÒNG ${widget.roomId}', 'ROOM ${widget.roomId}'),
+          ),
+        ),
         body: Center(
           child: roomsState.isLoading && !roomsState.hasLoaded
               ? const CircularProgressIndicator(color: AppColors.primary)
@@ -102,7 +117,10 @@ class _RoomDetailScreenState extends ConsumerState<RoomDetailScreen> {
                       child: LuxuryErrorRetryCard(
                         key: const Key('room_detail_error'),
                         buttonKey: const Key('room_detail_retry_btn'),
-                        title: 'Không thể tải thông tin phòng',
+                        title: context.tr(
+                          'Không thể tải thông tin phòng',
+                          'Unable to load room details',
+                        ),
                         message: roomsState.errorMessage!,
                         onRetry: () => ref
                             .read(roomsProvider.notifier)
@@ -121,13 +139,16 @@ class _RoomDetailScreenState extends ConsumerState<RoomDetailScreen> {
                           ),
                           const SizedBox(height: 12),
                           Text(
-                            'Không tìm thấy thông tin phòng ${widget.roomId}',
+                            context.tr(
+                              'Không tìm thấy thông tin phòng ${widget.roomId}',
+                              'Room ${widget.roomId} not found',
+                            ),
                             textAlign: TextAlign.center,
                             style: Theme.of(context).textTheme.titleMedium,
                           ),
                           const SizedBox(height: 16),
                           LuxuryButton(
-                            label: 'Quay lại',
+                            label: context.tr('Quay lại', 'Go back'),
                             variant: LuxuryButtonVariant.gold,
                             isSmall: true,
                             onPressed: () => context.pop(),
@@ -168,7 +189,7 @@ class _RoomDetailScreenState extends ConsumerState<RoomDetailScreen> {
                     color: AppColors.onSurface,
                   ),
                   onPressed: () => context.pop(),
-                  tooltip: 'Quay lại',
+                  tooltip: context.tr('Quay lại', 'Back'),
                 ),
               ),
             ),
@@ -211,7 +232,10 @@ class _RoomDetailScreenState extends ConsumerState<RoomDetailScreen> {
                                 const SizedBox(width: 6),
                                 Flexible(
                                   child: Text(
-                                    'PHÒNG ${room.id}',
+                                    context.tr(
+                                      'PHÒNG ${room.id}',
+                                      'ROOM ${room.id}',
+                                    ),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: AppTheme.monoStyle(
@@ -246,7 +270,10 @@ class _RoomDetailScreenState extends ConsumerState<RoomDetailScreen> {
                   children: [
                     Flexible(
                       child: Text(
-                        room.type.toUpperCase(),
+                        DomainL10n.roomType(
+                          room.type,
+                          isEn: context.isEn,
+                        ).toUpperCase(),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: AppTheme.monoStyle(
@@ -271,21 +298,24 @@ class _RoomDetailScreenState extends ConsumerState<RoomDetailScreen> {
                               BorderRadius.circular(AppColors.radiusFull),
                           border: Border.all(color: AppColors.primaryBorder),
                         ),
-                        child: const Row(
+                        child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(
+                            const Icon(
                               Icons.star_rounded,
                               size: 15,
                               color: AppColors.primary,
                             ),
-                            SizedBox(width: 4),
+                            const SizedBox(width: 4),
                             Flexible(
                               child: Text(
-                                '5.0 • Chuẩn 5 Sao Quốc Tế',
+                                context.tr(
+                                  '5.0 • Chuẩn 5 Sao Quốc Tế',
+                                  '5.0 • 5-Star Standard',
+                                ),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
+                                style: const TextStyle(
                                   color: AppColors.primary,
                                   fontSize: 11.5,
                                   fontWeight: FontWeight.w600,
@@ -306,6 +336,72 @@ class _RoomDetailScreenState extends ConsumerState<RoomDetailScreen> {
                         fontSize: 25,
                       ),
                 ),
+                if (currentUser != null &&
+                    !currentUser.hasAdminAccess &&
+                    currentUser.loyaltyTier.trim().toUpperCase() != 'NEW') ...[
+                  const SizedBox(height: 12),
+                  Builder(
+                    builder: (_) {
+                      final tierMeta = getLoyaltyTierMeta(
+                        currentUser.loyaltyTier,
+                        isEn: context.isEn,
+                      );
+                      final pct = currentUser.loyaltyDiscountPercent > 0
+                          ? currentUser.loyaltyDiscountPercent
+                          : tierMeta.discountPercent;
+                      final savingsPerNight =
+                          (room.price * (pct / 100.0)).roundToDouble();
+                      return Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: tierMeta.backgroundColor,
+                          borderRadius:
+                              BorderRadius.circular(AppColors.radiusControl),
+                          border: Border.all(color: tierMeta.borderColor),
+                        ),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Icon(
+                              Icons.workspace_premium_rounded,
+                              color: tierMeta.foregroundColor,
+                              size: 20,
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  LoyaltyTierBadge(
+                                    tier: currentUser.loyaltyTier,
+                                    compact: true,
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    pct > 0
+                                        ? context.tr(
+                                            'Bạn được giảm tự động $pct% tiền phòng (~${CurrencyFormatter.formatVND(savingsPerNight)}/đêm) khi đặt trực tuyến.',
+                                            'Enjoy an automatic $pct% room discount (~${CurrencyFormatter.formatVND(savingsPerNight)}/night) when booking online.',
+                                          )
+                                        : context.tr(
+                                            'Cảm ơn quý khách đã quay lại! Lượt lưu trú này sẽ được tích lũy để nâng hạng.',
+                                            'Welcome back! This stay counts toward your next loyalty tier.',
+                                          ),
+                                    style: TextStyle(
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w600,
+                                      color: tierMeta.foregroundColor,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+                ],
                 if (hasRangeData && !canBook && room.nextAvailableDate != null) ...[
                   const SizedBox(height: 12),
                   Container(
@@ -326,7 +422,10 @@ class _RoomDetailScreenState extends ConsumerState<RoomDetailScreen> {
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            'Khoảng ngày đang chọn đã kín. Gợi ý trống lại từ ${DateFormatter.formatDate(room.nextAvailableDate)}.',
+                            context.tr(
+                              'Khoảng ngày đang chọn đã kín. Gợi ý trống lại từ ${DateFormatter.formatDate(room.nextAvailableDate)}.',
+                              'Selected dates are unavailable. Next opening from ${DateFormatter.formatDate(room.nextAvailableDate)}.',
+                            ),
                             style: const TextStyle(
                               color: AppColors.onSurface,
                               fontSize: 12.5,
@@ -362,9 +461,9 @@ class _RoomDetailScreenState extends ConsumerState<RoomDetailScreen> {
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
-                        'Giá mỗi đêm',
-                        style: TextStyle(
+                      Text(
+                        context.tr('Giá mỗi đêm', 'Nightly rate'),
+                        style: const TextStyle(
                           color: AppColors.onSurfaceSubtle,
                           fontSize: 11.5,
                           fontWeight: FontWeight.w500,
@@ -383,11 +482,11 @@ class _RoomDetailScreenState extends ConsumerState<RoomDetailScreen> {
                           ),
                         ),
                       ),
-                      const Text(
-                        'Chưa bao gồm VAT',
+                      Text(
+                        context.tr('Chưa bao gồm VAT', 'Excl. VAT'),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
+                        style: const TextStyle(
                           color: AppColors.onSurfaceMuted,
                           fontSize: 11,
                         ),
@@ -401,7 +500,7 @@ class _RoomDetailScreenState extends ConsumerState<RoomDetailScreen> {
                   child: canBook
                       ? LuxuryButton(
                           key: const Key('room_detail_book_btn'),
-                          label: 'Đặt Phòng Ngay',
+                          label: context.tr('Đặt Phòng Ngay', 'Book Now'),
                           icon: Icons.calendar_month_rounded,
                           variant: LuxuryButtonVariant.gold,
                           isSmall: MediaQuery.sizeOf(context).width < 360,
@@ -410,7 +509,10 @@ class _RoomDetailScreenState extends ConsumerState<RoomDetailScreen> {
                       : canPickOtherDates
                           ? LuxuryButton(
                               key: const Key('room_detail_calendar_btn'),
-                              label: 'Xem Lịch Ngày Khác',
+                              label: context.tr(
+                                'Xem Lịch Ngày Khác',
+                                'Other Dates',
+                              ),
                               icon: Icons.calendar_today_rounded,
                               variant: LuxuryButtonVariant.outlineGold,
                               isSmall: MediaQuery.sizeOf(context).width < 360,
@@ -421,7 +523,9 @@ class _RoomDetailScreenState extends ConsumerState<RoomDetailScreen> {
                             )
                           : LuxuryButton(
                               key: const Key('room_detail_unavailable_btn'),
-                              label: room.isMaintenance ? 'Bảo trì' : 'Hết phòng',
+                              label: room.isMaintenance
+                                  ? context.tr('Bảo trì', 'Maintenance')
+                                  : context.tr('Hết phòng', 'Sold out'),
                               icon: Icons.lock_outline_rounded,
                               variant: LuxuryButtonVariant.dark,
                               isSmall: MediaQuery.sizeOf(context).width < 360,
