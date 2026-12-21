@@ -22,6 +22,7 @@ class CheckoutInvoiceCard extends StatelessWidget {
     required this.minibarController,
     required this.isSubmitting,
     required this.onMinibarChanged,
+    this.pendingVietQrAmount = 0.0,
   });
 
   final RoomModel room;
@@ -33,6 +34,7 @@ class CheckoutInvoiceCard extends StatelessWidget {
   final TextEditingController minibarController;
   final bool isSubmitting;
   final ValueChanged<String> onMinibarChanged;
+  final double pendingVietQrAmount;
 
   @override
   Widget build(BuildContext context) {
@@ -313,7 +315,7 @@ class CheckoutInvoiceCard extends StatelessWidget {
                     value: '- ${CurrencyFormatter.formatVND(bill.depositPaid)}',
                     valueColor: AppColors.purpleDark,
                   ),
-                  if (bill.pendingDeposit > 0) ...[
+                  if (bill.pendingDeposit > 0 || pendingVietQrAmount > 0) ...[
                     const SizedBox(height: 8),
                     Container(
                       key: const Key('checkout_pending_deposit_warning'),
@@ -339,10 +341,15 @@ class CheckoutInvoiceCard extends StatelessWidget {
                           const SizedBox(width: 6),
                           Expanded(
                             child: Text(
-                              context.tr(
-                                'Cảnh báo: Có ${CurrencyFormatter.formatVND(bill.pendingDeposit)} tiền cọc đang chờ duyệt (chưa tính vào đã thu).',
-                                'Warning: ${CurrencyFormatter.formatVND(bill.pendingDeposit)} deposit is still pending approval (not counted as paid).',
-                              ),
+                              pendingVietQrAmount > 0
+                                  ? context.tr(
+                                      'Cảnh báo: Có ${CurrencyFormatter.formatVND(pendingVietQrAmount)} chuyển khoản VietQR đang chờ duyệt tại Sổ quỹ (chưa tính vào đã thu).',
+                                      'Warning: ${CurrencyFormatter.formatVND(pendingVietQrAmount)} VietQR transfer is pending ledger approval (not counted as paid).',
+                                    )
+                                  : context.tr(
+                                      'Cảnh báo: Có ${CurrencyFormatter.formatVND(bill.pendingDeposit)} tiền cọc đang chờ duyệt (chưa tính vào đã thu).',
+                                      'Warning: ${CurrencyFormatter.formatVND(bill.pendingDeposit)} deposit is still pending approval (not counted as paid).',
+                                    ),
                               style: const TextStyle(
                                 color: AppColors.warningDark,
                                 fontSize: 12,
