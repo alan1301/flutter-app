@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:hotel_mobile_app/core/l10n/app_l10n.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
 import 'package:hotel_mobile_app/core/theme/app_theme.dart';
 import 'package:hotel_mobile_app/core/utils/date_formatter.dart';
@@ -7,12 +8,12 @@ import 'package:hotel_mobile_app/features/rooms/rooms_provider.dart';
 import 'package:hotel_mobile_app/features/rooms/widgets/room_card.dart';
 import 'package:hotel_mobile_app/models/room_model.dart';
 
-const List<({String value, String label})> _exploreChipOptions = [
-  (value: RoomFilterType.all, label: 'Tất Cả'),
-  (value: RoomFilterType.standard, label: 'Standard'),
-  (value: RoomFilterType.superior, label: 'Superior'),
-  (value: RoomFilterType.suite, label: 'Suite'),
-  (value: RoomFilterType.villa, label: 'Villa'),
+const List<({String value, String vi, String en})> _exploreChipOptions = [
+  (value: RoomFilterType.all, vi: 'Tất Cả', en: 'All'),
+  (value: RoomFilterType.standard, vi: 'Standard', en: 'Standard'),
+  (value: RoomFilterType.superior, vi: 'Superior', en: 'Superior'),
+  (value: RoomFilterType.suite, vi: 'Suite', en: 'Suite'),
+  (value: RoomFilterType.villa, vi: 'Villa', en: 'Villa'),
 ];
 
 /// Builds the rooms collection header, date-range summary, category chips, and content slivers.
@@ -43,7 +44,7 @@ List<Widget> buildExploreRoomsSlivers({
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  'BỘ SƯU TẬP PHÒNG NGHỈ',
+                  context.tr('BỘ SƯU TẬP PHÒNG NGHỈ', 'ROOM COLLECTION'),
                   style: AppTheme.monoStyle(
                     fontSize: 11,
                     color: AppColors.primary,
@@ -53,7 +54,10 @@ List<Widget> buildExploreRoomsSlivers({
                 ),
                 if (roomsState.hasLoaded)
                   Text(
-                    '${filteredRooms.length} phòng',
+                    context.tr(
+                      '${filteredRooms.length} phòng',
+                      '${filteredRooms.length} rooms',
+                    ),
                     style: AppTheme.monoStyle(
                       fontSize: 12,
                       color: AppColors.onSurfaceMuted,
@@ -64,7 +68,10 @@ List<Widget> buildExploreRoomsSlivers({
             ),
             const SizedBox(height: 6),
             Text(
-              'Không Gian Nghỉ Dưỡng Hoàn Mỹ',
+              context.tr(
+                'Không Gian Nghỉ Dưỡng Hoàn Mỹ',
+                'Curated Suites & Villas',
+              ),
               style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                     color: AppColors.onSurface,
                     fontSize: 22,
@@ -95,7 +102,7 @@ List<Widget> buildExploreRoomsSlivers({
             final isSelected = roomsState.filter.roomType == option.value;
             return ChoiceChip(
               key: Key('explore_chip_${option.value}'),
-              label: Text(option.label),
+              label: Text(context.tr(option.vi, option.en)),
               selected: isSelected,
               onSelected: (_) => onChipSelected(option.value),
               selectedColor: AppColors.primary,
@@ -174,7 +181,10 @@ List<Widget> _buildRoomsContentSlivers({
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    'Không thể tải danh sách phòng',
+                    context.tr(
+                      'Không thể tải danh sách phòng',
+                      'Unable to load rooms',
+                    ),
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
                           color: AppColors.onSurface,
                         ),
@@ -188,7 +198,7 @@ List<Widget> _buildRoomsContentSlivers({
                   const SizedBox(height: 16),
                   LuxuryButton(
                     key: const Key('explore_retry_btn'),
-                    label: 'Thử lại',
+                    label: context.tr('Thử lại', 'Retry'),
                     icon: Icons.refresh_rounded,
                     variant: LuxuryButtonVariant.gold,
                     isSmall: true,
@@ -220,16 +230,22 @@ List<Widget> _buildRoomsContentSlivers({
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    'Không tìm thấy phòng phù hợp',
+                    context.tr(
+                      'Không tìm thấy phòng phù hợp',
+                      'No matching rooms',
+                    ),
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
                           color: AppColors.onSurface,
                         ),
                   ),
                   const SizedBox(height: 6),
-                  const Text(
-                    'Vui lòng chọn hạng phòng khác hoặc điều chỉnh số lượng khách.',
+                  Text(
+                    context.tr(
+                      'Vui lòng chọn hạng phòng khác hoặc điều chỉnh số lượng khách.',
+                      'Try another room type or adjust the guest count.',
+                    ),
                     textAlign: TextAlign.center,
-                    style: TextStyle(
+                    style: const TextStyle(
                       color: AppColors.onSurfaceMuted,
                       fontSize: 13,
                     ),
@@ -237,7 +253,7 @@ List<Widget> _buildRoomsContentSlivers({
                   const SizedBox(height: 16),
                   LuxuryButton(
                     key: const Key('explore_reset_filters_btn'),
-                    label: 'Xem tất cả phòng',
+                    label: context.tr('Xem tất cả phòng', 'View all rooms'),
                     icon: Icons.restart_alt_rounded,
                     variant: LuxuryButtonVariant.outlineGold,
                     isSmall: true,
@@ -319,7 +335,10 @@ class ExploreDateRangeSummaryBar extends StatelessWidget {
               ),
               const SizedBox(width: 6),
               Text(
-                '${DateFormatter.formatRange(filter.checkIn, filter.checkOut)} ($nights đêm) · ${filter.guests} khách',
+                context.tr(
+                  '${DateFormatter.formatRange(filter.checkIn, filter.checkOut)} ($nights đêm) · ${filter.guests} khách',
+                  '${DateFormatter.formatRange(filter.checkIn, filter.checkOut)} ($nights nights) · ${filter.guests} guests',
+                ),
                 style: AppTheme.monoStyle(
                   fontSize: 11.5,
                   color: AppColors.onSurface,
@@ -338,8 +357,14 @@ class ExploreDateRangeSummaryBar extends StatelessWidget {
             ),
             child: Text(
               roomsState.isLoadingAvailability
-                  ? 'Đang kiểm tra lịch trống...'
-                  : '$availableCount/$totalCount phòng còn trống',
+                  ? context.tr(
+                      'Đang kiểm tra lịch trống...',
+                      'Checking availability...',
+                    )
+                  : context.tr(
+                      '$availableCount/$totalCount phòng còn trống',
+                      '$availableCount/$totalCount available',
+                    ),
               style: TextStyle(
                 color: roomsState.isLoadingAvailability
                     ? AppColors.statusInfoText
