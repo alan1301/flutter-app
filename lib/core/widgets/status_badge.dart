@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:hotel_mobile_app/core/l10n/app_l10n.dart';
+import 'package:hotel_mobile_app/core/l10n/domain_l10n.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
 
 /// Semantic badge types for room, booking, and transaction states.
@@ -21,39 +23,15 @@ class StatusBadge extends StatelessWidget {
     required this.label,
     required this.type,
     super.key,
+    this.rawStatus,
     this.showDot = true,
     this.icon,
     this.compact = false,
   });
 
-  /// Maps English or raw backend status keys to natural Vietnamese UI labels.
-  static String localizeStatus(String status) {
-    final trimmed = status.trim();
-    return switch (trimmed.toLowerCase()) {
-      'available' || 'ready' => 'Còn trống',
-      'occupied' => 'Đang thuê',
-      'checked_in' || 'checked in' => 'Đã check-in',
-      'booked' => 'Đã kín lịch',
-      'reserved' => 'Đã đặt',
-      'pending' => 'Chờ xác nhận',
-      'confirmed' => 'Đã xác nhận',
-      'held' => 'Đang giữ chỗ',
-      'completed' => 'Hoàn tất',
-      'awaiting_payment' => 'Chờ thanh toán',
-      'compensated' => 'Đã hoàn tác',
-      'compensating' => 'Đang hoàn tác',
-      'failed' => 'Thất bại',
-      'started' => 'Đang khởi chạy',
-      'cleaning' => 'Đang dọn',
-      'maintenance' => 'Bảo trì',
-      'active' || 'online' => 'Hoạt động',
-      'locked' || 'inactive' => 'Đã khóa',
-      'cancelled' => 'Đã hủy',
-      'paid' => 'Đã thanh toán',
-      'deposit' || 'deposited' => 'Đặt cọc',
-      'verified' => 'Đã xác minh',
-      _ => trimmed,
-    };
+  /// Maps raw backend status keys to localized Vietnamese or English UI labels.
+  static String localizeStatus(String status, {bool? isEn}) {
+    return DomainL10n.status(status, isEn: isEn);
   }
 
   /// Creates a [StatusBadge] by mapping Vietnamese or English backend status strings.
@@ -121,13 +99,15 @@ class StatusBadge extends StatelessWidget {
 
     return StatusBadge(
       key: key,
-      label: localizeStatus(status),
+      rawStatus: status,
+      label: localizeStatus(status, isEn: false),
       type: resolvedType,
       showDot: showDot,
       compact: compact,
     );
   }
 
+  final String? rawStatus;
   final String label;
   final StatusBadgeType type;
   final bool showDot;
@@ -173,6 +153,9 @@ class StatusBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = _palette;
+    final displayLabel = rawStatus != null
+        ? localizeStatus(rawStatus!, isEn: context.isEn)
+        : label;
 
     return Container(
       padding: EdgeInsets.symmetric(
@@ -202,7 +185,7 @@ class StatusBadge extends StatelessWidget {
           ],
           Flexible(
             child: Text(
-              label,
+              displayLabel,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
