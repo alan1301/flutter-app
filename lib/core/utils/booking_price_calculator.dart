@@ -7,6 +7,8 @@ class BookingPriceBreakdown {
     required this.roomPriceTotal,
     required this.addonTotal,
     required this.minibar,
+    this.loyaltyDiscountPercent = 0,
+    this.loyaltyDiscountAmount = 0.0,
     required this.grandTotal,
     required this.depositNeeded,
     required this.remainingAmount,
@@ -16,6 +18,8 @@ class BookingPriceBreakdown {
   final double roomPriceTotal;
   final double addonTotal;
   final double minibar;
+  final int loyaltyDiscountPercent;
+  final double loyaltyDiscountAmount;
   final double grandTotal;
   final double depositNeeded;
   final double remainingAmount;
@@ -61,6 +65,7 @@ abstract final class BookingPriceCalculator {
     bool spa = false,
     double minibar = 0.0,
     double depositPercent = 0.0,
+    int loyaltyDiscountPercent = 0,
   }) {
     final nights = calculateNights(checkIn: checkIn, checkOut: checkOut);
     final mergedAddons = <String>[...addons];
@@ -76,12 +81,17 @@ abstract final class BookingPriceCalculator {
 
     final safeRoomPrice = roomPrice > 0 ? roomPrice : 0.0;
     final roomPriceTotal = safeRoomPrice * nights;
+    final safeLoyaltyPercent = loyaltyDiscountPercent.clamp(0, 100);
+    final loyaltyDiscountAmount = safeLoyaltyPercent > 0
+        ? (roomPriceTotal * (safeLoyaltyPercent / 100.0)).roundToDouble()
+        : 0.0;
     final addonTotal = calculateAddonsTotal(
       addons: mergedAddons,
       nights: nights,
     );
     final safeMinibar = minibar > 0 ? minibar : 0.0;
-    final grandTotal = roomPriceTotal + addonTotal + safeMinibar;
+    final grandTotal =
+        (roomPriceTotal - loyaltyDiscountAmount) + addonTotal + safeMinibar;
 
     final clampedDepositPercent = depositPercent.clamp(0.0, 100.0);
     final depositNeeded =
@@ -93,7 +103,9 @@ abstract final class BookingPriceCalculator {
       roomPriceTotal: roomPriceTotal,
       addonTotal: addonTotal,
       minibar: safeMinibar,
-      grandTotal: grandTotal,
+      loyaltyDiscountPercent: safeLoyaltyPercent,
+      loyaltyDiscountAmount: loyaltyDiscountAmount,
+      grandTotal: grandTotal < 0 ? 0.0 : grandTotal,
       depositNeeded: depositNeeded,
       remainingAmount: remaining < 0 ? 0.0 : remaining,
     );
