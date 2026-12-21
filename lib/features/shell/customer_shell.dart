@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:hotel_mobile_app/core/l10n/app_l10n.dart';
 import 'package:hotel_mobile_app/core/router/app_router.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
+import 'package:hotel_mobile_app/core/widgets/language_switcher.dart';
 import 'package:hotel_mobile_app/core/widgets/luxury_button.dart';
 import 'package:hotel_mobile_app/features/auth/auth_provider.dart';
 import 'package:hotel_mobile_app/features/auth/screens/profile_screen.dart';
@@ -47,21 +49,21 @@ class CustomerShellScreen extends StatelessWidget {
           ),
           type: BottomNavigationBarType.fixed,
           elevation: 8,
-          items: const [
+          items: [
             BottomNavigationBarItem(
-              icon: Icon(Icons.explore_outlined),
-              activeIcon: Icon(Icons.explore_rounded),
-              label: 'Khám phá',
+              icon: const Icon(Icons.explore_outlined),
+              activeIcon: const Icon(Icons.explore_rounded),
+              label: context.tr('Khám phá', 'Explore'),
             ),
             BottomNavigationBarItem(
-              icon: Icon(Icons.calendar_month_outlined),
-              activeIcon: Icon(Icons.calendar_month_rounded),
-              label: 'Đơn của tôi',
+              icon: const Icon(Icons.calendar_month_outlined),
+              activeIcon: const Icon(Icons.calendar_month_rounded),
+              label: context.tr('Đơn của tôi', 'My Bookings'),
             ),
             BottomNavigationBarItem(
-              icon: Icon(Icons.person_outline_rounded),
-              activeIcon: Icon(Icons.person_rounded),
-              label: 'Tài khoản',
+              icon: const Icon(Icons.person_outline_rounded),
+              activeIcon: const Icon(Icons.person_rounded),
+              label: context.tr('Tài khoản', 'Account'),
             ),
           ],
         ),
@@ -84,7 +86,17 @@ class AccountTabScreen extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: AppColors.backgroundLight,
-      appBar: AppBar(title: const Text('TÀI KHOẢN KHÁCH HÀNG')),
+      appBar: AppBar(
+        title: Text(context.tr('TÀI KHOẢN KHÁCH HÀNG', 'GUEST ACCOUNT')),
+        actions: const [
+          Padding(
+            padding: EdgeInsets.only(right: 12),
+            child: Center(
+              child: LanguageSwitcher(dense: true),
+            ),
+          ),
+        ],
+      ),
       body: Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
@@ -110,7 +122,7 @@ class AccountTabScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: 16),
                   Text(
-                    'Thành Viên Grand Hotel',
+                    context.tr('Thành Viên Grand Hotel', 'Grand Hotel Membership'),
                     textAlign: TextAlign.center,
                     style: Theme.of(context)
                         .textTheme
@@ -119,14 +131,17 @@ class AccountTabScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'Đăng nhập hoặc đăng ký kèm CCCD để đồng bộ hồ sơ cá nhân và tận hưởng đặc quyền đặt phòng 5 sao.',
+                    context.tr(
+                      'Đăng nhập hoặc đăng ký kèm CCCD để đồng bộ hồ sơ cá nhân và tận hưởng đặc quyền đặt phòng 5 sao.',
+                      'Sign in or register with your ID to sync your profile and enjoy 5-star booking privileges.',
+                    ),
                     textAlign: TextAlign.center,
                     style: Theme.of(context).textTheme.bodyMedium,
                   ),
                   const SizedBox(height: 20),
                   LuxuryButton(
                     key: const Key('account_guest_login_btn'),
-                    label: 'Đăng Nhập',
+                    label: context.tr('Đăng Nhập', 'Sign In'),
                     icon: Icons.login_rounded,
                     variant: LuxuryButtonVariant.gold,
                     fullWidth: true,
@@ -135,7 +150,7 @@ class AccountTabScreen extends ConsumerWidget {
                   const SizedBox(height: 10),
                   LuxuryButton(
                     key: const Key('account_guest_register_btn'),
-                    label: 'Đăng Ký Tài Khoản Mới',
+                    label: context.tr('Đăng Ký Tài Khoản Mới', 'Create Account'),
                     icon: Icons.person_add_alt_1_rounded,
                     variant: LuxuryButtonVariant.outlineGold,
                     fullWidth: true,
