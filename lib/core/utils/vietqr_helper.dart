@@ -1,6 +1,6 @@
 import 'package:hotel_mobile_app/core/constants/bank_config.dart';
 
-/// VietQR image URL generator matching `TransactionModel.js`.
+/// VietQR image URL generator and transfer-note sanitizer.
 abstract final class VietQrHelper {
   /// Normalizes transfer content identically to the `addInfo` encoded in VietQR URLs.
   static String normalizeContent(String content) {

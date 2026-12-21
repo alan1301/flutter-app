@@ -3,15 +3,14 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
 import 'package:hotel_mobile_app/core/theme/app_theme.dart';
-import 'package:hotel_mobile_app/core/utils/currency_formatter.dart';
-import 'package:hotel_mobile_app/core/widgets/luxury_button.dart';
-import 'package:hotel_mobile_app/core/widgets/status_badge.dart';
+import 'package:hotel_mobile_app/features/admin/rooms/utils/room_timeline_packer.dart';
+import 'package:hotel_mobile_app/features/admin/rooms/widgets/room_timeline_toolbar.dart';
+import 'package:hotel_mobile_app/features/admin/rooms/widgets/timeline_booking_sheet.dart';
 import 'package:hotel_mobile_app/features/rooms/rooms_provider.dart';
 import 'package:hotel_mobile_app/models/booking_model.dart';
 import 'package:hotel_mobile_app/models/room_model.dart';
-import 'package:intl/intl.dart';
 
-/// 14-day horizontal Gantt / Tape Chart matching `project_fe/src/views/admin/RoomTimelineView.jsx`.
+/// 14-day horizontal Gantt / Tape Chart visualizing room occupancy and bookings.
 class RoomTimelineView extends StatefulWidget {
   const RoomTimelineView({
     required this.rooms,
@@ -41,10 +40,10 @@ class RoomTimelineView extends StatefulWidget {
 }
 
 class _RoomTimelineViewState extends State<RoomTimelineView> {
-  static const int _windowDays = 14;
+  static const int _windowDays = RoomTimelinePacker.windowDays;
   static const double _roomColumnWidth = 112.0;
   static const double _dayColumnWidth = 64.0;
-  static const double _laneHeight = 34.0;
+  static const double _laneHeight = RoomTimelinePacker.laneHeight;
 
   late String _startDateIso;
   final ScrollController _horizontalScrollController = ScrollController();
@@ -75,255 +74,17 @@ class _RoomTimelineViewState extends State<RoomTimelineView> {
     });
   }
 
-  List<_PackedBookingLane> _packBookingsForRoom(
+  List<PackedBookingLane> _packBookingsForRoom(
     String roomId,
     String windowEndIso,
-  ) {
-    final relevant = widget.bookings.where((b) {
-      if (b.roomId != roomId) return false;
-      final active = b.isHolding || b.isPendingCheckIn || b.isCheckedIn;
-      if (!active) return false;
-      final effectiveEnd = b.checkOut.compareTo(b.checkIn) > 0
-          ? b.checkOut
-          : RoomsFilter.addDaysToIso(b.checkIn, 1);
-      return effectiveEnd.compareTo(_startDateIso) > 0 &&
-          b.checkIn.compareTo(windowEndIso) < 0;
-    }).toList()
-      ..sort((a, b) {
-        final cmp = a.checkIn.compareTo(b.checkIn);
-        if (cmp != 0) return cmp;
-        return a.checkOut.compareTo(b.checkOut);
-      });
-
-    final laneEndOffsets = <int>[];
-    final packed = <_PackedBookingLane>[];
-
-    for (final booking in relevant) {
-      final rawStart = RoomsFilter.daysBetweenIso(_startDateIso, booking.checkIn);
-      final effectiveEndIso = booking.checkOut.compareTo(booking.checkIn) > 0
-          ? booking.checkOut
-          : RoomsFilter.addDaysToIso(booking.checkIn, 1);
-      final rawEnd = RoomsFilter.daysBetweenIso(_startDateIso, effectiveEndIso);
-
-      final clippedStart = math.max(0, rawStart);
-      final clippedEnd = math.min(_windowDays, rawEnd);
-      if (clippedEnd <= clippedStart) continue;
-
-      var assignedLane = -1;
-      for (var i = 0; i < laneEndOffsets.length; i++) {
-        if (laneEndOffsets[i] <= clippedStart) {
-          assignedLane = i;
-          laneEndOffsets[i] = clippedEnd;
-          break;
-        }
-      }
-      if (assignedLane == -1) {
-        assignedLane = laneEndOffsets.length;
-        laneEndOffsets.add(clippedEnd);
-      }
-
-      packed.add(
-        _PackedBookingLane(
-          booking: booking,
-          startCol: clippedStart,
-          spanCols: clippedEnd - clippedStart,
-          laneIndex: assignedLane,
-          clippedLeft: rawStart < 0,
-          clippedRight: rawEnd > _windowDays,
-        ),
+  ) =>
+      RoomTimelinePacker.packBookingsForRoom(
+        bookings: widget.bookings,
+        roomId: roomId,
+        startDateIso: _startDateIso,
+        windowEndIso: windowEndIso,
+        windowDays: _windowDays,
       );
-    }
-
-    return packed;
-  }
-
-  ({Color bg, Color border, Color text}) _barColors(BookingModel b) {
-    if (b.isHolding) {
-      return (
-        bg: AppColors.statusInfoBg,
-        border: AppColors.statusInfoDot,
-        text: AppColors.statusInfoText,
-      );
-    }
-    if (b.isCheckedIn) {
-      return (
-        bg: AppColors.statusOccupiedBg,
-        border: AppColors.statusOccupiedDot,
-        text: AppColors.statusOccupiedText,
-      );
-    }
-    return (
-      bg: AppColors.statusPendingBg,
-      border: AppColors.statusPendingDot,
-      text: AppColors.statusPendingText,
-    );
-  }
-
-  Future<void> _showBookingActionSheet(BookingModel booking) async {
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: AppColors.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (sheetCtx) {
-        return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Center(
-                  child: Container(
-                    width: 40,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: AppColors.hairline,
-                      borderRadius: BorderRadius.circular(99),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 14),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      booking.id,
-                      style: AppTheme.monoStyle(
-                        fontSize: 15,
-                        color: AppColors.primary,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    StatusBadge.fromStatus(booking.status),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  booking.customerName,
-                  style: const TextStyle(
-                    color: AppColors.onSurface,
-                    fontSize: 17,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  'Phòng ${booking.roomId} • ${booking.checkIn} → ${booking.checkOut} (${booking.nights} đêm)',
-                  style: AppTheme.monoStyle(
-                    fontSize: 12.5,
-                    color: AppColors.onSurfaceMuted,
-                  ),
-                ),
-                if (booking.phone != null && booking.phone!.trim().isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 4),
-                    child: Text(
-                      'SĐT: ${booking.phone} · CCCD: ${booking.cccd ?? '---'}',
-                      style: const TextStyle(
-                        color: AppColors.onSurfaceMuted,
-                        fontSize: 12.5,
-                      ),
-                    ),
-                  ),
-                if (booking.isHolding && booking.holdExpiresAt != null) ...[
-                  const SizedBox(height: 10),
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: AppColors.statusInfoBg,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Text(
-                      'Giữ đến: ${DateFormat('HH:mm:ss dd/MM').format(booking.holdExpiresAt!.toLocal())}',
-                      style: const TextStyle(
-                        color: AppColors.statusInfoText,
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                ],
-                const SizedBox(height: 12),
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: AppColors.canvas,
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: AppColors.hairline),
-                  ),
-                  child: Column(
-                    children: [
-                      _TimelineMoneyRow(
-                        label: 'Tổng tiền',
-                        value: CurrencyFormatter.formatVND(booking.totalAmount),
-                      ),
-                      const SizedBox(height: 4),
-                      _TimelineMoneyRow(
-                        label: 'Đã thanh toán',
-                        value: CurrencyFormatter.formatVND(booking.paidAmount),
-                      ),
-                      const SizedBox(height: 4),
-                      _TimelineMoneyRow(
-                        label: 'Còn lại',
-                        value:
-                            CurrencyFormatter.formatVND(booking.remainingAmount),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    if (booking.isPendingCheckIn && widget.canCheckInOut)
-                      LuxuryButton(
-                        label: 'Check-in',
-                        icon: Icons.check_rounded,
-                        variant: LuxuryButtonVariant.blue,
-                        isSmall: true,
-                        onPressed: () {
-                          Navigator.of(sheetCtx).pop();
-                          widget.onCheckIn(booking);
-                        },
-                      ),
-                    if ((booking.isPendingCheckIn || booking.isHolding) &&
-                        widget.canCancel)
-                      LuxuryButton(
-                        label: booking.isHolding ? 'Hủy giữ chỗ' : 'Hủy đơn',
-                        icon: Icons.close_rounded,
-                        variant: LuxuryButtonVariant.danger,
-                        isSmall: true,
-                        onPressed: () {
-                          Navigator.of(sheetCtx).pop();
-                          widget.onCancelBooking(booking);
-                        },
-                      ),
-                    if (booking.isCheckedIn && widget.canCheckInOut)
-                      LuxuryButton(
-                        label: 'Trả phòng & Bill',
-                        icon: Icons.receipt_long_rounded,
-                        variant: LuxuryButtonVariant.gold,
-                        isSmall: true,
-                        onPressed: () {
-                          Navigator.of(sheetCtx).pop();
-                          widget.onOpenCheckout(booking);
-                        },
-                      ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -336,85 +97,11 @@ class _RoomTimelineViewState extends State<RoomTimelineView> {
 
     return Column(
       children: [
-        // Timeline Toolbar & Legend
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
-          decoration: const BoxDecoration(
-            color: AppColors.surface,
-            border: Border(bottom: BorderSide(color: AppColors.hairline)),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  OutlinedButton.icon(
-                    key: const Key('timeline_prev_7_btn'),
-                    onPressed: () => _shiftWindow(-7),
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: const Size(0, 34),
-                      padding: const EdgeInsets.symmetric(horizontal: 10),
-                    ),
-                    icon: const Icon(Icons.chevron_left_rounded, size: 18),
-                    label: const Text('7 ngày trước', style: TextStyle(fontSize: 12)),
-                  ),
-                  const SizedBox(width: 6),
-                  OutlinedButton(
-                    key: const Key('timeline_today_btn'),
-                    onPressed: _resetToday,
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: const Size(0, 34),
-                      padding: const EdgeInsets.symmetric(horizontal: 10),
-                    ),
-                    child: const Text('Hôm nay', style: TextStyle(fontSize: 12)),
-                  ),
-                  const SizedBox(width: 6),
-                  OutlinedButton.icon(
-                    key: const Key('timeline_next_7_btn'),
-                    onPressed: () => _shiftWindow(7),
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: const Size(0, 34),
-                      padding: const EdgeInsets.symmetric(horizontal: 10),
-                    ),
-                    icon: const Icon(Icons.chevron_right_rounded, size: 18),
-                    label: const Text('7 ngày sau', style: TextStyle(fontSize: 12)),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 12,
-                runSpacing: 6,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  Text(
-                    '$_startDateIso → ${RoomsFilter.addDaysToIso(windowEndIso, -1)}',
-                    style: AppTheme.monoStyle(
-                      fontSize: 11.5,
-                      color: AppColors.onSurfaceMuted,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  const _LegendBadge(
-                    label: 'Đang giữ chỗ',
-                    color: AppColors.statusInfoBg,
-                    dotColor: AppColors.statusInfoDot,
-                  ),
-                  const _LegendBadge(
-                    label: 'Chờ check-in',
-                    color: AppColors.statusPendingBg,
-                    dotColor: AppColors.statusPendingDot,
-                  ),
-                  const _LegendBadge(
-                    label: 'Đã check-in',
-                    color: AppColors.statusOccupiedBg,
-                    dotColor: AppColors.statusOccupiedDot,
-                  ),
-                ],
-              ),
-            ],
-          ),
+        RoomTimelineToolbar(
+          startDateIso: _startDateIso,
+          windowEndIso: windowEndIso,
+          onShiftWindow: _shiftWindow,
+          onResetToday: _resetToday,
         ),
         // Scrollable 14-day Grid with Sticky Room Column
         Expanded(
@@ -438,7 +125,8 @@ class _RoomTimelineViewState extends State<RoomTimelineView> {
                             Container(
                               height: 46,
                               alignment: Alignment.centerLeft,
-                              padding: const EdgeInsets.symmetric(horizontal: 10),
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 10),
                               decoration: const BoxDecoration(
                                 color: AppColors.surfaceRecessed,
                                 border: Border(
@@ -483,7 +171,9 @@ class _RoomTimelineViewState extends State<RoomTimelineView> {
                                           ? '${parsed.day}/${parsed.month}'
                                           : iso;
                                       final weekdayLabel = parsed != null
-                                          ? _shortWeekday(parsed.weekday)
+                                          ? RoomTimelinePacker.shortWeekday(
+                                              parsed.weekday,
+                                            )
                                           : '';
                                       return Container(
                                         width: _dayColumnWidth,
@@ -557,33 +247,14 @@ class _RoomTimelineViewState extends State<RoomTimelineView> {
     );
   }
 
-  String _shortWeekday(int weekday) {
-    return switch (weekday) {
-      DateTime.monday => 'T2',
-      DateTime.tuesday => 'T3',
-      DateTime.wednesday => 'T4',
-      DateTime.thursday => 'T5',
-      DateTime.friday => 'T6',
-      DateTime.saturday => 'T7',
-      _ => 'CN',
-    };
-  }
-
-  double _rowHeightForPacked(List<_PackedBookingLane> packed) {
-    var maxLane = 0;
-    for (final p in packed) {
-      if (p.laneIndex + 1 > maxLane) {
-        maxLane = p.laneIndex + 1;
-      }
-    }
-    return math.max(58.0, maxLane * _laneHeight + 14.0);
-  }
-
   Widget _buildLeftRoomCell(
     RoomModel room,
-    List<_PackedBookingLane> packed,
+    List<PackedBookingLane> packed,
   ) {
-    final rowHeight = _rowHeightForPacked(packed);
+    final rowHeight = RoomTimelinePacker.rowHeightForPacked(
+      packed,
+      laneHeight: _laneHeight,
+    );
     return Container(
       height: rowHeight,
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
@@ -624,9 +295,12 @@ class _RoomTimelineViewState extends State<RoomTimelineView> {
   Widget _buildRoomTimelineRow({
     required RoomModel room,
     required List<String> days,
-    required List<_PackedBookingLane> packed,
+    required List<PackedBookingLane> packed,
   }) {
-    final rowHeight = _rowHeightForPacked(packed);
+    final rowHeight = RoomTimelinePacker.rowHeightForPacked(
+      packed,
+      laneHeight: _laneHeight,
+    );
     return SizedBox(
       height: rowHeight,
       width: _dayColumnWidth * _windowDays,
@@ -663,8 +337,8 @@ class _RoomTimelineViewState extends State<RoomTimelineView> {
     );
   }
 
-  Widget _buildBookingBar(_PackedBookingLane item) {
-    final colors = _barColors(item.booking);
+  Widget _buildBookingBar(PackedBookingLane item) {
+    final colors = RoomTimelinePacker.barColors(item.booking);
     final left = item.startCol * _dayColumnWidth + (item.clippedLeft ? 0 : 4);
     final width = item.spanCols * _dayColumnWidth -
         (item.clippedLeft ? 0 : 4) -
@@ -684,7 +358,15 @@ class _RoomTimelineViewState extends State<RoomTimelineView> {
         ),
         child: InkWell(
           key: Key('timeline_bar_${item.booking.id}'),
-          onTap: () => _showBookingActionSheet(item.booking),
+          onTap: () => showTimelineBookingSheet(
+            context,
+            booking: item.booking,
+            canCheckInOut: widget.canCheckInOut,
+            canCancel: widget.canCancel,
+            onCheckIn: widget.onCheckIn,
+            onCancelBooking: widget.onCancelBooking,
+            onOpenCheckout: widget.onOpenCheckout,
+          ),
           borderRadius: BorderRadius.circular(6),
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 6),
@@ -710,97 +392,6 @@ class _RoomTimelineViewState extends State<RoomTimelineView> {
           ),
         ),
       ),
-    );
-  }
-}
-
-class _PackedBookingLane {
-  const _PackedBookingLane({
-    required this.booking,
-    required this.startCol,
-    required this.spanCols,
-    required this.laneIndex,
-    required this.clippedLeft,
-    required this.clippedRight,
-  });
-
-  final BookingModel booking;
-  final int startCol;
-  final int spanCols;
-  final int laneIndex;
-  final bool clippedLeft;
-  final bool clippedRight;
-}
-
-class _LegendBadge extends StatelessWidget {
-  const _LegendBadge({
-    required this.label,
-    required this.color,
-    required this.dotColor,
-  });
-
-  final String label;
-  final Color color;
-  final Color dotColor;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color: color,
-        borderRadius: BorderRadius.circular(99),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 6,
-            height: 6,
-            decoration: BoxDecoration(color: dotColor, shape: BoxShape.circle),
-          ),
-          const SizedBox(width: 5),
-          Text(
-            label,
-            style: const TextStyle(
-              color: AppColors.onSurface,
-              fontSize: 11,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _TimelineMoneyRow extends StatelessWidget {
-  const _TimelineMoneyRow({required this.label, required this.value});
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Text(
-          label,
-          style: const TextStyle(
-            color: AppColors.onSurfaceMuted,
-            fontSize: 12.5,
-          ),
-        ),
-        Text(
-          value,
-          style: AppTheme.monoStyle(
-            fontSize: 13,
-            color: AppColors.onSurface,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-      ],
     );
   }
 }

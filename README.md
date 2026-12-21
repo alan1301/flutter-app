@@ -8,15 +8,17 @@
 
 ### Phân hệ Khách hàng
 - **Khám phá & Tìm kiếm phòng (`ExploreHomeScreen`, `RoomDetailScreen`):** Lọc theo ngày nhận/trả phòng, hạng phòng (`Standard`, `Superior`, `Suite`, `Villa`), số lượng khách; xem chi tiết tiện nghi 5 sao và chính sách đặt cọc.
-- **Đặt phòng & Thanh toán VietQR (`BookingFlowScreen`, `VietQrPaymentScreen`):** Tự động điền thông tin thành viên & CCCD, tính chi phí phòng + dịch vụ đi kèm (`Buffet Ăn Sáng`, `Đưa Đón Sân Bay`, `Lotus Spa VIP`), lựa chọn linh hoạt cọc 50% / 100% / 0% và tạo mã QR thanh toán VietQR.
-- **Đơn đặt phòng & Hồ sơ định danh (`MyBookingsScreen`, `BookingDetailScreen`, `RegisterScreen`, `ProfileScreen`):** Đăng ký 3 bước kèm chụp/tải ảnh CCCD 2 mặt (tự động nén Base64 `< 1.5MB`), theo dõi trạng thái duyệt cọc, hủy đơn chờ check-in.
+- **Lịch trống theo từng phòng (`RoomAvailabilityCalendar`):** Hiển thị ngày đã đặt, ngày đang giữ chỗ và cảnh báo trùng lịch trực quan ngay trên màn hình đặt phòng.
+- **Đặt phòng & Thanh toán VietQR (`BookingFlowScreen`, `VietQrPaymentScreen`):** Tự động điền thông tin thành viên & CCCD, tính chi phí phòng + dịch vụ đi kèm (`Buffet Sáng`, `Đưa Đón Sân Bay`, `Lotus Spa VIP`), tùy chọn cọc 50% / 100% / 0%, gửi khóa chống trùng `X-Idempotency-Key`, giữ chỗ VietQR 10 phút theo quy trình Saga và gợi ý phòng thay thế khi gặp xung đột lịch (HTTP 409).
+- **Đơn đặt phòng & Hồ sơ định danh (`MyBookingsScreen`, `BookingDetailScreen`, `RegisterScreen`, `ProfileScreen`):** Đăng ký 3 bước kèm chụp/tải ảnh CCCD 2 mặt (tự động nén Base64 `< 1.5MB`), theo dõi trạng thái giữ chỗ/duyệt cọc, hủy đơn chờ check-in.
 
-### Phân hệ Quản trị (RBAC)
+### Phân hệ Quản trị (RBAC — 7 tab trong `AdminShellScreen`)
 - **Dashboard & Báo cáo Excel (`AdminDashboardScreen`):** Thống kê KPI phòng & tài chính, biểu đồ xu hướng 3 năm (`fl_chart`), ma trận 12 tháng và xuất báo cáo `.xlsx` 2 sheet (`excel` + `share_plus`).
-- **Quản lý Phòng & Check-in/Check-out (`AdminRoomsScreen`, `CheckoutBillingScreen`):** Giao chìa khóa, nhận khách Walk-in, tính phụ thu Minibar + quyết toán trả phòng, xác nhận hoàn tất dọn phòng.
-- **Quản lý Đặt phòng & Xem CCCD (`AdminBookingsScreen`, `CccdViewerSheet`):** Tìm kiếm theo mã đơn, tên khách, SĐT, CCCD, số phòng và xem ảnh CCCD 2 mặt.
+- **Quản lý Phòng, Timeline 14 ngày & Check-in/Check-out (`AdminRoomsScreen`, `RoomTimelineView`, `CheckoutBillingScreen`):** Bảng sơ đồ phòng dạng Gantt/Tape Chart 14 ngày, giao chìa khóa, nhận khách Walk-in, thêm/sửa phòng kèm kiểm tra trùng mã phòng, tính phụ thu Minibar + quyết toán trả phòng, xác nhận hoàn tất dọn phòng.
+- **Quản lý Đặt phòng & Xem CCCD (`AdminBookingsScreen`, `CccdViewerSheet`):** Lọc đủ 6 trạng thái (gồm `Đang giữ chỗ` và `Hết hạn giữ chỗ`), tìm kiếm theo mã đơn, tên khách, SĐT, CCCD, số phòng và xem ảnh CCCD 2 mặt.
+- **Giám Sát Saga (`AdminSagaMonitorScreen`):** Theo dõi tiến trình thực thi và bù trừ (compensation) của các giao dịch đặt phòng phân tán theo thời gian thực.
 - **Sổ Quỹ & Thu Chi (`AdminLedgerScreen`, `ManualTxSheet`):** Theo dõi tổng thực thu, duyệt giao dịch VietQR chờ xác nhận, lập phiếu thu tiền mặt/thẻ.
-- **Nhân sự & Ma trận Phân quyền (`AdminStaffScreen`, `AdminPermissionsScreen`):** Quản lý tài khoản nội bộ (bảo vệ `ROLE_SYSADMIN`), cấu hình quyền theo 6 nhóm chức năng, và **Role Simulator** cho SysAdmin.
+- **Nhân sự & Ma trận Phân quyền (`AdminStaffScreen`, `AdminPermissionsScreen`):** Quản lý tài khoản nội bộ (bảo vệ `ROLE_SYSADMIN`), cấu hình quyền theo 6 nhóm chức năng (13 quyền), bảo vệ 7 vai trò hệ thống và **Role Simulator** cho SysAdmin.
 - **Thông báo Realtime (`SseClient`, `AdminNotificationsSheet`):** Nhận sự kiện SSE `/api/public/notifications/stream` kèm cơ chế fallback đồng bộ mỗi 8 giây và xử lý tự động hết hạn phiên 401.
 
 ---
@@ -54,26 +56,35 @@ hotel_mobile_app/
 │   │   ├── router/               # AppRouter & RBAC route guards
 │   │   ├── storage/              # FlutterSecureStorage & SharedPreferences
 │   │   ├── theme/                # AppColors & AppTheme
-│   │   ├── utils/                # CurrencyFormatter, BookingPriceCalculator, ImageBase64Helper, VietQrHelper
+│   │   ├── utils/                # CurrencyFormatter, BookingPriceCalculator, FormValidators, AvatarHelper, ImageBase64Helper, VietQrHelper
 │   │   └── widgets/              # LuxuryButton, StatusBadge, ToastHelper, ux_state_widgets.dart (Shimmer/ErrorRetry)
 │   ├── features/
 │   │   ├── auth/                 # Login, Register (3 bước + CCCD), Profile
 │   │   ├── rooms/                # ExploreHome, RoomDetail, RoomCard
-│   │   ├── booking/              # BookingFlow, VietQrPayment, MyBookings, BookingDetail
-│   │   ├── admin/                # Dashboard, Rooms, Bookings, Checkout, Ledger, Staff, Permissions, Shell + SSE
+│   │   ├── booking/              # BookingFlow, VietQrPayment, MyBookings, BookingDetail, RoomAvailabilityCalendar
+│   │   ├── admin/                # Dashboard, Rooms (+ RoomTimelineView), Bookings, Checkout, Saga, Ledger, Staff, Permissions, Shell + SSE
 │   │   └── shell/                # SplashScreen, CustomerShell
-│   └── models/                   # UserModel, RoomModel, BookingModel, TransactionModel, RoleModel, NotificationModel
+│   └── models/                   # UserModel, RoomModel, BookingModel, BookingSagaModel, BookingConflictPayload, TransactionModel, FinancialSummaryModel, RoleModel, NotificationModel
 ├── test/                         # Bộ unit & widget tests (offline, hermetic)
-├── tool/
-│   └── live_api_check_test.dart  # Script kiểm thử tích hợp read-only với server thật
 ├── android/                      # Cấu hình Android (label "Grand Hotel", network_security_config.xml)
 └── ios/                          # Cấu hình iOS (CFBundleDisplayName "Grand Hotel", ATS & quyền Camera/Photos)
 ```
 
 ### Cấu hình kết nối Backend
-- **API Base URL:** `http://103.82.26.60:2402/api` (khai báo tại `lib/core/constants/api_constants.dart`)
-- **SSE Stream URL:** `http://103.82.26.60:2402/api/public/notifications/stream`
-- **Android HTTP Cleartext:** Đã cấu hình `android:usesCleartextTraffic="true"` trong `android/app/src/main/AndroidManifest.xml` và whitelist domain `103.82.26.60` trong `android/app/src/main/res/xml/network_security_config.xml`.
+- **API Base URL mặc định:** `http://10.0.2.2:2402/api` (khai báo tại `lib/core/constants/api_constants.dart`, phù hợp cho Android Emulator).
+- **Tùy chỉnh môi trường qua `--dart-define`:**
+  ```bash
+  # Android Emulator (mặc định)
+  flutter run
+
+  # iOS Simulator / macOS local
+  flutter run --dart-define=API_BASE_URL=http://localhost:2402/api
+
+  # Server triển khai hoặc thiết bị thật
+  flutter run --dart-define=API_BASE_URL=http://<host>:2402/api
+  ```
+- **SSE Stream URL:** `$baseUrl/public/notifications/stream` (tự động ghép từ `ApiConstants.baseUrl`).
+- **Android HTTP Cleartext:** Đã cấu hình `android:usesCleartextTraffic="true"` trong `android/app/src/main/AndroidManifest.xml` và whitelist các domain `10.0.2.2`, `localhost`, `127.0.0.1`, `103.82.26.60` trong `android/app/src/main/res/xml/network_security_config.xml`.
 - **iOS ATS & Permissions:** Đã bật `NSAllowsArbitraryLoads` cùng `NSCameraUsageDescription` và `NSPhotoLibraryUsageDescription` trong `ios/Runner/Info.plist`.
 
 ---
@@ -108,12 +119,12 @@ flutter pub get
    ```bash
    open -a Simulator
    flutter devices
-   flutter run
+   flutter run --dart-define=API_BASE_URL=http://localhost:2402/api
    ```
 
 ---
 
-## 5. Kiểm tra chất lượng & Kiểm thử API
+## 5. Kiểm tra chất lượng & Kiểm thử
 
 ### Phân tích tĩnh (0 errors, 0 warnings)
 ```bash
@@ -125,30 +136,20 @@ flutter analyze
 flutter test
 ```
 
-### Kiểm thử tích hợp Read-Only với API thật (`http://103.82.26.60:2402/api`)
-Script `tool/live_api_check_test.dart` kiểm chứng kết nối thực tế (`GET /api/public/rooms`, phân tích lỗi 401/400 từ `GlobalExceptionHandler`, bảo vệ endpoint/RBAC, và SSE 401) mà **không tạo dữ liệu rác** lên database:
-```bash
-flutter test tool/live_api_check_test.dart
-```
-Nếu muốn kiểm thử thêm các endpoint cần đăng nhập (`GET /auth/me`, `Bookings`, `Transactions`, `Staff`, `Roles`, `Admin Roles`, SSE stream 200) bằng một tài khoản có sẵn (chỉ đọc):
-```bash
-HOTEL_TEST_USER="<username>" HOTEL_TEST_PASS="<password>" flutter test tool/live_api_check_test.dart
-```
-
 ---
 
 ## 6. Hướng dẫn Build Release
 
 ### Android APK / App Bundle
-1. Build APK release (đã ký debug mặc định theo cấu hình Gradle hiện tại để cài đặt/kiểm thử trực tiếp):
+1. Build APK release (có thể truyền `API_BASE_URL` tương ứng môi trường triển khai):
    ```bash
-   flutter build apk --release
+   flutter build apk --release --dart-define=API_BASE_URL=http://<host>:2402/api
    ```
    Tệp đầu ra:
    `build/app/outputs/flutter-apk/app-release.apk`
 2. Build Android App Bundle (`.aab`) để phát hành lên Google Play (cần cấu hình keystore release trong `android/key.properties` và `android/app/build.gradle.kts` trước khi phát hành chính thức):
    ```bash
-   flutter build appbundle --release
+   flutter build appbundle --release --dart-define=API_BASE_URL=http://<host>:2402/api
    ```
 
 ### iOS Build Release / Simulator Archive (macOS)
@@ -163,7 +164,7 @@ HOTEL_TEST_USER="<username>" HOTEL_TEST_PASS="<password>" flutter test tool/live
    ```
 3. Build iOS không ký (kiểm tra biên dịch Release trên CI hoặc trước khi Archive):
    ```bash
-   flutter build ios --no-codesign
+   flutter build ios --no-codesign --dart-define=API_BASE_URL=http://<host>:2402/api
    ```
 4. Để ký và xuất `.ipa` phát hành App Store / TestFlight:
    - Mở `ios/Runner.xcworkspace` bằng Xcode.

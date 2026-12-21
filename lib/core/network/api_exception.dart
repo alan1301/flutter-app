@@ -105,6 +105,20 @@ class ApiException implements Exception {
     }
   }
 
+  /// Safely maps any thrown [error] into an [ApiException] without exposing raw `toString()`.
+  factory ApiException.fromError(
+    Object error, {
+    String fallbackMessage = 'Đã xảy ra lỗi không xác định. Vui lòng thử lại.',
+  }) {
+    if (error is ApiException) return error;
+    if (error is DioException) return ApiException.fromDioException(error);
+    return ApiException(
+      message: fallbackMessage,
+      type: ApiErrorType.unknown,
+      originalError: error,
+    );
+  }
+
   final String message;
   final int? statusCode;
   final ApiErrorType type;
@@ -202,7 +216,7 @@ class ApiException implements Exception {
   }
 
   /// Translates raw English Spring Security / HTTP status messages into Vietnamese
-  /// while preserving Vietnamese messages returned by `GlobalExceptionHandler`.
+  /// while preserving Vietnamese messages already returned by the backend.
   static String? _localizeServerMessage(String? raw, int? statusCode) {
     if (raw == null) return null;
     final trimmed = raw.trim();

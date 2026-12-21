@@ -1,6 +1,6 @@
 import 'package:hotel_mobile_app/models/json_helpers.dart';
 
-/// Standard API response envelope matching `ApiResponse.java`: `{success, message, data}`.
+/// Standard API response envelope: `{success, message, data}`.
 class ApiResponse<T> {
   const ApiResponse({
     required this.success,

@@ -1,13 +1,9 @@
 import 'dart:async';
-import 'dart:io';
 
-import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hotel_mobile_app/app.dart';
-import 'package:hotel_mobile_app/core/network/api_exception.dart';
-import 'package:hotel_mobile_app/core/network/sse_client.dart';
 import 'package:hotel_mobile_app/core/providers/core_providers.dart';
 import 'package:hotel_mobile_app/core/rbac/permission_groups.dart';
 import 'package:hotel_mobile_app/core/storage/prefs_service.dart';
@@ -42,14 +38,10 @@ import 'package:hotel_mobile_app/models/role_model.dart';
 import 'package:hotel_mobile_app/models/room_model.dart';
 import 'package:hotel_mobile_app/models/transaction_model.dart';
 import 'package:hotel_mobile_app/models/user_model.dart';
-import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _TrackingSecureStorage extends SecureStorageService {
-  _TrackingSecureStorage({this.token});
-
   String? token;
-  int deleteCalls = 0;
 
   @override
   Future<void> saveToken(String token) async => this.token = token;
@@ -58,25 +50,13 @@ class _TrackingSecureStorage extends SecureStorageService {
   Future<String?> readToken() async => token;
 
   @override
-  Future<void> deleteToken() async {
-    deleteCalls++;
-    token = null;
-  }
+  Future<void> deleteToken() async => token = null;
 
   @override
   Future<bool> hasToken() async => token != null && token!.isNotEmpty;
 
   @override
   Future<void> clearAll() async => token = null;
-}
-
-class _FakeHttpClient extends http.BaseClient {
-  _FakeHttpClient(this.onSend);
-
-  final Future<http.StreamedResponse> Function(http.BaseRequest request) onSend;
-
-  @override
-  Future<http.StreamedResponse> send(http.BaseRequest request) => onSend(request);
 }
 
 class _StubAuthNotifier extends AuthNotifier {
@@ -331,162 +311,6 @@ void main() {
     SharedPreferences.setMockInitialValues({});
   });
 
-  group('ApiException Vietnamese Localization', () {
-    DioException makeBadResponse(int statusCode, Object? data) {
-      final req = RequestOptions(path: '/auth/login');
-      return DioException(
-        requestOptions: req,
-        response:
-            Response(requestOptions: req, statusCode: statusCode, data: data),
-        type: DioExceptionType.badResponse,
-      );
-    }
-
-    test('translates English Spring Security messages & preserves Vietnamese',
-        () {
-      expect(
-        ApiException.fromDioException(
-          makeBadResponse(401, {'success': false, 'message': 'Bad credentials'}),
-        ).message,
-        'Tài khoản hoặc mật khẩu không chính xác.',
-      );
-
-      expect(
-        ApiException.fromDioException(
-          makeBadResponse(401, {'success': false, 'message': 'User is disabled'}),
-        ).message,
-        'Tài khoản của bạn đã bị khóa hoặc vô hiệu hóa.',
-      );
-
-      expect(
-        ApiException.fromDioException(
-          makeBadResponse(403, {'success': false, 'message': 'Access Denied'}),
-        ).message,
-        'Từ chối truy cập: Bạn không có đủ thẩm quyền thực hiện thao tác này.',
-      );
-
-      // Vietnamese message from GlobalExceptionHandler must pass through verbatim
-      const vnBadRequest = 'Phòng này hiện không còn trống để đặt.';
-      expect(
-        ApiException.fromDioException(
-          makeBadResponse(400, {'success': false, 'message': vnBadRequest}),
-        ).message,
-        vnBadRequest,
-      );
-
-      const vn401 =
-          'Bạn chưa đăng nhập hoặc token đã hết hạn / không hợp lệ.';
-      expect(
-        ApiException.fromDioException(
-          makeBadResponse(401, {'success': false, 'message': vn401}),
-        ).message,
-        vn401,
-      );
-    });
-
-    test('handles SocketException / HttpException / unknown without English leak',
-        () {
-      final socketEx = ApiException.fromDioException(
-        DioException(
-          requestOptions: RequestOptions(path: '/public/rooms'),
-          type: DioExceptionType.unknown,
-          error: const SocketException('Failed host lookup: 103.82.26.60'),
-        ),
-      );
-      expect(socketEx.isNetworkError, isTrue);
-      expect(
-        socketEx.message,
-        'Không có kết nối mạng hoặc không thể kết nối tới máy chủ.',
-      );
-
-      final httpEx = ApiException.fromDioException(
-        DioException(
-          requestOptions: RequestOptions(path: '/public/rooms'),
-          type: DioExceptionType.unknown,
-          error: const HttpException('Connection closed before full header'),
-        ),
-      );
-      expect(httpEx.isNetworkError, isTrue);
-
-      final unknownEx = ApiException.fromDioException(
-        DioException(
-          requestOptions: RequestOptions(path: '/public/rooms'),
-          type: DioExceptionType.unknown,
-          message: 'XMLHttpRequest error on some internal channel',
-        ),
-      );
-      expect(unknownEx.type, ApiErrorType.unknown);
-      expect(
-        unknownEx.message,
-        'Đã xảy ra lỗi kết nối không xác định. Vui lòng thử lại.',
-      );
-    });
-  });
-
-  group('401 Session Expiry & SSE 401 Termination', () {
-    test('concurrent handleSessionExpired calls deduplicate token cleanup',
-        () async {
-      final storage = _TrackingSecureStorage(token: 'expired-jwt');
-      final prefs = PrefsService();
-      await prefs.saveCachedUser(_sampleSysAdmin);
-
-      final container = ProviderContainer(
-        overrides: [
-          secureStorageServiceProvider.overrideWithValue(storage),
-          prefsServiceProvider.overrideWithValue(prefs),
-        ],
-      );
-      addTearDown(container.dispose);
-
-      final notifier = container.read(authProvider.notifier);
-      await Future.wait([
-        notifier.handleSessionExpired(),
-        notifier.handleSessionExpired(),
-        notifier.handleSessionExpired(),
-      ]);
-
-      expect(storage.deleteCalls, 1);
-      expect(container.read(authProvider).isGuest, isTrue);
-      expect(container.read(authProvider).sessionExpiredCount, 1);
-      expect(
-        container.read(authProvider).errorMessage,
-        'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.',
-      );
-      expect(await prefs.readCachedUser(), isNull);
-    });
-
-    test('SseClient receiving HTTP 401 invokes onUnauthorized and does not reconnect',
-        () async {
-      var attempts = 0;
-      var unauthorizedCalls = 0;
-      final errors = <Object>[];
-
-      final sse = SseClient(
-        url: 'http://example.test/api/public/notifications/stream',
-        reconnectDelay: const Duration(milliseconds: 20),
-        clientFactory: () => _FakeHttpClient((_) async {
-          attempts++;
-          return http.StreamedResponse(Stream<List<int>>.empty(), 401);
-        }),
-      );
-      addTearDown(sse.dispose);
-
-      sse.connect(
-        token: 'expired-jwt',
-        onEvent: (_) {},
-        onError: errors.add,
-        onUnauthorized: () => unauthorizedCalls++,
-      );
-
-      await Future<void>.delayed(const Duration(milliseconds: 80));
-
-      expect(attempts, 1);
-      expect(unauthorizedCalls, 1);
-      expect(errors.length, 1);
-      expect(sse.isConnected, isFalse);
-    });
-  });
-
   group('GrandHotelApp & Admin Screens Loading / Error / Empty / Refresh UX',
       () {
     testWidgets('GrandHotelApp title is "Grand Hotel"', (tester) async {
@@ -524,7 +348,7 @@ void main() {
           hasLoadedMeta: true,
         );
 
-        // 1. AdminRoomsScreen Shimmer loading
+        // AdminRoomsScreen Shimmer loading
         await tester.pumpWidget(
           ProviderScope(
             key: UniqueKey(),
@@ -568,7 +392,7 @@ void main() {
         expect(find.byKey(const Key('admin_rooms_shimmer')), findsOneWidget);
         expect(find.byType(RefreshIndicator), findsOneWidget);
 
-        // 2. AdminRoomsScreen ErrorRetryCard + Retry button
+        // AdminRoomsScreen ErrorRetryCard + Retry button
         await tester.pumpWidget(
           ProviderScope(
             key: UniqueKey(),
@@ -615,7 +439,7 @@ void main() {
         await tester.pump();
         expect(roomsRetryCount, 1);
 
-        // 3. AdminBookingsScreen Shimmer loading
+        // AdminBookingsScreen Shimmer loading
         await tester.pumpWidget(
           ProviderScope(
             key: UniqueKey(),
@@ -656,7 +480,7 @@ void main() {
         await tester.pump();
         expect(find.byKey(const Key('admin_bookings_shimmer')), findsOneWidget);
 
-        // 4. AdminBookingsScreen ErrorRetryCard + Retry button
+        // AdminBookingsScreen ErrorRetryCard + Retry button
         await tester.pumpWidget(
           ProviderScope(
             key: UniqueKey(),

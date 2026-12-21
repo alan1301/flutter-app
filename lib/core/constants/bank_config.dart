@@ -1,4 +1,4 @@
-/// VietQR bank transfer configuration matching `TransactionModel.js`.
+/// VietQR bank transfer account and template configuration.
 abstract final class BankConfig {
   static const String bankId = 'MB';
   static const String accountNo = '098888899';

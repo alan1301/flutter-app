@@ -199,7 +199,7 @@ void main() {
         expect(jan25.nights, 2);
         // maxNights = 4 * 30 = 120 -> 2/120 = 1.67% -> rounds to 2
         expect(jan25.occ, 2);
-        // ADR in RevenueModel.js = round(roomRevenue / nights) = 2500000 / 2 = 1250000
+        // ADR = round(roomRevenue / nights) = 2500000 / 2 = 1250000
         expect(jan25.adr, 1250000);
 
         final jan26 = historical.findMonth(2026, 1)!;

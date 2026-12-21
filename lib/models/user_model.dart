@@ -2,7 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:hotel_mobile_app/core/rbac/rbac_helper.dart';
 import 'package:hotel_mobile_app/models/json_helpers.dart';
 
-/// User and authentication profile entity matching `AuthResponse.java` & `User.java`.
+/// User and authentication profile entity.
 class UserModel {
   const UserModel({
     required this.id,
@@ -129,7 +129,7 @@ class UserModel {
 
   bool get isLocked => !active || status.toLowerCase() == 'locked';
 
-  /// Matches backend `isSysAdminAccount` & frontend `checkIsSysAdmin`.
+  /// Returns `true` when the account holds the `ROLE_SYSADMIN` system role.
   bool get isSysAdmin {
     if (username.trim().toLowerCase() == 'sysadmin') return true;
     if (RbacHelper.normalizeRoleId(roleId) == 'ROLE_SYSADMIN') return true;
@@ -148,7 +148,7 @@ class UserModel {
     return normPrimary.isNotEmpty && normPrimary != 'ROLE_USER';
   }
 
-  /// Resolves the canonical primary role ID matching `useHotelController.js`.
+  /// Resolves the canonical primary role ID for this user.
   String get normalizedRoleId {
     final normPrimary = RbacHelper.normalizeRoleId(roleId);
     if (normPrimary.isNotEmpty) return normPrimary;

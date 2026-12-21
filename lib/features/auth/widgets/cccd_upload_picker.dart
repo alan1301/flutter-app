@@ -8,103 +8,7 @@ import 'package:hotel_mobile_app/core/widgets/base64_image_view.dart';
 import 'package:hotel_mobile_app/core/widgets/toast_helper.dart';
 import 'package:image_picker/image_picker.dart';
 
-/// Forces text input into uppercase while preserving the user's cursor selection.
-class UpperCaseTextFormatter extends TextInputFormatter {
-  @override
-  TextEditingValue formatEditUpdate(
-    TextEditingValue oldValue,
-    TextEditingValue newValue,
-  ) {
-    final upper = newValue.text.toUpperCase();
-    if (upper == newValue.text) {
-      return newValue;
-    }
-    return newValue.copyWith(
-      text: upper,
-      selection: newValue.selection,
-      composing: TextRange.empty,
-    );
-  }
-}
-
-/// Luxury inline alert banner for displaying API errors (including HTTP 429 rate limits).
-class AuthErrorBanner extends StatelessWidget {
-  const AuthErrorBanner({
-    required this.message,
-    super.key,
-    this.isRateLimited = false,
-    this.onDismiss,
-  });
-
-  final String message;
-  final bool isRateLimited;
-  final VoidCallback? onDismiss;
-
-  @override
-  Widget build(BuildContext context) {
-    final bgColor =
-        isRateLimited ? AppColors.warningLight : AppColors.dangerLight;
-    final borderColor =
-        isRateLimited ? AppColors.warning : AppColors.danger;
-    final textColor =
-        isRateLimited ? AppColors.warningDark : AppColors.dangerDark;
-    final icon =
-        isRateLimited ? Icons.timer_outlined : Icons.error_outline_rounded;
-    final title = isRateLimited
-        ? 'Quá nhiều yêu cầu (429)'
-        : 'Thông báo từ hệ thống';
-
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      decoration: BoxDecoration(
-        color: bgColor,
-        borderRadius: BorderRadius.circular(AppColors.radiusMd),
-        border: Border.all(color: borderColor.withValues(alpha: 0.6)),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, color: textColor, size: 20),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  title,
-                  style: TextStyle(
-                    color: textColor,
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  message,
-                  style: TextStyle(
-                    color: textColor,
-                    fontSize: 12.5,
-                    height: 1.35,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          if (onDismiss != null)
-            IconButton(
-              onPressed: onDismiss,
-              padding: EdgeInsets.zero,
-              constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
-              icon: Icon(Icons.close_rounded, color: textColor, size: 18),
-              tooltip: 'Đóng thông báo',
-            ),
-        ],
-      ),
-    );
-  }
-}
+export 'package:hotel_mobile_app/features/auth/widgets/auth_form_helpers.dart';
 
 /// Interactive card for selecting/capturing an ID card image, compressing < 1.5MB, and previewing Base64.
 class CccdUploadPicker extends ConsumerStatefulWidget {
@@ -276,11 +180,46 @@ class _CccdUploadPickerState extends ConsumerState<CccdUploadPicker> {
       if (encoded != null && encoded.isNotEmpty) {
         widget.onImageChanged(encoded);
       }
-    } catch (e) {
+    } on FormatException catch (e) {
+      if (!mounted) return;
+      final message = e.message.trim().isNotEmpty
+          ? e.message.trim()
+          : 'Ảnh không hợp lệ hoặc vượt quá dung lượng cho phép (< 1.5MB).';
+      ToastHelper.error(
+        context,
+        message,
+        title: 'Không thể xử lý ảnh',
+      );
+    } on PlatformException catch (e) {
+      if (!mounted) return;
+      final code = e.code.toLowerCase();
+      final String message;
+      if (code.contains('camera_access_denied') ||
+          (code.contains('denied') && source == ImageSource.camera)) {
+        message =
+            'Ứng dụng chưa được cấp quyền truy cập Camera. Vui lòng bật quyền Camera trong Cài đặt.';
+      } else if (code.contains('photo_access_denied') ||
+          code.contains('storage') ||
+          (code.contains('denied') && source == ImageSource.gallery)) {
+        message =
+            'Ứng dụng chưa được cấp quyền truy cập Thư viện ảnh. Vui lòng bật quyền Ảnh trong Cài đặt.';
+      } else if (code.contains('camera')) {
+        message =
+            'Không thể mở Camera trên thiết bị này. Vui lòng thử chọn ảnh từ Thư viện.';
+      } else {
+        message =
+            'Không thể truy cập ảnh từ thiết bị. Vui lòng kiểm tra quyền truy cập và thử lại.';
+      }
+      ToastHelper.error(
+        context,
+        message,
+        title: 'Không thể truy cập ảnh',
+      );
+    } catch (_) {
       if (!mounted) return;
       ToastHelper.error(
         context,
-        e.toString().replaceFirst('FormatException: ', ''),
+        'Không thể xử lý ảnh lúc này. Vui lòng chọn ảnh khác và thử lại.',
         title: 'Không thể xử lý ảnh',
       );
     } finally {

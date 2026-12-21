@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:hotel_mobile_app/models/json_helpers.dart';
 
-/// Canonical room status values matching `Room.java` and `RoomModel.js`.
+/// Canonical room status values.
 abstract final class RoomStatus {
   static const String available = 'Trống';
   static const String occupied = 'Đang thuê';
@@ -28,7 +28,7 @@ abstract final class RoomAvailabilityState {
   static const String maintenance = 'MAINTENANCE';
 }
 
-/// Contiguous date range summary from `DateRangeSummary.java`.
+/// Contiguous date range summary used in room availability responses.
 class DateRangeSummary {
   const DateRangeSummary({
     required this.checkIn,
@@ -124,7 +124,7 @@ class RoomCalendarModel {
   final List<DateRangeSummary> ranges;
 }
 
-/// Room entity matching `Room.java` and `RoomAvailabilityDto.java`.
+/// Room entity representing room metadata, pricing, status, and availability details.
 class RoomModel {
   const RoomModel({
     required this.id,

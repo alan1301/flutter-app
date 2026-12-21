@@ -5,7 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
 
 /// Custom pull-to-refresh wrapper using [RefreshIndicator.noSpinner] with an
-/// Architectural Light Luxury status pill overlay matching `DESIGN.md`.
+/// Status pill overlay displayed during pull-to-refresh interactions.
 class LuxuryRefreshIndicator extends StatefulWidget {
   const LuxuryRefreshIndicator({
     required this.onRefresh,

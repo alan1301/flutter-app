@@ -3,7 +3,7 @@ abstract final class AvatarHelper {
   static final RegExp _leadingTagRegex = RegExp(r'^(\[[^\]]*\]|\([^\)]*\)|\s)+');
   static final RegExp _validCharRegex = RegExp(r'[\p{L}\p{N}]', unicode: true);
 
-  /// Returns an uppercase single alphanumeric initial skipping `[TEST]`, `(SysAdmin)`, etc.
+  /// Returns an uppercase single alphanumeric initial skipping leading bracketed tags or parenthesized labels.
   static String getAvatarInitial(String? name, {String fallback = 'K'}) {
     final raw = name?.trim() ?? '';
     if (raw.isEmpty) return fallback;

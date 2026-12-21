@@ -1,20 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
-import 'package:hotel_mobile_app/core/theme/app_theme.dart';
 import 'package:hotel_mobile_app/core/widgets/luxury_button.dart';
 import 'package:hotel_mobile_app/core/widgets/luxury_refresh_indicator.dart';
-import 'package:hotel_mobile_app/core/widgets/status_badge.dart';
 import 'package:hotel_mobile_app/core/widgets/toast_helper.dart';
 import 'package:hotel_mobile_app/core/widgets/ux_state_widgets.dart';
 import 'package:hotel_mobile_app/features/admin/saga/sagas_provider.dart';
+import 'package:hotel_mobile_app/features/admin/saga/widgets/saga_accordion_card.dart';
 import 'package:hotel_mobile_app/features/admin/shell/admin_context_provider.dart';
 import 'package:hotel_mobile_app/features/rooms/rooms_provider.dart';
-import 'package:hotel_mobile_app/models/booking_saga_model.dart';
 import 'package:hotel_mobile_app/models/room_model.dart';
-import 'package:intl/intl.dart';
 
-/// Admin Saga Monitor view matching `project_fe/src/views/admin/SagaMonitorView.jsx`.
+/// Admin screen for monitoring distributed booking Saga executions and compensations.
 class AdminSagaMonitorScreen extends ConsumerStatefulWidget {
   const AdminSagaMonitorScreen({super.key});
 
@@ -27,9 +24,9 @@ class _AdminSagaMonitorScreenState
     extends ConsumerState<AdminSagaMonitorScreen> {
   static const List<({String value, String label})> _filterChips = [
     (value: 'ALL', label: 'Tất cả'),
-    (value: 'COMPLETED', label: 'COMPLETED'),
-    (value: 'AWAITING_PAYMENT', label: 'AWAITING_PAYMENT'),
-    (value: 'COMPENSATED', label: 'COMPENSATED'),
+    (value: 'COMPLETED', label: 'Hoàn tất'),
+    (value: 'AWAITING_PAYMENT', label: 'Chờ thanh toán'),
+    (value: 'COMPENSATED', label: 'Đã hoàn tác'),
   ];
 
   final _searchController = TextEditingController();
@@ -67,7 +64,7 @@ class _AdminSagaMonitorScreenState
     if (target == null) {
       ToastHelper.warning(
         context,
-        'Vui lòng chọn rõ một phòng thử nghiệm trước khi chạy mô phỏng Rollback.',
+        'Vui lòng chọn một phòng thử nghiệm trước khi chạy mô phỏng hoàn tác.',
         title: 'Chưa chọn phòng thử nghiệm',
       );
       return;
@@ -76,9 +73,9 @@ class _AdminSagaMonitorScreenState
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogCtx) => AlertDialog(
-        title: const Text('Cảnh báo mô phỏng lỗi Saga'),
+        title: const Text('Xác nhận mô phỏng hoàn tác giao dịch'),
         content: Text(
-          'Hệ thống sẽ tạo một giao dịch mô phỏng lỗi thanh toán và tự động rollback trên Phòng ${target!.id} (${target.name}). Bạn có chắc muốn tiếp tục?',
+          'Hệ thống sẽ tạo một giao dịch mô phỏng lỗi thanh toán và tự động hoàn tác trên Phòng ${target!.id} (${target.name}). Bạn có chắc chắn muốn tiếp tục?',
         ),
         actions: [
           TextButton(
@@ -104,7 +101,7 @@ class _AdminSagaMonitorScreenState
     ToastHelper.warning(
       context,
       res.message,
-      title: 'Saga Compensation đã kích hoạt',
+      title: 'Đã kích hoạt hoàn tác giao dịch',
     );
   }
 
@@ -154,24 +151,24 @@ class _AdminSagaMonitorScreenState
             crossAxisSpacing: 10,
             childAspectRatio: 2.0,
             children: [
-              _SagaKpiCard(
+              SagaKpiCard(
                 label: 'Tổng lượt Saga',
                 value: '${allSagas.length}',
                 accentTop: true,
                 valueColor: AppColors.onSurface,
               ),
-              _SagaKpiCard(
+              SagaKpiCard(
                 label: 'Thành công',
                 value: '$completedCount',
                 valueColor: AppColors.statusAvailableText,
               ),
-              _SagaKpiCard(
+              SagaKpiCard(
                 label: 'Chờ thanh toán',
                 value: '$awaitingCount',
                 valueColor: AppColors.statusInfoText,
               ),
-              _SagaKpiCard(
-                label: 'Đã bù trừ / Rollback',
+              SagaKpiCard(
+                label: 'Đã hoàn tác / Thất bại',
                 value: '$compensatedCount',
                 valueColor: AppColors.statusPendingText,
               ),
@@ -183,7 +180,7 @@ class _AdminSagaMonitorScreenState
             controller: _searchController,
             onChanged: (val) => setState(() => _searchQuery = val),
             decoration: InputDecoration(
-              hintText: 'Tìm theo mã SAGA-..., BK-..., số phòng hoặc loại saga...',
+              hintText: 'Tìm theo mã giao dịch, mã đơn, số phòng...',
               prefixIcon: const Icon(
                 Icons.search_rounded,
                 size: 20,
@@ -249,7 +246,8 @@ class _AdminSagaMonitorScreenState
                 onPressed: sagasState.isLoading
                     ? null
                     : () => ref.read(sagasProvider.notifier).refresh(),
-                icon: const Icon(Icons.refresh_rounded, color: AppColors.primary),
+                icon:
+                    const Icon(Icons.refresh_rounded, color: AppColors.primary),
               ),
             ],
           ),
@@ -283,7 +281,7 @@ class _AdminSagaMonitorScreenState
             )
           else
             for (final saga in filtered) ...[
-              _SagaAccordionCard(
+              SagaAccordionCard(
                 saga: saga,
                 expanded: _expandedSagaIds.contains(saga.id),
                 onToggle: () {
@@ -316,7 +314,7 @@ class _AdminSagaMonitorScreenState
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
-              'Kiểm thử Saga Compensation (SysAdmin)',
+              'Kiểm thử hoàn tác giao dịch (Quản trị hệ thống)',
               style: TextStyle(
                 color: AppColors.onSurface,
                 fontSize: 13.5,
@@ -357,7 +355,7 @@ class _AdminSagaMonitorScreenState
             const SizedBox(height: 10),
             LuxuryButton(
               key: const Key('saga_demo_rollback_btn'),
-              label: 'Demo lỗi & Saga Rollback',
+              label: 'Mô phỏng hoàn tác giao dịch',
               icon: Icons.replay_rounded,
               variant: LuxuryButtonVariant.danger,
               isLoading: isSimulating,
@@ -367,271 +365,6 @@ class _AdminSagaMonitorScreenState
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _SagaKpiCard extends StatelessWidget {
-  const _SagaKpiCard({
-    required this.label,
-    required this.value,
-    required this.valueColor,
-    this.accentTop = false,
-  });
-
-  final String label;
-  final String value;
-  final Color valueColor;
-  final bool accentTop;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppColors.radiusCard),
-        border: Border.all(color: AppColors.hairline),
-      ),
-      foregroundDecoration: accentTop
-          ? const BoxDecoration(
-              border: Border(
-                top: BorderSide(color: AppColors.primary, width: 2.5),
-              ),
-              borderRadius: BorderRadius.all(Radius.circular(16)),
-            )
-          : null,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              color: AppColors.onSurfaceMuted,
-              fontSize: 12,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            value,
-            style: AppTheme.monoStyle(
-              fontSize: 22,
-              color: valueColor,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _SagaAccordionCard extends StatelessWidget {
-  const _SagaAccordionCard({
-    required this.saga,
-    required this.expanded,
-    required this.onToggle,
-  });
-
-  final BookingSagaModel saga;
-  final bool expanded;
-  final VoidCallback onToggle;
-
-  @override
-  Widget build(BuildContext context) {
-    final durMs = saga.durationMs;
-    final durLabel = durMs == null
-        ? '---'
-        : (durMs >= 1000
-            ? '${(durMs / 1000).toStringAsFixed(2)}s'
-            : '${durMs}ms');
-
-    return Card(
-      key: Key('saga_card_${saga.id}'),
-      child: Column(
-        children: [
-          InkWell(
-            onTap: onToggle,
-            borderRadius: BorderRadius.circular(AppColors.radiusCard),
-            child: Padding(
-              padding: const EdgeInsets.all(14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          '${saga.id} · ${saga.sagaType}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppTheme.monoStyle(
-                            fontSize: 12,
-                            color: AppColors.onSurface,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      StatusBadge.fromStatus(saga.status, compact: true),
-                      const SizedBox(width: 4),
-                      Icon(
-                        expanded
-                            ? Icons.expand_less_rounded
-                            : Icons.expand_more_rounded,
-                        color: AppColors.onSurfaceMuted,
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    'Đơn ${saga.bookingId} · Phòng ${saga.roomId} · ${saga.checkIn} → ${saga.checkOut}',
-                    style: AppTheme.monoStyle(
-                      fontSize: 11.5,
-                      color: AppColors.onSurfaceMuted,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    '${saga.steps.length} bước · $durLabel${saga.createdAt != null ? ' · ${DateFormat('HH:mm:ss dd/MM').format(saga.createdAt!.toLocal())}' : ''}',
-                    style: AppTheme.monoStyle(
-                      fontSize: 11,
-                      color: AppColors.onSurfaceSubtle,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          if (expanded) ...[
-            const Divider(height: 1),
-            Padding(
-              padding: const EdgeInsets.all(14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (saga.failureReason != null &&
-                      saga.failureReason!.trim().isNotEmpty) ...[
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: AppColors.statusOccupiedBg,
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Text(
-                        'Nguyên nhân: ${saga.failureReason}',
-                        style: const TextStyle(
-                          color: AppColors.statusOccupiedText,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                  ],
-                  Text(
-                    'Bước hiện tại: ${saga.currentStep}${saga.idempotencyKey != null ? ' · Key: ${saga.idempotencyKey}' : ''}',
-                    style: AppTheme.monoStyle(
-                      fontSize: 11,
-                      color: AppColors.onSurfaceMuted,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  for (var i = 0; i < saga.steps.length; i++)
-                    _SagaStepRow(index: i + 1, step: saga.steps[i]),
-                ],
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-class _SagaStepRow extends StatelessWidget {
-  const _SagaStepRow({required this.index, required this.step});
-
-  final int index;
-  final SagaStepLog step;
-
-  @override
-  Widget build(BuildContext context) {
-    final actionBg = step.isCompensate
-        ? AppColors.statusPendingBg
-        : AppColors.statusInfoBg;
-    final actionText = step.isCompensate
-        ? AppColors.statusPendingText
-        : AppColors.statusInfoText;
-
-    return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: AppColors.canvas,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: AppColors.hairline),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Text(
-                '#$index',
-                style: AppTheme.monoStyle(
-                  fontSize: 11,
-                  color: AppColors.onSurfaceSubtle,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(width: 6),
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                decoration: BoxDecoration(
-                  color: actionBg,
-                  borderRadius: BorderRadius.circular(4),
-                ),
-                child: Text(
-                  step.action,
-                  style: AppTheme.monoStyle(
-                    fontSize: 10,
-                    color: actionText,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-              const Spacer(),
-              StatusBadge.fromStatus(step.status, compact: true),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Text(
-            step.displayLabel,
-            style: const TextStyle(
-              color: AppColors.onSurface,
-              fontSize: 12.5,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          if (step.detail.trim().isNotEmpty) ...[
-            const SizedBox(height: 3),
-            Text(
-              step.detail,
-              style: const TextStyle(
-                color: AppColors.onSurfaceMuted,
-                fontSize: 11.5,
-              ),
-            ),
-          ],
-        ],
       ),
     );
   }

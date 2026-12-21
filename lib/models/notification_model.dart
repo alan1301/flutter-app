@@ -4,7 +4,7 @@ import 'package:hotel_mobile_app/core/utils/currency_formatter.dart';
 import 'package:hotel_mobile_app/models/json_helpers.dart';
 import 'package:hotel_mobile_app/models/transaction_model.dart';
 
-/// Backend SSE event types emitted by `RealtimeNotificationService.java` and `PublicApiController.java`.
+/// Realtime SSE event types for booking, transaction, and room updates.
 abstract final class NotificationEventType {
   static const String connected = 'CONNECTED';
   static const String bookingCreated = 'BOOKING_CREATED';

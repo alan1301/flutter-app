@@ -76,7 +76,7 @@ class _CreateRoleSheetState extends ConsumerState<CreateRoleSheet> {
     if (created != null) {
       ToastHelper.success(
         context,
-        "Đã thêm vai trò '${created.name}' (${created.id}) vào ma trận quyền hạn.",
+        "Đã thêm vai trò '${created.name}' vào ma trận quyền hạn.",
         title: 'Tạo vai trò mới',
       );
       Navigator.of(context).pop(created);

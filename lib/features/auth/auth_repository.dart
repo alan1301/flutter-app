@@ -6,7 +6,7 @@ import 'package:hotel_mobile_app/core/network/dio_client.dart';
 import 'package:hotel_mobile_app/core/providers/core_providers.dart';
 import 'package:hotel_mobile_app/models/user_model.dart';
 
-/// Registration payload matching backend `RegisterRequest.java` and `ModalsView.jsx`.
+/// Registration request payload sent to `POST /auth/register`.
 class RegisterPayload {
   const RegisterPayload({
     required this.fullName,
@@ -76,7 +76,7 @@ class RegisterPayload {
   }
 }
 
-/// Profile update payload matching backend `ProfileUpdateRequest.java` and `ModalsView.jsx`.
+/// Profile update request payload sent to `PUT /auth/profile`.
 class ProfileUpdatePayload {
   const ProfileUpdatePayload({
     required this.fullName,
@@ -130,7 +130,7 @@ class ProfileUpdatePayload {
   }
 }
 
-/// Repository encapsulating `/api/auth/*` endpoints from `AuthController.java`.
+/// Repository encapsulating `/api/auth/*` authentication and profile endpoints.
 class AuthRepository {
   AuthRepository({required this.dioClient});
 

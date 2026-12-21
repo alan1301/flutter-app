@@ -21,7 +21,7 @@ class BookingPriceBreakdown {
   final double remainingAmount;
 }
 
-/// Stay duration and booking price calculator matching `PublicApiController.java` and `BookingModel.js`.
+/// Stay duration, add-on, deposit, and total booking price calculator.
 abstract final class BookingPriceCalculator {
   /// Calculates number of nights between ISO `YYYY-MM-DD` dates, clamping to at least 1 night.
   static int calculateNights({

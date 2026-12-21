@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:hotel_mobile_app/models/json_helpers.dart';
 
-/// Canonical booking status values matching `Booking.java`.
+/// Canonical booking status values.
 abstract final class BookingStatus {
   static const String holding = 'Đang giữ chỗ';
   static const String pendingPaymentVerification = 'Chờ xác nhận thanh toán';
@@ -22,7 +22,7 @@ abstract final class BookingStatus {
   ];
 }
 
-/// Booking entity matching `Booking.java`.
+/// Booking entity storing guest, room, stay dates, pricing, and status details.
 class BookingModel {
   const BookingModel({
     required this.id,

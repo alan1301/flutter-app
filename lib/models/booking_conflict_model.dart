@@ -1,7 +1,7 @@
 import 'package:hotel_mobile_app/models/json_helpers.dart';
 import 'package:hotel_mobile_app/models/room_model.dart';
 
-/// Structured 409 Conflict payload returned by `BookingConflictException` in `be_project`.
+/// Structured HTTP 409 conflict payload containing conflicting dates and alternative rooms.
 class BookingConflictPayload {
   const BookingConflictPayload({
     required this.roomId,

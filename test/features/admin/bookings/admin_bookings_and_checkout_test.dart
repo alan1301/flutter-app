@@ -516,7 +516,7 @@ void main() {
         find.byKey(const Key('booking_cccd_field')),
         '079098007766',
       );
-      // Breakfast defaults to false (BUG-25): toggle it explicitly to verify add-on + deposit math
+      // Breakfast defaults to false: toggle it explicitly to verify add-on + deposit math
       final breakfastTile = find.byKey(const Key('booking_addon_breakfast'));
       await tester.scrollUntilVisible(
         breakfastTile,

@@ -1,4 +1,4 @@
-/// Booking add-on keys and pricing rules matching `PublicApiController.java` and `BookingModel.js`.
+/// Booking add-on keys and pricing rules shared across booking flows and billing.
 abstract final class AddonPrices {
   static const String breakfastMichelin = 'Buffet Sáng Michelin';
   static const String airportPickup = 'Đưa Đón Sân Bay';

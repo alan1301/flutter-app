@@ -9,7 +9,7 @@ import 'package:hotel_mobile_app/models/booking_conflict_model.dart';
 import 'package:hotel_mobile_app/models/booking_model.dart';
 import 'package:hotel_mobile_app/models/transaction_model.dart';
 
-/// Repository encapsulating booking & transaction endpoints from `PublicApiController.java`.
+/// Repository encapsulating booking and transaction API endpoints.
 class BookingsRepository {
   BookingsRepository({required this.dioClient});
 

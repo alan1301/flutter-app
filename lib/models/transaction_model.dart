@@ -1,6 +1,6 @@
 import 'package:hotel_mobile_app/models/json_helpers.dart';
 
-/// Canonical transaction status values matching `Transaction.java` & `TransactionModel.js`.
+/// Canonical transaction status values.
 abstract final class TransactionStatus {
   static const String completed = 'Đã hoàn tất';
   static const String pendingConfirmation = 'Chờ xác nhận';
@@ -8,7 +8,7 @@ abstract final class TransactionStatus {
   static const String cancelled = 'Đã hủy';
 }
 
-/// Payment methods matching `Transaction.java`.
+/// Supported payment method labels.
 abstract final class PaymentMethod {
   static const String vietQr = 'VietQR';
   static const String cash = 'Tiền mặt';
@@ -18,7 +18,7 @@ abstract final class PaymentMethod {
   static const List<String> all = [vietQr, cash, creditCard, payAtHotel];
 }
 
-/// Financial transaction entity matching `Transaction.java`.
+/// Financial transaction entity for deposits, settlements, and manual ledger entries.
 class TransactionModel {
   const TransactionModel({
     required this.id,
@@ -68,7 +68,7 @@ class TransactionModel {
   final String status;
   final DateTime? createdAtInstant;
 
-  /// Matches `isConfirmedTransaction` in `TransactionModel.js`.
+  /// Returns `true` when the transaction represents a confirmed or completed payment.
   bool get isConfirmedTransaction =>
       status != TransactionStatus.pendingConfirmation &&
       status != TransactionStatus.cancelled;

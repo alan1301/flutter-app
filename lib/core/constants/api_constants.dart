@@ -11,13 +11,13 @@ abstract final class ApiConstants {
   static const Duration receiveTimeout = Duration(seconds: 20);
   static const Duration sendTimeout = Duration(seconds: 20);
 
-  // Auth endpoints (AuthController)
+  // Auth endpoints
   static const String authLogin = '/auth/login';
   static const String authRegister = '/auth/register';
   static const String authMe = '/auth/me';
   static const String authProfile = '/auth/profile';
 
-  // Public / operations endpoints (PublicApiController)
+  // Public and operations endpoints
   static const String publicRooms = '/public/rooms';
   static const String publicRoomsAvailability = '/public/rooms/availability';
   static String publicRoomCalendar(String id) =>
@@ -30,8 +30,6 @@ abstract final class ApiConstants {
       '/public/bookings/${Uri.encodeComponent(id)}/confirm-payment';
   static String publicBookingStatus(String id) =>
       '/public/bookings/${Uri.encodeComponent(id)}/status';
-  static String publicBookingById(String id) =>
-      '/public/bookings/${Uri.encodeComponent(id)}';
 
   static const String publicSagas = '/public/sagas';
 
@@ -52,15 +50,4 @@ abstract final class ApiConstants {
       '/public/staff/${Uri.encodeComponent(id)}';
 
   static const String publicNotificationsStream = '/public/notifications/stream';
-
-  // Admin endpoints (AdminController)
-  static const String adminRoles = '/admin/roles';
-  static String adminGrantRolesToUser(String userId) =>
-      '/admin/roles/grant-to-user/${Uri.encodeComponent(userId)}';
-  static String adminUpdateRolePermissions(String roleId) =>
-      '/admin/roles/${Uri.encodeComponent(roleId)}/permissions';
-
-  static const String adminUsers = '/admin/users';
-  static String adminToggleUserStatus(String userId) =>
-      '/admin/users/${Uri.encodeComponent(userId)}/toggle-status';
 }

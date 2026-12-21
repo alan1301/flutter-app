@@ -1,15 +1,15 @@
 import 'package:flutter/material.dart';
 
-/// Architectural Light Luxury color palette & design tokens matching `project_fe/DESIGN.md`.
+/// Architectural Light Luxury color palette and design tokens.
 abstract final class AppColors {
-  // Brand Emerald Accent (`DESIGN.md`)
+  // Brand Emerald Accent
   static const Color primary = Color(0xFF0F5132);
   static const Color primaryHover = Color(0xFF0B3D26);
   static const Color primarySoft = Color(0xFFECFDF5);
   static const Color primaryBorder = Color(0xFFA7F3D0);
   static const Color onPrimary = Color(0xFFFFFFFF);
 
-  // Cool-Neutral Surfaces & Typography (`DESIGN.md`)
+  // Cool-Neutral Surfaces & Typography
   static const Color canvas = Color(0xFFF8F9FA);
   static const Color surface = Color(0xFFFFFFFF);
   static const Color surfaceRecessed = Color(0xFFF1F3F5);
@@ -18,7 +18,7 @@ abstract final class AppColors {
   static const Color onSurfaceSubtle = Color(0xFF71717A);
   static const Color hairline = Color(0xFFE4E4E7);
 
-  // Semantic Status Pill Tokens (`DESIGN.md` / `StatusPill.jsx`)
+  // Semantic Status Pill Tokens
   static const Color statusAvailableBg = Color(0xFFDCFCE7);
   static const Color statusAvailableText = Color(0xFF166534);
   static const Color statusAvailableDot = Color(0xFF16A34A);

@@ -7,7 +7,7 @@ import 'package:hotel_mobile_app/core/network/dio_client.dart';
 import 'package:hotel_mobile_app/core/providers/core_providers.dart';
 import 'package:hotel_mobile_app/models/user_model.dart';
 
-/// Request payload matching `StaffRequest.java` for `POST /public/staff`.
+/// Request payload sent to `POST /public/staff` to create or update a staff account.
 @immutable
 class StaffSavePayload {
   const StaffSavePayload({
@@ -67,7 +67,7 @@ class StaffSavePayload {
   }
 }
 
-/// Repository encapsulating staff management endpoints from `PublicApiController.java`.
+/// Repository encapsulating staff management API endpoints.
 class StaffRepository {
   StaffRepository({required this.dioClient});
 

@@ -162,7 +162,7 @@ class SagasNotifier extends Notifier<SagasState> {
     );
 
     String failureDetail =
-        'Đã kích hoạt Saga Compensation và giải phóng khóa phòng ${targetRoom.id}.';
+        'Đã kích hoạt hoàn tác giao dịch và giải phóng khóa Phòng ${targetRoom.id}.';
 
     try {
       await ref.read(bookingsRepositoryProvider).createBooking(
@@ -173,7 +173,11 @@ class SagasNotifier extends Notifier<SagasState> {
     } on ApiException catch (e) {
       failureDetail = e.message;
     } catch (e) {
-      failureDetail = e.toString();
+      failureDetail = ApiException.fromError(
+        e,
+        fallbackMessage:
+            'Đã kích hoạt mô phỏng hoàn tác giao dịch nhưng không nhận được phản hồi chi tiết từ máy chủ.',
+      ).message;
     }
 
     await Future.wait([
