@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:hotel_mobile_app/core/l10n/app_l10n.dart';
 import 'package:hotel_mobile_app/core/router/app_router.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
 import 'package:hotel_mobile_app/core/utils/date_formatter.dart';
@@ -152,8 +153,11 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
 
     ToastHelper.success(
       context,
-      'Hồ sơ thành viên VIP của ${user.displayName} đã sẵn sàng.',
-      title: 'Đăng ký hoàn tất',
+      context.tr(
+        'Hồ sơ thành viên VIP của ${user.displayName} đã sẵn sàng.',
+        'The VIP member profile for ${user.displayName} is ready.',
+      ),
+      title: context.tr('Đăng ký hoàn tất', 'Registration complete'),
     );
     context.go(AppRoutes.explore);
   }
@@ -165,7 +169,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     return Scaffold(
       backgroundColor: AppColors.backgroundLight,
       appBar: AppBar(
-        title: const Text('ĐĂNG KÝ THÀNH VIÊN'),
+        title: Text(context.tr('ĐĂNG KÝ THÀNH VIÊN', 'MEMBER REGISTRATION')),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_ios_new_rounded),
           onPressed: () {
@@ -266,7 +270,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                     Expanded(
                       child: LuxuryButton(
                         key: const Key('register_back_btn'),
-                        label: 'Quay lại',
+                        label: context.tr('Quay lại', 'Back'),
                         icon: Icons.arrow_back_rounded,
                         variant: LuxuryButtonVariant.outlineGold,
                         fullWidth: true,
@@ -281,10 +285,13 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                     child: LuxuryButton(
                       key: const Key('register_next_or_submit_btn'),
                       label: _currentStep < 2
-                          ? 'Tiếp tục'
+                          ? context.tr('Tiếp tục', 'Continue')
                           : (authState.isLoading
-                              ? 'Đang đăng ký...'
-                              : 'Hoàn Tất Đăng Ký'),
+                              ? context.tr('Đang đăng ký...', 'Registering...')
+                              : context.tr(
+                                  'Hoàn Tất Đăng Ký',
+                                  'Complete Registration',
+                                )),
                       icon: _currentStep < 2
                           ? Icons.arrow_forward_rounded
                           : Icons.verified_user_rounded,
