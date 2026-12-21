@@ -86,7 +86,12 @@ abstract final class RevenueHistoryBuilder {
         bucket.depositCollected += amount;
       }
 
-      if (tType.contains('dịch vụ') ||
+      final category = t.category?.trim().toUpperCase();
+      if (category == TransactionCategory.service) {
+        bucket.serviceRevenue += amount;
+      } else if (category == TransactionCategory.room) {
+        bucket.roomRevenue += amount;
+      } else if (tType.contains('dịch vụ') ||
           tType.contains('minibar') ||
           tType.contains('ẩm thực') ||
           tType.contains('spa')) {
