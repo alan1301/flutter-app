@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:hotel_mobile_app/core/l10n/app_l10n.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
 
 /// 3-step horizontal progress indicator for member registration.
@@ -10,22 +11,30 @@ class RegisterStepBar extends StatelessWidget {
 
   final int currentStep;
 
-  static const _titles = [
+  static const _titlesVi = [
     'Cá nhân',
     'CCCD',
     'Mật khẩu',
   ];
 
+  static const _titlesEn = [
+    'Personal',
+    'ID Card',
+    'Password',
+  ];
+
   @override
   Widget build(BuildContext context) {
+    final isEn = context.isEn;
     return Row(
-      children: List.generate(_titles.length, (index) {
+      children: List.generate(_titlesVi.length, (index) {
         final isActive = index == currentStep;
         final isDone = index < currentStep;
 
         return Expanded(
           child: Padding(
-            padding: EdgeInsets.only(right: index < _titles.length - 1 ? 8 : 0),
+            padding:
+                EdgeInsets.only(right: index < _titlesVi.length - 1 ? 8 : 0),
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
               decoration: BoxDecoration(
@@ -76,7 +85,7 @@ class RegisterStepBar extends StatelessWidget {
                   const SizedBox(width: 6),
                   Flexible(
                     child: Text(
-                      _titles[index],
+                      isEn ? _titlesEn[index] : _titlesVi[index],
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
