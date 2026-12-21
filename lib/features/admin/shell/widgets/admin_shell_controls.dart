@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:hotel_mobile_app/core/l10n/app_l10n.dart';
 import 'package:hotel_mobile_app/core/rbac/permission_groups.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
 import 'package:hotel_mobile_app/core/theme/app_theme.dart';
@@ -25,13 +26,23 @@ class AdminRealtimeStatusChip extends StatelessWidget {
     final textColor =
         isConnected ? AppColors.primary : AppColors.statusPendingText;
 
+    final isNarrow = MediaQuery.sizeOf(context).width < 410;
     return Tooltip(
       message: isConnected
-          ? 'Đang đồng bộ thời gian thực qua SSE'
-          : 'Mất kết nối SSE — đang tự động kết nối lại',
+          ? context.tr(
+              'Đang đồng bộ thời gian thực qua SSE',
+              'Live syncing over SSE',
+            )
+          : context.tr(
+              'Mất kết nối SSE — đang tự động kết nối lại',
+              'SSE disconnected — reconnecting automatically',
+            ),
       child: Container(
         margin: const EdgeInsets.symmetric(vertical: 12),
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        padding: EdgeInsets.symmetric(
+          horizontal: isNarrow ? 7 : 10,
+          vertical: 4,
+        ),
         decoration: BoxDecoration(
           color: bgColor,
           borderRadius: BorderRadius.circular(AppColors.radiusFull),
@@ -48,15 +59,19 @@ class AdminRealtimeStatusChip extends StatelessWidget {
                 shape: BoxShape.circle,
               ),
             ),
-            const SizedBox(width: 6),
-            Text(
-              isConnected ? 'Realtime' : 'Đang kết nối',
-              style: AppTheme.monoStyle(
-                fontSize: 11,
-                color: textColor,
-                fontWeight: FontWeight.w600,
+            if (!isNarrow) ...[
+              const SizedBox(width: 6),
+              Text(
+                isConnected
+                    ? context.tr('Realtime', 'Live')
+                    : context.tr('Đang kết nối', 'Connecting'),
+                style: AppTheme.monoStyle(
+                  fontSize: 11,
+                  color: textColor,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
-            ),
+            ],
           ],
         ),
       ),
@@ -87,8 +102,14 @@ class AdminNotificationBellButton extends StatelessWidget {
         IconButton(
           key: const Key('admin_notif_bell_btn'),
           tooltip: isRealtimeConnected
-              ? 'Thông báo realtime (Đang kết nối)'
-              : 'Thông báo (Đồng bộ 8s)',
+              ? context.tr(
+                  'Thông báo realtime (Đang kết nối)',
+                  'Live notifications (Connected)',
+                )
+              : context.tr(
+                  'Thông báo (Đồng bộ 8s)',
+                  'Notifications (8s polling)',
+                ),
           icon: const Icon(Icons.notifications_none_rounded),
           onPressed: onPressed,
         ),
@@ -232,7 +253,7 @@ class AdminBottomNavBar extends StatelessWidget {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        tab.shortLabel,
+                        tab.localizedShortLabel(isEn: context.isEn),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
@@ -281,31 +302,40 @@ class AdminNoTabsAllowedView extends StatelessWidget {
               color: AppColors.textMuted,
             ),
             const SizedBox(height: 12),
-            const Text(
-              'Không có phân hệ quản trị được cấp quyền',
+            Text(
+              context.tr(
+                'Không có phân hệ quản trị được cấp quyền',
+                'No admin modules assigned',
+              ),
               textAlign: TextAlign.center,
-              style: TextStyle(
+              style: const TextStyle(
                 color: AppColors.navyDark,
                 fontSize: 16,
                 fontWeight: FontWeight.w700,
               ),
             ),
             const SizedBox(height: 6),
-            const Text(
-              'Vai trò hiện tại không có quyền mở bất kỳ tab quản trị nào.',
+            Text(
+              context.tr(
+                'Vai trò hiện tại không có quyền mở bất kỳ tab quản trị nào.',
+                'Your current role does not have permission to access any admin tabs.',
+              ),
               textAlign: TextAlign.center,
-              style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
+              style: const TextStyle(
+                color: AppColors.textSecondary,
+                fontSize: 13,
+              ),
             ),
             const SizedBox(height: 18),
             LuxuryButton(
-              label: 'Xem Trang Khách',
+              label: context.tr('Xem Trang Khách', 'Customer View'),
               icon: Icons.storefront_outlined,
               variant: LuxuryButtonVariant.gold,
               onPressed: onViewCustomer,
             ),
             const SizedBox(height: 10),
             LuxuryButton(
-              label: 'Đăng xuất',
+              label: context.tr('Đăng xuất', 'Sign out'),
               icon: Icons.logout_rounded,
               variant: LuxuryButtonVariant.danger,
               onPressed: onLogout,
