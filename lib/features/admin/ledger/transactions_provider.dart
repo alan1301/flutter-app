@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:hotel_mobile_app/core/l10n/app_l10n.dart';
 import 'package:hotel_mobile_app/core/network/api_exception.dart';
 import 'package:hotel_mobile_app/features/admin/ledger/transactions_repository.dart';
 import 'package:hotel_mobile_app/features/admin/shell/admin_context_provider.dart';
@@ -278,7 +279,10 @@ class TransactionsNotifier extends Notifier<TransactionsState> {
       if (!ref.mounted) return null;
       state = state.copyWith(
         isSubmitting: false,
-        errorMessage: 'Không thể ghi nhận giao dịch lúc này.',
+        errorMessage: AppL10n.tr(
+          'Không thể ghi nhận giao dịch lúc này.',
+          'Unable to record transaction right now.',
+        ),
       );
       return null;
     }
@@ -326,7 +330,10 @@ class TransactionsNotifier extends Notifier<TransactionsState> {
     } catch (_) {
       if (!ref.mounted) return null;
       state = state.copyWith(
-        errorMessage: 'Không thể xác nhận giao dịch lúc này.',
+        errorMessage: AppL10n.tr(
+          'Không thể xác nhận giao dịch lúc này.',
+          'Unable to confirm transaction right now.',
+        ),
       );
       return null;
     } finally {
@@ -393,7 +400,10 @@ class TransactionsNotifier extends Notifier<TransactionsState> {
         hasLoaded: true,
         errorMessage: suppressError
             ? state.errorMessage
-            : 'Không thể tải danh sách giao dịch lúc này.',
+            : AppL10n.tr(
+                'Không thể tải danh sách giao dịch lúc này.',
+                'Unable to load transactions right now.',
+              ),
       );
     }
   }
