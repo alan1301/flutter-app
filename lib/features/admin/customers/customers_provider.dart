@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hotel_mobile_app/core/l10n/app_l10n.dart';
 import 'package:hotel_mobile_app/core/network/api_exception.dart';
 import 'package:hotel_mobile_app/features/admin/customers/customers_repository.dart';
+import 'package:hotel_mobile_app/features/auth/auth_provider.dart';
 import 'package:hotel_mobile_app/models/customer_crm_model.dart';
 
 /// Immutable state for the standalone Admin Customer Information & CSKH screen.
@@ -19,7 +20,7 @@ class CustomersState {
     this.flagFilter = 'ALL',
     this.segmentFilter = 'ALL',
     this.upcomingBirthdayOnly = false,
-    this.sortBy = 'lastStay',
+    this.sortBy = 'spent',
   });
 
   final List<CustomerSummaryModel> items;
@@ -74,7 +75,16 @@ class CustomersState {
 /// Riverpod notifier managing customer CRM list, KPI summary, and server-side filters.
 class CustomersNotifier extends Notifier<CustomersState> {
   @override
-  CustomersState build() => const CustomersState();
+  CustomersState build() {
+    ref.listen<AuthState>(authProvider, (previous, next) {
+      if (!next.isAuthenticated ||
+          !next.hasAdminAccess ||
+          previous?.user?.id != next.user?.id) {
+        state = const CustomersState();
+      }
+    });
+    return const CustomersState();
+  }
 
   Future<void> loadCustomers({bool silent = false}) async {
     if (!silent) {
@@ -151,7 +161,7 @@ class CustomersNotifier extends Notifier<CustomersState> {
       flagFilter: 'ALL',
       segmentFilter: 'ALL',
       upcomingBirthdayOnly: false,
-      sortBy: 'lastStay',
+      sortBy: 'spent',
     );
     await loadCustomers();
   }
