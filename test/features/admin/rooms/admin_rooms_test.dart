@@ -581,5 +581,93 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('room_action_clean_401')), findsOneWidget);
     });
+
+    testWidgets('shows Walk-in with OR permission, protects active booking rooms from delete, and searches by guest', (
+      WidgetTester tester,
+    ) async {
+      final storage = _FakeSecureStorage(token: 'adm-jwt');
+      final prefs = PrefsService();
+      final roomsDb = _buildSampleRooms();
+      final bookingsDb = [
+        ..._buildSampleBookings(),
+        {
+          'id': 'BK-HOLD-101',
+          'customerName': 'TRẦN ĐẶT GIỮ',
+          'roomId': '101',
+          'roomName': 'Deluxe Hướng Phố',
+          'checkIn': '2026-12-10',
+          'checkOut': '2026-12-12',
+          'nights': 2,
+          'status': BookingStatus.holding,
+        },
+      ];
+      final rolesDb = [
+        {
+          'id': 'ROLE_ADMIN',
+          'name': 'Admin',
+          'permissions': {
+            PermissionKeys.manageRooms: true,
+            PermissionKeys.createBooking: true,
+            PermissionKeys.roomCheckinCheckout: false,
+            PermissionKeys.manageBookings: true,
+          },
+        },
+      ];
+      final adminUser = {
+        'id': 'NV-ADM',
+        'username': 'admin',
+        'fullName': 'QUẢN LÝ',
+        'roleId': 'ROLE_ADMIN',
+        'roles': ['ROLE_ADMIN'],
+      };
+
+      await tester.pumpWidget(
+        ProviderScope(
+          key: UniqueKey(),
+          overrides: [
+            secureStorageServiceProvider.overrideWithValue(storage),
+            prefsServiceProvider.overrideWithValue(prefs),
+            sseClientFactoryProvider.overrideWithValue(() => _FakeSseClient()),
+            dioClientProvider.overrideWith((ref) {
+              return DioClient(
+                secureStorage: storage,
+                onUnauthorized: () {},
+                httpClientAdapter: _StubAdapter((options) async {
+                  return switch (options.path) {
+                    ApiConstants.authMe => _json({'success': true, 'data': adminUser}),
+                    ApiConstants.publicRooms => _json({'success': true, 'data': roomsDb}),
+                    ApiConstants.publicBookings =>
+                      _json({'success': true, 'data': bookingsDb}),
+                    ApiConstants.publicRoles => _json({'success': true, 'data': rolesDb}),
+                    ApiConstants.publicStaff =>
+                      _json({'success': true, 'data': [adminUser]}),
+                    _ => _json({'success': true, 'data': const []}),
+                  };
+                }),
+              );
+            }),
+          ],
+          child: const GrandHotelApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Walk-in button visible with createBooking ONLY (OR permission)
+      expect(find.byKey(const Key('room_action_checkin_101')), findsOneWidget);
+      // Room 101 is available but has an active holding booking -> delete disabled
+      final deleteBtn101 = tester.widget<IconButton>(
+        find.byKey(const Key('room_action_delete_101')),
+      );
+      expect(deleteBtn101.onPressed, isNull);
+
+      // Search by currentGuest finds room 301
+      await tester.enterText(
+        find.byKey(const Key('admin_rooms_search_field')),
+        'NGUYỄN VĂN AN',
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('admin_room_card_301')), findsOneWidget);
+      expect(find.byKey(const Key('admin_room_card_101')), findsNothing);
+    });
   });
 }
