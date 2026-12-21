@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:hotel_mobile_app/core/l10n/app_l10n.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
 import 'package:hotel_mobile_app/core/theme/app_theme.dart';
 import 'package:hotel_mobile_app/core/utils/currency_formatter.dart';
@@ -58,8 +59,11 @@ class AdminBookingCard extends StatelessWidget {
         ? booking.phone!.trim()
         : '---';
     final roomTitle = booking.roomName?.trim().isNotEmpty == true
-        ? 'Phòng ${booking.roomId} • ${booking.roomName!.trim()}'
-        : 'Phòng ${booking.roomId}';
+        ? context.tr(
+            'Phòng ${booking.roomId} • ${booking.roomName!.trim()}',
+            'Room ${booking.roomId} • ${booking.roomName!.trim()}',
+          )
+        : context.tr('Phòng ${booking.roomId}', 'Room ${booking.roomId}');
 
     return Card(
       key: Key('admin_booking_card_${booking.id}'),
@@ -103,7 +107,10 @@ class AdminBookingCard extends StatelessWidget {
             if (booking.isHolding && booking.holdExpiresAt != null) ...[
               const SizedBox(height: 8),
               Text(
-                'Giữ đến: ${DateFormatter.formatDateTime(booking.holdExpiresAt)}',
+                context.tr(
+                  'Giữ đến: ${DateFormatter.formatDateTime(booking.holdExpiresAt)}',
+                  'Held until: ${DateFormatter.formatDateTime(booking.holdExpiresAt)}',
+                ),
                 style: AppTheme.monoStyle(
                   fontSize: 11.5,
                   color: AppColors.statusInfoText,
@@ -159,7 +166,7 @@ class AdminBookingCard extends StatelessWidget {
                     const SizedBox(width: 5),
                     Flexible(
                       child: Text(
-                        'CCCD: $cccdText',
+                        context.tr('CCCD: $cccdText', 'ID: $cccdText'),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: AppTheme.monoStyle(
@@ -184,7 +191,10 @@ class AdminBookingCard extends StatelessWidget {
                 const SizedBox(width: 5),
                 Expanded(
                   child: Text(
-                    '$roomTitle • ${DateFormatter.formatRange(booking.checkIn, booking.checkOut)} (${booking.nights} đêm)',
+                    context.tr(
+                      '$roomTitle • ${DateFormatter.formatRange(booking.checkIn, booking.checkOut)} (${booking.nights} đêm)',
+                      '$roomTitle • ${DateFormatter.formatRange(booking.checkIn, booking.checkOut)} (${booking.nights} ${booking.nights == 1 ? 'night' : 'nights'})',
+                    ),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
@@ -210,14 +220,14 @@ class AdminBookingCard extends StatelessWidget {
                 child: Column(
                   children: [
                     _MoneyLine(
-                      label: 'Tổng tiền',
+                      label: context.tr('Tổng tiền', 'Total'),
                       value: CurrencyFormatter.formatVND(booking.totalAmount),
                       valueColor: AppColors.primary,
                       isBold: true,
                     ),
                     const SizedBox(height: 4),
                     _MoneyLine(
-                      label: 'Đã cọc',
+                      label: context.tr('Đã cọc', 'Deposit paid'),
                       value: CurrencyFormatter.formatVND(paidAmt),
                       valueColor: AppColors.onSurface,
                     ),
@@ -226,7 +236,10 @@ class AdminBookingCard extends StatelessWidget {
                       Align(
                         alignment: Alignment.centerRight,
                         child: Text(
-                          'Chờ duyệt cọc: ${CurrencyFormatter.formatVND(registeredDep)}',
+                          context.tr(
+                            'Chờ duyệt cọc: ${CurrencyFormatter.formatVND(registeredDep)}',
+                            'Pending deposit: ${CurrencyFormatter.formatVND(registeredDep)}',
+                          ),
                           style: const TextStyle(
                             color: AppColors.statusPendingText,
                             fontSize: 11.5,
@@ -240,7 +253,7 @@ class AdminBookingCard extends StatelessWidget {
                       child: Divider(height: 1),
                     ),
                     _MoneyLine(
-                      label: 'Còn lại',
+                      label: context.tr('Còn lại', 'Remaining'),
                       value: CurrencyFormatter.formatVND(remainingAmt),
                       valueColor: remainingAmt > 0
                           ? AppColors.statusOccupiedText
@@ -259,7 +272,7 @@ class AdminBookingCard extends StatelessWidget {
               children: [
                 LuxuryButton(
                   key: Key('booking_view_cccd_btn_${booking.id}'),
-                  label: 'Xem CCCD',
+                  label: context.tr('Xem CCCD', 'View ID'),
                   icon: Icons.badge_outlined,
                   variant: LuxuryButtonVariant.outlineGold,
                   isSmall: true,
@@ -268,7 +281,7 @@ class AdminBookingCard extends StatelessWidget {
                 if (booking.isHolding && canCancel)
                   LuxuryButton(
                     key: Key('booking_cancel_hold_btn_${booking.id}'),
-                    label: 'Hủy giữ chỗ',
+                    label: context.tr('Hủy giữ chỗ', 'Cancel hold'),
                     icon: Icons.close_rounded,
                     variant: LuxuryButtonVariant.danger,
                     isSmall: true,
@@ -288,7 +301,7 @@ class AdminBookingCard extends StatelessWidget {
                 if (booking.isPendingCheckIn && canCancel)
                   LuxuryButton(
                     key: Key('booking_cancel_btn_${booking.id}'),
-                    label: 'Hủy đơn',
+                    label: context.tr('Hủy đơn', 'Cancel'),
                     icon: Icons.close_rounded,
                     variant: LuxuryButtonVariant.danger,
                     isSmall: true,
@@ -298,7 +311,10 @@ class AdminBookingCard extends StatelessWidget {
                 if (booking.isCheckedIn && canCheckInOut)
                   LuxuryButton(
                     key: Key('booking_checkout_btn_${booking.id}'),
-                    label: 'Trả phòng & Thu tiền',
+                    label: context.tr(
+                      'Trả phòng & Thu tiền',
+                      'Checkout & Settle',
+                    ),
                     icon: Icons.receipt_long_rounded,
                     variant: LuxuryButtonVariant.gold,
                     isSmall: true,
