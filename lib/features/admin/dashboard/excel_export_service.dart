@@ -13,7 +13,7 @@ import 'package:intl/intl.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
-/// Builds and exports the 2-sheet `.xlsx` 3-year financial workbook and invokes the native Share Sheet.
+/// Builds and exports the 2-sheet `.xlsx` multi-year financial workbook and invokes the native Share Sheet.
 class ExcelExportService {
   const ExcelExportService({
     this.tempDirectoryProvider,
@@ -28,28 +28,57 @@ class ExcelExportService {
   final Future<Directory> Function()? tempDirectoryProvider;
   final Future<ShareResult> Function(ShareParams params)? shareHandler;
 
-  /// Generates raw `.xlsx` workbook bytes containing `BaoCao_TongHop_3Nam` and `ChiTiet_GiaoDich`.
+  List<int> _resolveYears(
+    HistoricalRevenueData historicalRevenue,
+    List<TransactionModel> transactions,
+    List<BookingModel> bookings,
+    List<int>? explicitYears,
+  ) {
+    if (explicitYears != null && explicitYears.isNotEmpty) {
+      return List<int>.from(explicitYears)..sort();
+    }
+    return RevenueCalculator.resolveAvailableYears(
+      monthly: historicalRevenue.monthly,
+      transactions: transactions.isNotEmpty
+          ? transactions
+          : historicalRevenue.confirmedTransactions,
+      bookings: bookings,
+    );
+  }
+
+  /// Generates raw `.xlsx` workbook bytes containing summary and `ChiTiet_GiaoDich` sheets.
   Uint8List buildWorkbookBytes({
     required HistoricalRevenueData historicalRevenue,
     required List<BookingModel> bookings,
     required List<TransactionModel> transactions,
+    List<int>? availableYears,
     DateTime? exportedAt,
     bool? isEn,
   }) {
     final useEn = isEn ?? AppL10n.isEn;
     final now = exportedAt ?? DateTime.now();
     final exportedLabel = DateFormat('dd/MM/yyyy HH:mm:ss').format(now);
+    final years = _resolveYears(
+      historicalRevenue,
+      transactions,
+      bookings,
+      availableYears,
+    );
+    final resolvedSummarySheetName = years.length == 3
+        ? summarySheetName
+        : 'BaoCao_TongHop_${years.length}Nam';
 
     final workbook = Excel.createExcel();
     final defaultSheet = workbook.getDefaultSheet();
-    if (defaultSheet != null && defaultSheet != summarySheetName) {
-      workbook.rename(defaultSheet, summarySheetName);
+    if (defaultSheet != null && defaultSheet != resolvedSummarySheetName) {
+      workbook.rename(defaultSheet, resolvedSummarySheetName);
     }
 
-    final summarySheet = workbook[summarySheetName];
+    final summarySheet = workbook[resolvedSummarySheetName];
     _populateSummarySheet(
       sheet: summarySheet,
       historicalRevenue: historicalRevenue,
+      years: years,
       exportedLabel: exportedLabel,
       isEn: useEn,
     );
@@ -79,26 +108,39 @@ class ExcelExportService {
     required HistoricalRevenueData historicalRevenue,
     required List<BookingModel> bookings,
     required List<TransactionModel> transactions,
+    List<int>? availableYears,
     String mode = 'summary',
     DateTime? exportedAt,
     bool? isEn,
   }) async {
     final useEn = isEn ?? AppL10n.isEn;
+    final years = _resolveYears(
+      historicalRevenue,
+      transactions,
+      bookings,
+      availableYears,
+    );
+    final firstYear = years.first;
+    final lastYear = years.last;
+    final yearCount = years.length;
+    final rangeSuffix = '${firstYear}_$lastYear';
+
     final bytes = buildWorkbookBytes(
       historicalRevenue: historicalRevenue,
       bookings: bookings,
       transactions: transactions,
+      availableYears: years,
       exportedAt: exportedAt,
       isEn: useEn,
     );
 
     final fileName = mode == 'detailed'
         ? (useEn
-            ? 'Grand_Hotel_Transaction_Details_2024_2026.xlsx'
-            : 'Grand_Hotel_Chi_Tiet_Giao_Dich_3_Nam_2024_2026.xlsx')
+            ? 'Grand_Hotel_Transaction_Details_$rangeSuffix.xlsx'
+            : 'Grand_Hotel_Chi_Tiet_Giao_Dich_${yearCount}_Nam_$rangeSuffix.xlsx')
         : (useEn
-            ? 'Grand_Hotel_3Year_Revenue_Report_2024_2026.xlsx'
-            : 'Grand_Hotel_Bao_Cao_Doanh_Thu_3_Nam_2024_2026.xlsx');
+            ? 'Grand_Hotel_${yearCount}Year_Revenue_Report_$rangeSuffix.xlsx'
+            : 'Grand_Hotel_Bao_Cao_Doanh_Thu_${yearCount}_Nam_$rangeSuffix.xlsx');
 
     final dir =
         await (tempDirectoryProvider?.call() ?? getTemporaryDirectory());
@@ -108,11 +150,11 @@ class ExcelExportService {
     final params = ShareParams(
       files: [XFile(file.path, mimeType: _xlsxMimeType)],
       subject: useEn
-          ? '3-Year Revenue Report (2024 - 2026) - Grand Hotel'
-          : 'Báo Cáo Doanh Thu 3 Năm (2024 - 2026) - Grand Hotel',
+          ? '$yearCount-Year Revenue Report ($firstYear - $lastYear) - Grand Hotel'
+          : 'Báo Cáo Doanh Thu $yearCount Năm ($firstYear - $lastYear) - Grand Hotel',
       text: useEn
-          ? 'Grand Hotel 3-year revenue summary and transaction details.'
-          : 'Báo cáo tổng hợp doanh thu 3 năm & chi tiết giao dịch Grand Hotel.',
+          ? 'Grand Hotel $yearCount-year revenue summary and transaction details.'
+          : 'Báo cáo tổng hợp doanh thu $yearCount năm & chi tiết giao dịch Grand Hotel.',
     );
 
     if (shareHandler != null) {
@@ -127,17 +169,22 @@ class ExcelExportService {
   void _populateSummarySheet({
     required Sheet sheet,
     required HistoricalRevenueData historicalRevenue,
+    required List<int> years,
     required String exportedLabel,
     required bool isEn,
   }) {
+    final firstYear = years.first;
+    final lastYear = years.last;
+    final yearCount = years.length;
+
     sheet.appendRow([
       TextCellValue('THE GRAND HORIZON LUXURY RESORT & HOTEL'),
     ]);
     sheet.appendRow([
       TextCellValue(
         isEn
-            ? '3-YEAR REVENUE & BUSINESS PERFORMANCE REPORT (2024 - 2026)'
-            : 'BÁO CÁO KẾT QUẢ KINH DOANH & TỔNG HỢP DOANH THU 3 NĂM (2024 - 2026)',
+            ? '$yearCount-YEAR REVENUE & BUSINESS PERFORMANCE REPORT ($firstYear - $lastYear)'
+            : 'BÁO CÁO KẾT QUẢ KINH DOANH & TỔNG HỢP DOANH THU $yearCount NĂM ($firstYear - $lastYear)',
       ),
     ]);
     sheet.appendRow([
@@ -150,81 +197,90 @@ class ExcelExportService {
     sheet.appendRow([TextCellValue('')]);
     sheet.appendRow([
       TextCellValue(isEn ? 'Month / Period' : 'Tháng / Kỳ Báo Cáo'),
-      TextCellValue(isEn ? '2024 Revenue (VND)' : 'Doanh Thu 2024 (VNĐ)'),
-      TextCellValue(isEn ? '2025 Revenue (VND)' : 'Doanh Thu 2025 (VNĐ)'),
-      TextCellValue(isEn ? '2026 Revenue (VND)' : 'Doanh Thu 2026 (VNĐ)'),
+      for (final y in years)
+        TextCellValue(isEn ? '$y Revenue (VND)' : 'Doanh Thu $y (VNĐ)'),
+      for (var i = 1; i < years.length; i++)
+        TextCellValue(
+          isEn
+              ? 'Growth ${years[i]} vs ${years[i - 1]}'
+              : 'Tăng Trưởng ${years[i]} vs ${years[i - 1]}',
+        ),
+      TextCellValue(isEn ? 'Room Nights ($lastYear)' : 'Đêm Phòng ($lastYear)'),
       TextCellValue(
-        isEn ? 'Growth 2025 vs 2024' : 'Tăng Trưởng 2025 vs 2024',
+        isEn ? 'Occupancy ($lastYear)' : 'Tỷ Lệ Lấp Đầy ($lastYear)',
       ),
       TextCellValue(
-        isEn ? 'Growth 2026 vs 2025' : 'Tăng Trưởng 2026 vs 2025',
+        isEn ? 'ADR ($lastYear) (VND)' : 'Giá TB ADR ($lastYear) (VNĐ)',
       ),
-      TextCellValue(isEn ? 'Room Nights (2026)' : 'Đêm Phòng (2026)'),
-      TextCellValue(isEn ? 'Occupancy (2026)' : 'Tỷ Lệ Lấp Đầy (2026)'),
-      TextCellValue(isEn ? 'ADR (2026) (VND)' : 'Giá TB ADR (2026) (VNĐ)'),
     ]);
 
-    double tot24 = 0;
-    double tot25 = 0;
-    double tot26 = 0;
-    int totNights26 = 0;
-    int totOcc26 = 0;
+    final totalsByYear = <int, double>{
+      for (final y in years) y: 0.0,
+    };
+    int totNightsFocus = 0;
+    int totOccFocus = 0;
 
     for (var m = 1; m <= 12; m++) {
-      final d24 = historicalRevenue.findMonth(2024, m) ??
-          MonthlyRevenueItem(year: 2024, month: m);
-      final d25 = historicalRevenue.findMonth(2025, m) ??
-          MonthlyRevenueItem(year: 2025, month: m);
-      final d26 = historicalRevenue.findMonth(2026, m) ??
-          MonthlyRevenueItem(year: 2026, month: m);
+      final monthData = <int, MonthlyRevenueItem>{
+        for (final y in years)
+          y: historicalRevenue.findMonth(y, m) ??
+              MonthlyRevenueItem(year: y, month: m),
+      };
+      for (final y in years) {
+        totalsByYear[y] = (totalsByYear[y] ?? 0.0) + monthData[y]!.total;
+      }
+      final focusItem = monthData[lastYear]!;
+      totNightsFocus += focusItem.nights;
+      totOccFocus += focusItem.occ;
 
-      final t24 = d24.total;
-      final t25 = d25.total;
-      final t26 = d26.total;
-
-      tot24 += t24;
-      tot25 += t25;
-      tot26 += t26;
-      totNights26 += d26.nights;
-      totOcc26 += d26.occ;
-
-      final g25vs24 = _formatGrowthCell(t25, t24);
-      final g26vs25 = _formatGrowthCell(t26, t25);
       final monthLabel = isEn
           ? 'Month ${m.toString().padLeft(2, '0')}'
           : 'Tháng ${m.toString().padLeft(2, '0')}';
 
       sheet.appendRow([
         TextCellValue(monthLabel),
-        IntCellValue(t24.round()),
-        IntCellValue(t25.round()),
-        IntCellValue(t26.round()),
-        TextCellValue(g25vs24),
-        TextCellValue(g26vs25),
-        IntCellValue(d26.nights),
-        TextCellValue('${d26.occ}%'),
-        IntCellValue(d26.adr),
+        for (final y in years) IntCellValue(monthData[y]!.total.round()),
+        for (var i = 1; i < years.length; i++)
+          TextCellValue(
+            _formatGrowthCell(
+              monthData[years[i]]!.total,
+              monthData[years[i - 1]]!.total,
+            ),
+          ),
+        IntCellValue(focusItem.nights),
+        TextCellValue('${focusItem.occ}%'),
+        IntCellValue(focusItem.adr),
       ]);
     }
 
-    final grandG25vs24 = _formatGrowthCell(tot25, tot24);
-    final grandG26vs25 = _formatGrowthCell(tot26, tot25);
-    final grandAdr = totNights26 > 0 ? (tot26 / totNights26).round() : 0;
-    final grandOcc26 = (totOcc26 / 12).round();
+    final focusTotal = totalsByYear[lastYear] ?? 0.0;
+    final grandAdr =
+        totNightsFocus > 0 ? (focusTotal / totNightsFocus).round() : 0;
+    final grandOccFocus = (totOccFocus / 12).round();
 
     sheet.appendRow([
       TextCellValue(isEn ? 'FULL YEAR TOTAL' : 'TỔNG CỘNG CẢ NĂM'),
-      IntCellValue(tot24.round()),
-      IntCellValue(tot25.round()),
-      IntCellValue(tot26.round()),
-      TextCellValue(grandG25vs24),
-      TextCellValue(grandG26vs25),
-      IntCellValue(totNights26),
-      TextCellValue('$grandOcc26%'),
+      for (final y in years) IntCellValue((totalsByYear[y] ?? 0.0).round()),
+      for (var i = 1; i < years.length; i++)
+        TextCellValue(
+          _formatGrowthCell(
+            totalsByYear[years[i]] ?? 0.0,
+            totalsByYear[years[i - 1]] ?? 0.0,
+          ),
+        ),
+      IntCellValue(totNightsFocus),
+      TextCellValue('$grandOccFocus%'),
       IntCellValue(grandAdr),
     ]);
 
-    const widths = <double>[18, 22, 22, 22, 22, 22, 18, 18, 22];
+    final widths = <double>[
+      18,
+      for (final _ in years) 22,
+      for (var i = 1; i < years.length; i++) 22,
+      18,
+      18,
+      22,
+    ];
     for (var i = 0; i < widths.length; i++) {
       sheet.setColumnWidth(i, widths[i]);
     }
