@@ -230,8 +230,10 @@ class _KpiCard extends StatelessWidget {
     if (!context.isEn) return raw;
     if (raw == 'Năm Cơ Sở') return 'Base Year';
     if (raw == 'Chưa có dữ liệu năm trước') return 'No prior-year data';
-    if (raw == 'Dữ liệu thực tế 2026') return '2026 actuals';
-    if (raw == 'Tổng Hợp 3 Năm') return '3-Year Summary';
+    final actualMatch = RegExp(r'^Dữ liệu thực tế (\d{4})$').firstMatch(raw);
+    if (actualMatch != null) return '${actualMatch.group(1)} actuals';
+    final summaryMatch = RegExp(r'^Tổng Hợp (\d+) Năm$').firstMatch(raw);
+    if (summaryMatch != null) return '${summaryMatch.group(1)}-Year Summary';
     if (raw.endsWith('Lũy Kế')) {
       return raw.replaceFirst('Lũy Kế', 'Cumulative');
     }
