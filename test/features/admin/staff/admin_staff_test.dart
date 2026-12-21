@@ -253,7 +253,18 @@ void main() {
       await tester.pumpAndSettle();
       final drawerStaffTab =
           find.byKey(const Key('drawer_tab_users-management'));
+      await tester.drag(
+        find
+            .descendant(
+              of: find.byType(Drawer),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+        const Offset(0, -160),
+      );
+      await tester.pumpAndSettle();
       await tester.ensureVisible(drawerStaffTab);
+      await tester.pumpAndSettle();
       await tester.tap(drawerStaffTab);
       await tester.pumpAndSettle();
       expect(find.byType(AdminStaffScreen), findsOneWidget);
