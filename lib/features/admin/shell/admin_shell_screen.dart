@@ -9,6 +9,8 @@ import 'package:hotel_mobile_app/core/router/app_router.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
 import 'package:hotel_mobile_app/core/widgets/language_switcher.dart';
 import 'package:hotel_mobile_app/core/widgets/toast_helper.dart';
+import 'package:hotel_mobile_app/features/admin/audit_logs/admin_audit_logs_screen.dart';
+import 'package:hotel_mobile_app/features/admin/audit_logs/audit_logs_provider.dart';
 import 'package:hotel_mobile_app/features/admin/bookings/admin_bookings_screen.dart';
 import 'package:hotel_mobile_app/features/admin/customers/admin_customers_screen.dart';
 import 'package:hotel_mobile_app/features/admin/customers/customers_provider.dart';
@@ -121,6 +123,11 @@ class _AdminShellScreenState extends ConsumerState<AdminShellScreen> {
       final customersState = ref.read(customersProvider);
       if (!customersState.hasLoaded && !customersState.isLoading) {
         unawaited(ref.read(customersProvider.notifier).loadCustomers());
+      }
+    } else if (tabId == AdminTabIds.auditLogs) {
+      final auditState = ref.read(auditLogsProvider);
+      if (!auditState.hasLoaded && !auditState.isLoading) {
+        unawaited(ref.read(auditLogsProvider.notifier).loadAuditLogs());
       }
     }
   }
@@ -334,6 +341,7 @@ class _AdminShellScreenState extends ConsumerState<AdminShellScreen> {
       AdminTabIds.financialLedger => const AdminLedgerScreen(),
       AdminTabIds.usersManagement => const AdminStaffScreen(),
       AdminTabIds.permissionsConfig => const AdminPermissionsScreen(),
+      AdminTabIds.auditLogs => const AdminAuditLogsScreen(),
       AdminTabIds.sagaMonitor => const AdminSagaMonitorScreen(),
       _ => AdminDashboardScreen(onNavigateTab: _onSelectTab),
     };
