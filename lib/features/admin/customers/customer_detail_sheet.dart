@@ -66,12 +66,12 @@ class _CustomerDetailSheetState extends ConsumerState<CustomerDetailSheet>
   String? _error;
 
   // CRM edit state
-  String _preferredChannel = 'PHONE';
+  String _preferredChannel = 'ZALO';
   final _companyCtrl = TextEditingController();
   final _taxCodeCtrl = TextEditingController();
   final _customPrefCtrl = TextEditingController();
   Set<String> _preferences = {};
-  String _flagStatus = 'NONE';
+  String _flagStatus = 'NORMAL';
   final _flagReasonCtrl = TextEditingController();
 
   // Tier override state (strictly Admin / Director)
@@ -79,7 +79,7 @@ class _CustomerDetailSheetState extends ConsumerState<CustomerDetailSheet>
   final _tierReasonCtrl = TextEditingController();
 
   // Shift note state
-  String _noteCategory = 'GENERAL';
+  String _noteCategory = 'CARE';
   final _noteContentCtrl = TextEditingController();
 
   @override
@@ -102,11 +102,14 @@ class _CustomerDetailSheetState extends ConsumerState<CustomerDetailSheet>
   }
 
   void _syncControllers(CustomerSummaryModel profile) {
-    _preferredChannel = profile.preferredChannel;
+    final rawChannel = profile.preferredChannel.trim().toUpperCase();
+    _preferredChannel =
+        kPreferredChannelLabels.containsKey(rawChannel) ? rawChannel : 'ZALO';
     _companyCtrl.text = profile.companyName ?? '';
     _taxCodeCtrl.text = profile.taxCode ?? '';
     _preferences = Set<String>.from(profile.preferences);
-    _flagStatus = profile.flagStatus;
+    final rawFlag = profile.flagStatus.trim().toUpperCase();
+    _flagStatus = (rawFlag.isEmpty || rawFlag == 'NONE') ? 'NORMAL' : rawFlag;
     _flagReasonCtrl.text = profile.flagReason ?? '';
     _tierOverride = profile.tierOverride ?? '';
     _tierReasonCtrl.text = profile.tierOverrideReason ?? '';
@@ -144,23 +147,28 @@ class _CustomerDetailSheetState extends ConsumerState<CustomerDetailSheet>
   Future<void> _saveCrm({bool clearTierOverride = false}) async {
     if (_detail == null) return;
     final adminCtx = ref.read(adminContextProvider);
-    final canManageNotes =
-        adminCtx.checkPermission(PermissionKeys.manageCustomerNotes);
-    final canManageCustomers =
-        adminCtx.checkPermission(PermissionKeys.manageCustomers);
-    final canManageTier =
+    final hasAdminRole = adminCtx.isSysAdminUser ||
+        adminCtx.effectiveStaff?.normalizedRoleId == 'ROLE_ADMIN';
+    final canManageTier = hasAdminRole ||
         adminCtx.checkPermission(PermissionKeys.manageCustomerTier);
+    final canManageCustomers = canManageTier ||
+        adminCtx.checkPermission(PermissionKeys.manageCustomers);
+    final canManageNotes = canManageCustomers ||
+        adminCtx.checkPermission(PermissionKeys.manageCustomerNotes);
 
     final payload = <String, dynamic>{};
-    if (canManageNotes || canManageCustomers) {
+    if (canManageNotes) {
       payload['preferredChannel'] = _preferredChannel;
       payload['companyName'] = _companyCtrl.text.trim();
       payload['taxCode'] = _taxCodeCtrl.text.trim();
       payload['preferences'] = _preferences.toList(growable: false);
     }
     if (canManageCustomers) {
-      payload['flagStatus'] = _flagStatus;
-      payload['flagReason'] = _flagReasonCtrl.text.trim();
+      final safeFlag =
+          (_flagStatus.isEmpty || _flagStatus == 'NONE') ? 'NORMAL' : _flagStatus;
+      payload['flagStatus'] = safeFlag;
+      payload['flagReason'] =
+          safeFlag == 'NORMAL' ? '' : _flagReasonCtrl.text.trim();
     }
     if (canManageTier) {
       if (clearTierOverride) {
@@ -280,12 +288,14 @@ class _CustomerDetailSheetState extends ConsumerState<CustomerDetailSheet>
   @override
   Widget build(BuildContext context) {
     final adminCtx = ref.watch(adminContextProvider);
-    final canManageNotes =
-        adminCtx.checkPermission(PermissionKeys.manageCustomerNotes);
-    final canManageCustomers =
-        adminCtx.checkPermission(PermissionKeys.manageCustomers);
-    final canManageTier =
+    final hasAdminRole = adminCtx.isSysAdminUser ||
+        adminCtx.effectiveStaff?.normalizedRoleId == 'ROLE_ADMIN';
+    final canManageTier = hasAdminRole ||
         adminCtx.checkPermission(PermissionKeys.manageCustomerTier);
+    final canManageCustomers = canManageTier ||
+        adminCtx.checkPermission(PermissionKeys.manageCustomers);
+    final canManageNotes = canManageCustomers ||
+        adminCtx.checkPermission(PermissionKeys.manageCustomerNotes);
 
     final displayName = _detail?.profile.fullName ?? widget.initialName ?? '';
     final headerTitle = displayName.isNotEmpty
@@ -566,6 +576,33 @@ class _CustomerDetailSheetState extends ConsumerState<CustomerDetailSheet>
                     color: tierMeta.foregroundColor.withValues(alpha: 0.9),
                   ),
                 ),
+              if (tierMeta.perks.isNotEmpty) ...[
+                const SizedBox(height: 10),
+                for (final perk in tierMeta.perks)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 3),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(
+                          Icons.verified_outlined,
+                          size: 14,
+                          color: tierMeta.foregroundColor,
+                        ),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            perk,
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              color: tierMeta.foregroundColor,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
             ],
           ),
         ),
@@ -578,6 +615,16 @@ class _CustomerDetailSheetState extends ConsumerState<CustomerDetailSheet>
             'Personal & Contact Information',
           ),
           children: [
+            _InfoRow(
+              context.tr('Loại hồ sơ', 'Account type'),
+              p.hasAccount
+                  ? context.tr('Tài khoản Online', 'Online Account')
+                  : context.tr('Khách Walk-in', 'Walk-in Guest'),
+            ),
+            _InfoRow(
+              context.tr('Điểm tin cậy', 'Trust score'),
+              '${p.trustScore}/100',
+            ),
             _InfoRow(context.tr('Số điện thoại', 'Phone'), p.phone ?? '—'),
             _InfoRow('Email', p.email ?? '—'),
             _InfoRow(
@@ -591,7 +638,7 @@ class _CustomerDetailSheetState extends ConsumerState<CustomerDetailSheet>
                 'Tổng đơn / Đang ở / Đã hủy',
                 'Total / Active / Cancelled',
               ),
-              '${p.totalBookings} / ${p.activeStays} / ${p.cancelledCount}',
+              '${p.totalBookings} / ${p.activeBookings} / ${p.cancelledCount}',
             ),
             if (p.lastRoomId != null)
               _InfoRow(
@@ -657,8 +704,8 @@ class _CustomerDetailSheetState extends ConsumerState<CustomerDetailSheet>
           children: [
             Text(
               context.tr(
-                'Hạng tự động hiện tại: ${getLoyaltyTierMeta(p.autoTier, isEn: isEn).label}',
-                'Current automatic tier: ${getLoyaltyTierMeta(p.autoTier, isEn: isEn).label}',
+                'Hạng tự động hiện tại: ${getLoyaltyTierMeta(p.computedTier, isEn: isEn).label}',
+                'Current automatic tier: ${getLoyaltyTierMeta(p.computedTier, isEn: isEn).label}',
               ),
               style: const TextStyle(
                 fontSize: 12.5,
@@ -669,8 +716,8 @@ class _CustomerDetailSheetState extends ConsumerState<CustomerDetailSheet>
               const SizedBox(height: 4),
               Text(
                 context.tr(
-                  'Đang ghi đè: ${getLoyaltyTierMeta(p.tierOverride, isEn: isEn).label} (${p.tierOverrideReason ?? 'Không có lý do'})',
-                  'Override active: ${getLoyaltyTierMeta(p.tierOverride, isEn: isEn).label} (${p.tierOverrideReason ?? 'No reason provided'})',
+                  'Đang ghi đè: ${getLoyaltyTierMeta(p.tierOverride, isEn: isEn).label}${p.tierOverrideBy != null && p.tierOverrideBy!.isNotEmpty ? ' bởi ${p.tierOverrideBy}' : ''} (${p.tierOverrideReason ?? 'Không có lý do'})',
+                  'Override active: ${getLoyaltyTierMeta(p.tierOverride, isEn: isEn).label}${p.tierOverrideBy != null && p.tierOverrideBy!.isNotEmpty ? ' by ${p.tierOverrideBy}' : ''} (${p.tierOverrideReason ?? 'No reason provided'})',
                 ),
                 style: const TextStyle(
                   fontSize: 12.5,
@@ -767,7 +814,7 @@ class _CustomerDetailSheetState extends ConsumerState<CustomerDetailSheet>
               initialValue:
                   kPreferredChannelLabels.containsKey(_preferredChannel)
                       ? _preferredChannel
-                      : 'PHONE',
+                      : 'ZALO',
               decoration: InputDecoration(
                 labelText: context.tr(
                   'Kênh liên hệ ưu tiên',
@@ -787,7 +834,7 @@ class _CustomerDetailSheetState extends ConsumerState<CustomerDetailSheet>
                   )
                   .toList(),
               onChanged: (canManageNotes || canManageCustomers)
-                  ? (v) => setState(() => _preferredChannel = v ?? 'PHONE')
+                  ? (v) => setState(() => _preferredChannel = v ?? 'ZALO')
                   : null,
             ),
             const SizedBox(height: 10),
@@ -884,9 +931,10 @@ class _CustomerDetailSheetState extends ConsumerState<CustomerDetailSheet>
               const Divider(height: 1),
               const SizedBox(height: 12),
               DropdownButtonFormField<String>(
+                key: const Key('customer_flag_dropdown'),
                 initialValue: kCustomerFlagMeta.containsKey(_flagStatus)
                     ? _flagStatus
-                    : 'NONE',
+                    : 'NORMAL',
                 decoration: InputDecoration(
                   labelText: context.tr('Đánh dấu CSKH', 'Care flag'),
                   border: const OutlineInputBorder(),
@@ -906,23 +954,27 @@ class _CustomerDetailSheetState extends ConsumerState<CustomerDetailSheet>
                       ),
                     )
                     .toList(),
-                onChanged: (v) => setState(() => _flagStatus = v ?? 'NONE'),
+                onChanged: (v) => setState(() => _flagStatus = v ?? 'NORMAL'),
               ),
-              const SizedBox(height: 8),
-              TextField(
-                controller: _flagReasonCtrl,
-                decoration: InputDecoration(
-                  labelText: context.tr('Lý do gắn cờ', 'Flag reason'),
-                  border: const OutlineInputBorder(),
-                  isDense: true,
+              if (_flagStatus != 'NORMAL') ...[
+                const SizedBox(height: 8),
+                TextField(
+                  key: const Key('customer_flag_reason_field'),
+                  controller: _flagReasonCtrl,
+                  decoration: InputDecoration(
+                    labelText: context.tr('Lý do gắn cờ', 'Flag reason'),
+                    border: const OutlineInputBorder(),
+                    isDense: true,
+                  ),
                 ),
-              ),
+              ],
             ],
             if (canManageNotes || canManageCustomers) ...[
               const SizedBox(height: 12),
               SizedBox(
                 width: double.infinity,
                 child: FilledButton.icon(
+                  key: const Key('customer_save_crm_btn'),
                   onPressed: _isSaving ? null : () => _saveCrm(),
                   icon: _isSaving
                       ? const SizedBox(
@@ -1066,14 +1118,16 @@ class _CustomerDetailSheetState extends ConsumerState<CustomerDetailSheet>
             title: context.tr('Thêm ghi chú CSKH theo ca', 'Add Shift Care Note'),
             children: [
               DropdownButtonFormField<String>(
-                initialValue: _noteCategory,
+                key: const Key('customer_note_category_dropdown'),
+                initialValue: kCustomerNoteCategoryMeta.containsKey(_noteCategory)
+                    ? _noteCategory
+                    : 'CARE',
                 decoration: InputDecoration(
                   labelText: context.tr('Phân loại ghi chú', 'Category'),
                   border: const OutlineInputBorder(),
                   isDense: true,
                 ),
                 items: kCustomerNoteCategoryMeta.values
-                    .where((m) => m.code != 'TIER_OVERRIDE')
                     .map(
                       (m) => DropdownMenuItem(
                         value: m.code,
@@ -1087,7 +1141,7 @@ class _CustomerDetailSheetState extends ConsumerState<CustomerDetailSheet>
                       ),
                     )
                     .toList(),
-                onChanged: (v) => setState(() => _noteCategory = v ?? 'GENERAL'),
+                onChanged: (v) => setState(() => _noteCategory = v ?? 'CARE'),
               ),
               const SizedBox(height: 8),
               TextField(
@@ -1185,7 +1239,15 @@ class _CustomerDetailSheetState extends ConsumerState<CustomerDetailSheet>
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        '${note.createdBy ?? context.tr('Hệ thống', 'System')}${note.createdAt != null ? ' • ${note.createdAt}' : ''}',
+                        [
+                          note.createdByName ?? context.tr('Hệ thống', 'System'),
+                          if (note.createdByRole != null &&
+                              note.createdByRole!.trim().isNotEmpty)
+                            DomainL10n.roleName(note.createdByRole, isEn: isEn),
+                          if (note.createdAt != null &&
+                              note.createdAt!.trim().isNotEmpty)
+                            note.createdAt!,
+                        ].join(' · '),
                         style: const TextStyle(
                           fontSize: 11,
                           color: AppColors.onSurfaceSubtle,
