@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hotel_mobile_app/core/l10n/app_l10n.dart';
+import 'package:hotel_mobile_app/core/l10n/domain_l10n.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
 import 'package:hotel_mobile_app/core/utils/currency_formatter.dart';
 import 'package:hotel_mobile_app/core/utils/loyalty_utils.dart';
@@ -57,49 +58,86 @@ class _AdminCustomersScreenState extends ConsumerState<AdminCustomersScreen> {
     final notifier = ref.read(customersProvider.notifier);
 
     final isEn = context.isEn;
+    final retentionRate = state.kpi.retentionRate;
+    final retentionText = retentionRate % 1 == 0
+        ? '${retentionRate.round()}'
+        : retentionRate.toStringAsFixed(1);
     return RefreshIndicator(
       onRefresh: () => notifier.loadCustomers(),
       child: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          // KPI strip
+          // KPI strip (clickable quick filters)
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: Row(
               children: [
                 _KpiChip(
+                  key: const Key('customers_kpi_total'),
                   label: context.tr('Tổng khách', 'Total guests'),
+                  subLabel: context.tr('Online + Walk-in', 'Online + Walk-in'),
                   value: '${state.kpi.totalCustomers}',
                   color: AppColors.onSurface,
                   bg: AppColors.surface,
+                  onTap: () {
+                    _searchCtrl.clear();
+                    unawaited(notifier.resetFilters());
+                  },
                 ),
                 const SizedBox(width: 8),
                 _KpiChip(
+                  key: const Key('customers_kpi_returning'),
                   label: context.tr('Khách quay lại', 'Returning'),
+                  subLabel: context.tr(
+                    'Tỷ lệ $retentionText%',
+                    '$retentionText% retention',
+                  ),
                   value: '${state.kpi.returningCustomers}',
                   color: AppColors.successDark,
                   bg: AppColors.successLight,
+                  onTap: () => unawaited(
+                    notifier.setSegmentFilter(
+                      state.segmentFilter == 'RETURNING' ? 'ALL' : 'RETURNING',
+                    ),
+                  ),
                 ),
                 const SizedBox(width: 8),
                 _KpiChip(
+                  key: const Key('customers_kpi_vip_gold'),
                   label: context.tr('Vàng & Priority', 'Gold & Priority'),
-                  value: '${state.kpi.goldOrVipCount}',
+                  subLabel: context.tr('Giảm 5% – 10%', '5% – 10% off'),
+                  value: '${state.kpi.vipAndGoldCount}',
                   color: const Color(0xFF92400E),
                   bg: const Color(0xFFFFFBEB),
+                  onTap: () => unawaited(
+                    notifier.setTierFilter(
+                      state.tierFilter == 'VIP' ? 'GOLD' : 'VIP',
+                    ),
+                  ),
                 ),
                 const SizedBox(width: 8),
                 _KpiChip(
+                  key: const Key('customers_kpi_birthdays'),
                   label: context.tr('Sắp sinh nhật', 'Upcoming birthdays'),
-                  value: '${state.kpi.upcomingBirthdays}',
+                  subLabel: context.tr('Trong 7 ngày tới', 'Next 7 days'),
+                  value: '${state.kpi.upcomingBirthdaysCount}',
                   color: AppColors.purpleDark,
                   bg: AppColors.purpleLight,
+                  onTap: () => unawaited(notifier.toggleUpcomingBirthday()),
                 ),
                 const SizedBox(width: 8),
                 _KpiChip(
+                  key: const Key('customers_kpi_watchlist'),
                   label: context.tr('Cần lưu ý', 'Watchlist'),
+                  subLabel: context.tr('Cờ cảnh báo', 'Attention flag'),
                   value: '${state.kpi.watchlistCount}',
                   color: AppColors.dangerDark,
                   bg: AppColors.dangerLight,
+                  onTap: () => unawaited(
+                    notifier.setFlagFilter(
+                      state.flagFilter == 'WATCHLIST' ? 'ALL' : 'WATCHLIST',
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -163,7 +201,7 @@ class _AdminCustomersScreenState extends ConsumerState<AdminCustomersScreen> {
           ),
           const SizedBox(height: 8),
 
-          // Secondary filters
+          // Secondary filters: segment & flag
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: Row(
@@ -177,18 +215,34 @@ class _AdminCustomersScreenState extends ConsumerState<AdminCustomersScreen> {
                 ),
                 const SizedBox(width: 6),
                 _FilterPill(
-                  label: context.tr('Ưu tiên CSKH', 'Priority Care'),
-                  selected: state.flagFilter == 'VIP_ATTENTION',
-                  onTap: () => notifier.setFlagFilter(
-                    state.flagFilter == 'VIP_ATTENTION' ? 'ALL' : 'VIP_ATTENTION',
+                  label: context.tr('Chưa hoàn thành ở', 'No stays yet'),
+                  selected: state.segmentFilter == 'NEW_GUEST',
+                  onTap: () => notifier.setSegmentFilter(
+                    state.segmentFilter == 'NEW_GUEST' ? 'ALL' : 'NEW_GUEST',
                   ),
                 ),
                 const SizedBox(width: 6),
                 _FilterPill(
-                  label: context.tr('Cần lưu ý', 'Watchlist'),
-                  selected: state.flagFilter == 'WATCHLIST',
-                  onTap: () => notifier.setFlagFilter(
-                    state.flagFilter == 'WATCHLIST' ? 'ALL' : 'WATCHLIST',
+                  label: context.tr('Đang lưu trú / Sắp tới', 'In-house / Upcoming'),
+                  selected: state.segmentFilter == 'ACTIVE',
+                  onTap: () => notifier.setSegmentFilter(
+                    state.segmentFilter == 'ACTIVE' ? 'ALL' : 'ACTIVE',
+                  ),
+                ),
+                const SizedBox(width: 6),
+                _FilterPill(
+                  label: context.tr('Tài khoản Online', 'Online account'),
+                  selected: state.segmentFilter == 'HAS_ACCOUNT',
+                  onTap: () => notifier.setSegmentFilter(
+                    state.segmentFilter == 'HAS_ACCOUNT' ? 'ALL' : 'HAS_ACCOUNT',
+                  ),
+                ),
+                const SizedBox(width: 6),
+                _FilterPill(
+                  label: context.tr('Khách Walk-in', 'Walk-in'),
+                  selected: state.segmentFilter == 'WALK_IN',
+                  onTap: () => notifier.setSegmentFilter(
+                    state.segmentFilter == 'WALK_IN' ? 'ALL' : 'WALK_IN',
                   ),
                 ),
                 const SizedBox(width: 6),
@@ -197,18 +251,120 @@ class _AdminCustomersScreenState extends ConsumerState<AdminCustomersScreen> {
                   selected: state.upcomingBirthdayOnly,
                   onTap: notifier.toggleUpcomingBirthday,
                 ),
-                if (state.hasActiveFilters) ...[
-                  const SizedBox(width: 6),
-                  TextButton(
-                    onPressed: () {
-                      _searchCtrl.clear();
-                      unawaited(notifier.resetFilters());
-                    },
-                    child: Text(context.tr('Xóa lọc', 'Clear filters')),
-                  ),
-                ],
               ],
             ),
+          ),
+          const SizedBox(height: 8),
+
+          // Flag filter & sort row
+          Row(
+            children: [
+              Expanded(
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      _FilterPill(
+                        label: context.tr('Ưu tiên đặc biệt', 'Priority Care'),
+                        selected: state.flagFilter == 'VIP_ATTENTION',
+                        onTap: () => notifier.setFlagFilter(
+                          state.flagFilter == 'VIP_ATTENTION'
+                              ? 'ALL'
+                              : 'VIP_ATTENTION',
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      _FilterPill(
+                        label: context.tr('Cần lưu ý', 'Watchlist'),
+                        selected: state.flagFilter == 'WATCHLIST',
+                        onTap: () => notifier.setFlagFilter(
+                          state.flagFilter == 'WATCHLIST' ? 'ALL' : 'WATCHLIST',
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      _FilterPill(
+                        label: context.tr('Bình thường', 'Standard'),
+                        selected: state.flagFilter == 'NORMAL',
+                        onTap: () => notifier.setFlagFilter(
+                          state.flagFilter == 'NORMAL' ? 'ALL' : 'NORMAL',
+                        ),
+                      ),
+                      if (state.hasActiveFilters) ...[
+                        const SizedBox(width: 6),
+                        TextButton(
+                          onPressed: () {
+                            _searchCtrl.clear();
+                            unawaited(notifier.resetFilters());
+                          },
+                          child: Text(context.tr('Xóa lọc', 'Clear filters')),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: AppColors.hairline),
+                ),
+                child: DropdownButtonHideUnderline(
+                  child: DropdownButton<String>(
+                    key: const Key('customers_sort_dropdown'),
+                    value: const [
+                      'spent',
+                      'stays',
+                      'tier',
+                      'recent',
+                      'birthday',
+                      'name',
+                    ].contains(state.sortBy)
+                        ? state.sortBy
+                        : 'spent',
+                    isDense: true,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.onSurface,
+                    ),
+                    items: [
+                      DropdownMenuItem(
+                        value: 'spent',
+                        child: Text(context.tr('Chi tiêu cao', 'Highest spend')),
+                      ),
+                      DropdownMenuItem(
+                        value: 'stays',
+                        child: Text(context.tr('Nhiều lượt ở', 'Most stays')),
+                      ),
+                      DropdownMenuItem(
+                        value: 'tier',
+                        child: Text(context.tr('Hạng cao', 'Highest tier')),
+                      ),
+                      DropdownMenuItem(
+                        value: 'recent',
+                        child: Text(context.tr('Gần nhất', 'Most recent')),
+                      ),
+                      DropdownMenuItem(
+                        value: 'birthday',
+                        child: Text(context.tr('Sinh nhật gần', 'Nearest BD')),
+                      ),
+                      DropdownMenuItem(
+                        value: 'name',
+                        child: Text(context.tr('Tên A → Z', 'Name A → Z')),
+                      ),
+                    ],
+                    onChanged: (value) {
+                      if (value != null) {
+                        unawaited(notifier.setSortBy(value));
+                      }
+                    },
+                  ),
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 12),
 
@@ -272,45 +428,66 @@ class _AdminCustomersScreenState extends ConsumerState<AdminCustomersScreen> {
 
 class _KpiChip extends StatelessWidget {
   const _KpiChip({
+    super.key,
     required this.label,
     required this.value,
     required this.color,
     required this.bg,
+    this.subLabel,
+    this.onTap,
   });
 
   final String label;
+  final String? subLabel;
   final String value;
   final Color color;
   final Color bg;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      decoration: BoxDecoration(
-        color: bg,
+    return Material(
+      color: bg,
+      borderRadius: BorderRadius.circular(12),
+      child: InkWell(
+        onTap: onTap,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.hairline),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            value,
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.w800,
-              color: color,
-            ),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: AppColors.hairline),
           ),
-          Text(
-            label,
-            style: const TextStyle(
-              fontSize: 11,
-              color: AppColors.onSurfaceMuted,
-            ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                value,
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                  color: color,
+                ),
+              ),
+              Text(
+                label,
+                style: const TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.onSurfaceMuted,
+                ),
+              ),
+              if (subLabel != null && subLabel!.isNotEmpty)
+                Text(
+                  subLabel!,
+                  style: const TextStyle(
+                    fontSize: 10,
+                    color: AppColors.onSurfaceSubtle,
+                  ),
+                ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
@@ -373,13 +550,41 @@ class _CustomerCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      customer.fullName,
-                      style: const TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.onSurface,
-                      ),
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            customer.fullName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.onSurface,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.surfaceRecessed,
+                            borderRadius: BorderRadius.circular(5),
+                            border: Border.all(color: AppColors.hairline),
+                          ),
+                          child: Text(
+                            customer.hasAccount ? 'Online' : 'Walk-in',
+                            style: const TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.onSurfaceMuted,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                     const SizedBox(height: 2),
                     Text(
@@ -421,7 +626,14 @@ class _CustomerCard extends StatelessWidget {
                     borderRadius: BorderRadius.circular(999),
                   ),
                   child: Text(
-                    context.tr('Sắp sinh nhật', 'Birthday soon'),
+                    customer.daysUntilBirthday == 0
+                        ? context.tr('Sinh nhật hôm nay', 'Birthday today')
+                        : customer.daysUntilBirthday != null
+                            ? context.tr(
+                                'SN còn ${customer.daysUntilBirthday} ngày',
+                                'BD in ${customer.daysUntilBirthday}d',
+                              )
+                            : context.tr('Sắp sinh nhật', 'Birthday soon'),
                     style: const TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
@@ -439,8 +651,8 @@ class _CustomerCard extends StatelessWidget {
                   ),
                   child: Text(
                     context.tr(
-                      'Đã ở ${customer.completedStays} lượt',
-                      '${customer.completedStays} stays',
+                      '${customer.completedStays} lượt · ${customer.totalNights} đêm',
+                      '${customer.completedStays} stays · ${customer.totalNights}n',
                     ),
                     style: const TextStyle(
                       fontSize: 11,
@@ -449,7 +661,26 @@ class _CustomerCard extends StatelessWidget {
                     ),
                   ),
                 ),
-              if (customer.careNoteCount > 0)
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: AppColors.canvas,
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(color: AppColors.hairline),
+                ),
+                child: Text(
+                  context.tr(
+                    'Tin cậy ${customer.trustScore}/100',
+                    'Trust ${customer.trustScore}/100',
+                  ),
+                  style: const TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.onSurfaceMuted,
+                  ),
+                ),
+              ),
+              if (customer.notesCount > 0)
                 Container(
                   padding:
                       const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
@@ -459,9 +690,26 @@ class _CustomerCard extends StatelessWidget {
                   ),
                   child: Text(
                     context.tr(
-                      '${customer.careNoteCount} ghi chú',
-                      '${customer.careNoteCount} notes',
+                      '${customer.notesCount} ghi chú',
+                      '${customer.notesCount} notes',
                     ),
+                    style: const TextStyle(
+                      fontSize: 11,
+                      color: AppColors.onSurfaceMuted,
+                    ),
+                  ),
+                ),
+              for (final pref in customer.preferences.take(3))
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: AppColors.canvas,
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(color: AppColors.hairline),
+                  ),
+                  child: Text(
+                    DomainL10n.preferenceTag(pref, isEn: context.isEn),
                     style: const TextStyle(
                       fontSize: 11,
                       color: AppColors.onSurfaceMuted,
