@@ -85,6 +85,25 @@ class BookingsRepository {
     );
   }
 
+  /// Changes the room assigned to an existing booking via `PUT /public/bookings/{id}/change-room`.
+  Future<BookingModel> changeBookingRoom(
+    String bookingId,
+    String targetRoomId,
+  ) async {
+    final response = await dioClient.put<dynamic>(
+      ApiConstants.publicBookingChangeRoom(bookingId),
+      queryParameters: <String, dynamic>{
+        'targetRoomId': targetRoomId,
+      },
+    );
+
+    return _parseEnvelope<BookingModel>(
+      response.data,
+      fromJson: BookingModel.fromJson,
+      fallbackError: 'Không thể đổi phòng cho đơn đặt phòng lúc này.',
+    );
+  }
+
   /// Creates a booking via `POST /public/bookings` with optional `X-Idempotency-Key`
   /// and `simulatePaymentFailure` flag. Throws [BookingConflictApiException] on HTTP 409.
   Future<BookingModel> createBooking(
