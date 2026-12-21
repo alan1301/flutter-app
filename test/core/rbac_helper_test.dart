@@ -6,16 +6,16 @@ import 'package:hotel_mobile_app/models/user_model.dart';
 
 void main() {
   group('kPermissionGroups', () {
-    test('contains exactly 6 groups and 13 unique permission keys', () {
-      expect(kPermissionGroups.length, 6);
+    test('contains exactly 7 groups and 17 unique permission keys', () {
+      expect(kPermissionGroups.length, 7);
 
       final keys = kPermissionGroups
           .expand((g) => g.permissions)
           .map((p) => p.key)
           .toList();
 
-      expect(keys.length, 13);
-      expect(keys.toSet().length, 13);
+      expect(keys.length, 17);
+      expect(keys.toSet().length, 17);
       expect(keys, containsAll(PermissionKeys.all));
     });
   });
