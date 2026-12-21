@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:hotel_mobile_app/core/l10n/app_l10n.dart';
+import 'package:hotel_mobile_app/core/l10n/domain_l10n.dart';
 import 'package:hotel_mobile_app/core/router/app_router.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
 import 'package:hotel_mobile_app/core/theme/app_theme.dart';
@@ -8,6 +10,7 @@ import 'package:hotel_mobile_app/core/utils/avatar_helper.dart';
 import 'package:hotel_mobile_app/core/utils/date_formatter.dart';
 import 'package:hotel_mobile_app/core/widgets/base64_image_view.dart';
 import 'package:hotel_mobile_app/core/widgets/brand_logo.dart';
+import 'package:hotel_mobile_app/core/widgets/language_switcher.dart';
 import 'package:hotel_mobile_app/core/widgets/luxury_button.dart';
 import 'package:hotel_mobile_app/core/widgets/luxury_refresh_indicator.dart';
 import 'package:hotel_mobile_app/core/widgets/toast_helper.dart';
@@ -96,7 +99,10 @@ class _ExploreHomeScreenState extends ConsumerState<ExploreHomeScreen> {
       }
       _dateError = RoomsFilter.isValidDateRange(_draftCheckIn, _draftCheckOut)
           ? null
-          : 'Ngày trả phòng phải sau ngày nhận phòng.';
+          : context.tr(
+              'Ngày trả phòng phải sau ngày nhận phòng.',
+              'Check-out must be after check-in.',
+            );
     });
   }
 
@@ -109,15 +115,22 @@ class _ExploreHomeScreenState extends ConsumerState<ExploreHomeScreen> {
         );
     if (error != null) {
       setState(() => _dateError = error);
-      ToastHelper.error(context, error, title: 'Ngày không hợp lệ');
+      ToastHelper.error(
+        context,
+        error,
+        title: context.tr('Ngày không hợp lệ', 'Invalid dates'),
+      );
       return;
     }
 
     setState(() => _dateError = null);
     ToastHelper.info(
       context,
-      'Đã cập nhật danh sách các phòng khả dụng.',
-      title: 'Tìm kiếm thành công',
+      context.tr(
+        'Đã cập nhật danh sách các phòng khả dụng.',
+        'Updated available rooms list.',
+      ),
+      title: context.tr('Tìm kiếm thành công', 'Search complete'),
     );
     final targetContext = _roomsSectionKey.currentContext;
     if (targetContext != null) {
@@ -159,8 +172,11 @@ class _ExploreHomeScreenState extends ConsumerState<ExploreHomeScreen> {
     });
     ToastHelper.info(
       context,
-      'Đã chuyển lịch tìm kiếm sang ${DateFormatter.formatRange(updated.checkIn, updated.checkOut)}.',
-      title: 'Đã cập nhật ngày gợi ý',
+      context.tr(
+        'Đã chuyển lịch tìm kiếm sang ${DateFormatter.formatRange(updated.checkIn, updated.checkOut)}.',
+        'Updated search dates to ${DateFormatter.formatRange(updated.checkIn, updated.checkOut)}.',
+      ),
+      title: context.tr('Đã cập nhật ngày gợi ý', 'Suggested dates applied'),
     );
   }
 
@@ -177,8 +193,11 @@ class _ExploreHomeScreenState extends ConsumerState<ExploreHomeScreen> {
     if (!authState.isAuthenticated) {
       ToastHelper.info(
         context,
-        'Vui lòng đăng nhập hoặc đăng ký kèm CCCD để đặt phòng.',
-        title: 'Yêu cầu đăng nhập',
+        context.tr(
+          'Vui lòng đăng nhập hoặc đăng ký kèm CCCD để đặt phòng.',
+          'Please sign in or register with your ID to book a room.',
+        ),
+        title: context.tr('Yêu cầu đăng nhập', 'Sign in required'),
       );
       context.push(AppRoutes.login);
       return;
@@ -187,8 +206,11 @@ class _ExploreHomeScreenState extends ConsumerState<ExploreHomeScreen> {
     if (!allowCalendarInspect && !_isRoomBookable(room)) {
       ToastHelper.error(
         context,
-        'Phòng này hiện không còn khả dụng trong khoảng ngày đã chọn.',
-        title: 'Thông báo',
+        context.tr(
+          'Phòng này hiện không còn khả dụng trong khoảng ngày đã chọn.',
+          'This room is no longer available for the selected dates.',
+        ),
+        title: context.tr('Thông báo', 'Notice'),
       );
       return;
     }
@@ -293,10 +315,16 @@ class _ExploreHomeScreenState extends ConsumerState<ExploreHomeScreen> {
     required UserModel? user,
   }) {
     final topPadding = MediaQuery.paddingOf(context).top;
+    final isNarrow = MediaQuery.sizeOf(context).width < 380;
 
     return Container(
       width: double.infinity,
-      padding: EdgeInsets.fromLTRB(16, topPadding + 10, 16, 10),
+      padding: EdgeInsets.fromLTRB(
+        isNarrow ? 10 : 16,
+        topPadding + 10,
+        isNarrow ? 10 : 16,
+        10,
+      ),
       decoration: const BoxDecoration(
         color: AppColors.surface,
         border: Border(
@@ -306,35 +334,40 @@ class _ExploreHomeScreenState extends ConsumerState<ExploreHomeScreen> {
       child: Row(
         children: [
           Container(
-            width: 34,
-            height: 34,
+            width: isNarrow ? 30 : 34,
+            height: isNarrow ? 30 : 34,
             decoration: BoxDecoration(
               color: AppColors.surface,
               borderRadius: BorderRadius.circular(8),
               border: Border.all(color: AppColors.primaryBorder),
             ),
             alignment: Alignment.center,
-            child: const BrandLogo(width: 24, height: 20),
+            child: BrandLogo(
+              width: isNarrow ? 20 : 24,
+              height: isNarrow ? 18 : 20,
+            ),
           ),
-          const SizedBox(width: 10),
+          SizedBox(width: isNarrow ? 6 : 10),
           Expanded(
             child: Text(
               'GRAND HOTEL & RESORTS',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: AppTheme.goldTitleStyle(
-                fontSize: 14.5,
+                fontSize: isNarrow ? 12.5 : 14.5,
                 color: AppColors.onSurface,
-                letterSpacing: 0.4,
+                letterSpacing: 0.3,
                 fontWeight: FontWeight.w700,
               ),
             ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 6),
+          const LanguageSwitcher(dense: true),
+          const SizedBox(width: 6),
           if (!authState.isAuthenticated)
             LuxuryButton(
               key: const Key('explore_login_btn'),
-              label: 'Đăng nhập',
+              label: context.tr('Đăng nhập', 'Sign in'),
               variant: LuxuryButtonVariant.outlineGold,
               isSmall: true,
               onPressed: () => context.push(AppRoutes.login),
@@ -343,13 +376,13 @@ class _ExploreHomeScreenState extends ConsumerState<ExploreHomeScreen> {
             if (authState.hasAdminAccess) ...[
               LuxuryButton(
                 key: const Key('explore_admin_switch_btn'),
-                label: 'Quản trị',
-                icon: Icons.admin_panel_settings_rounded,
+                label: context.tr('Quản trị', 'Admin'),
+                icon: isNarrow ? null : Icons.admin_panel_settings_rounded,
                 variant: LuxuryButtonVariant.gold,
                 isSmall: true,
                 onPressed: () => context.go(AppRoutes.admin),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 6),
             ],
             _UserAvatarShortcut(
               key: const Key('explore_user_avatar_btn'),
@@ -389,7 +422,8 @@ class _UserAvatarShortcut extends StatelessWidget {
             : fallbackInitial;
 
     return Tooltip(
-      message: 'Hồ sơ cá nhân',
+      message:
+          '${DomainL10n.customerGreeting(user, isEn: context.isEn)} · ${context.tr('Hồ sơ cá nhân', 'Profile')}',
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(AppColors.radiusFull),
