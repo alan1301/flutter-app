@@ -22,7 +22,7 @@ class PermissionGroup {
   final List<PermissionItem> permissions;
 }
 
-/// All 13 permission keys used for role-based access control.
+/// All 17 permission keys used for role-based access control.
 abstract final class PermissionKeys {
   static const String viewKpi = 'view_kpi';
   static const String viewRevenue = 'view_revenue';
@@ -37,6 +37,10 @@ abstract final class PermissionKeys {
   static const String manageStaff = 'manage_staff';
   static const String configPermissions = 'config_permissions';
   static const String systemReset = 'system_reset';
+  static const String viewCustomers = 'view_customers';
+  static const String manageCustomerNotes = 'manage_customer_notes';
+  static const String manageCustomers = 'manage_customers';
+  static const String manageCustomerTier = 'manage_customer_tier';
 
   static const List<String> all = [
     viewKpi,
@@ -52,6 +56,10 @@ abstract final class PermissionKeys {
     manageStaff,
     configPermissions,
     systemReset,
+    viewCustomers,
+    manageCustomerNotes,
+    manageCustomers,
+    manageCustomerTier,
   ];
 }
 
@@ -60,6 +68,7 @@ abstract final class AdminTabIds {
   static const String dashboard = 'dashboard';
   static const String roomsManagement = 'rooms-management';
   static const String bookingsManagement = 'bookings-management';
+  static const String customersManagement = 'customers-management';
   static const String sagaMonitor = 'saga-monitor';
   static const String financialLedger = 'financial-ledger';
   static const String usersManagement = 'users-management';
@@ -69,6 +78,7 @@ abstract final class AdminTabIds {
     dashboard,
     roomsManagement,
     bookingsManagement,
+    customersManagement,
     sagaMonitor,
     financialLedger,
     usersManagement,
@@ -76,7 +86,7 @@ abstract final class AdminTabIds {
   ];
 }
 
-/// The 6 permission groups encompassing all 13 RBAC permissions.
+/// The 7 permission groups encompassing all 17 RBAC permissions.
 const List<PermissionGroup> kPermissionGroups = [
   PermissionGroup(
     groupName: '1. Thống Kê & Báo Cáo',
@@ -170,6 +180,155 @@ const List<PermissionGroup> kPermissionGroups = [
         key: PermissionKeys.systemReset,
         label: 'Khôi phục dữ liệu gốc hệ thống',
         description: 'Reset dữ liệu mẫu của khách sạn',
+      ),
+    ],
+  ),
+  PermissionGroup(
+    groupName: '7. Quản Lý Khách Hàng & CSKH',
+    permissions: [
+      PermissionItem(
+        key: PermissionKeys.viewCustomers,
+        label: 'Xem danh sách & thông tin khách hàng',
+        description: 'Xem lịch sử lưu trú, hạng khách và sở thích CSKH',
+      ),
+      PermissionItem(
+        key: PermissionKeys.manageCustomerNotes,
+        label: 'Thêm ghi chú CSKH & cập nhật sở thích',
+        description: 'Ghi chú theo ca, kênh liên hệ ưu tiên và thông tin VAT',
+      ),
+      PermissionItem(
+        key: PermissionKeys.manageCustomers,
+        label: 'Gắn cờ lưu ý khách hàng & xóa ghi chú',
+        description: 'Đánh dấu Ưu tiên CSKH / Cần lưu ý và xóa ghi chú',
+      ),
+      PermissionItem(
+        key: PermissionKeys.manageCustomerTier,
+        label: 'Điều chỉnh hạng thành viên thủ công',
+        description: 'Chỉ Admin / Giám đốc được đổi hạng hoặc đặt lại tự động',
+      ),
+    ],
+  ),
+];
+
+/// English definitions for the same 7 permission groups and 17 RBAC keys.
+const List<PermissionGroup> kPermissionGroupsEn = [
+  PermissionGroup(
+    groupName: '1. Analytics & Reports',
+    permissions: [
+      PermissionItem(
+        key: PermissionKeys.viewKpi,
+        label: 'View hotel KPI dashboard',
+        description: 'See available rooms, occupancy, and key metrics',
+      ),
+      PermissionItem(
+        key: PermissionKeys.viewRevenue,
+        label: 'View revenue & financial reports',
+        description: 'See cumulative revenue and cashflow summaries',
+      ),
+    ],
+  ),
+  PermissionGroup(
+    groupName: '2. Room Operations',
+    permissions: [
+      PermissionItem(
+        key: PermissionKeys.manageRooms,
+        label: 'Add / Edit room inventory',
+        description: 'Create new rooms and update nightly rates',
+      ),
+      PermissionItem(
+        key: PermissionKeys.roomCheckinCheckout,
+        label: 'Check-in & Check-out (Billing)',
+        description: 'Hand over keys and settle guest folios',
+      ),
+      PermissionItem(
+        key: PermissionKeys.roomCleaning,
+        label: 'Update housekeeping status',
+        description: 'Mark cleaning rooms as ready for check-in',
+      ),
+    ],
+  ),
+  PermissionGroup(
+    groupName: '3. Bookings & Deposits',
+    permissions: [
+      PermissionItem(
+        key: PermissionKeys.manageBookings,
+        label: 'View all bookings & guest IDs',
+        description: 'Inspect guest profiles, deposits, and ID photos',
+      ),
+      PermissionItem(
+        key: PermissionKeys.createBooking,
+        label: 'Create walk-in bookings',
+        description: 'Register direct front-desk reservations',
+      ),
+      PermissionItem(
+        key: PermissionKeys.cancelBooking,
+        label: 'Cancel guest bookings',
+        description: 'Cancel bookings and release room holds',
+      ),
+    ],
+  ),
+  PermissionGroup(
+    groupName: '4. Cashier & Financial Ledger',
+    permissions: [
+      PermissionItem(
+        key: PermissionKeys.manageFinances,
+        label: 'Manage cashier & record transactions',
+        description: 'View payment logs, collect deposits, and record cash',
+      ),
+    ],
+  ),
+  PermissionGroup(
+    groupName: '5. Staff & Access Control',
+    permissions: [
+      PermissionItem(
+        key: PermissionKeys.viewStaff,
+        label: 'View staff directory',
+        description: 'Inspect internal employee accounts',
+      ),
+      PermissionItem(
+        key: PermissionKeys.manageStaff,
+        label: 'Add, edit, and lock staff accounts',
+        description: 'Assign roles and manage employee status',
+      ),
+      PermissionItem(
+        key: PermissionKeys.configPermissions,
+        label: 'Configure permission matrix',
+        description: 'Enable or disable permissions per role',
+      ),
+    ],
+  ),
+  PermissionGroup(
+    groupName: '6. System Administration',
+    permissions: [
+      PermissionItem(
+        key: PermissionKeys.systemReset,
+        label: 'Reset system demo data',
+        description: 'Restore default sample hotel data',
+      ),
+    ],
+  ),
+  PermissionGroup(
+    groupName: '7. Customers & CRM',
+    permissions: [
+      PermissionItem(
+        key: PermissionKeys.viewCustomers,
+        label: 'View customers & profiles',
+        description: 'See stay history, loyalty tiers, and preferences',
+      ),
+      PermissionItem(
+        key: PermissionKeys.manageCustomerNotes,
+        label: 'Add CRM notes & update preferences',
+        description: 'Shift handover notes, preferred channels, and VAT info',
+      ),
+      PermissionItem(
+        key: PermissionKeys.manageCustomers,
+        label: 'Set attention flags & delete notes',
+        description: 'Flag Priority Care / Watchlist and remove notes',
+      ),
+      PermissionItem(
+        key: PermissionKeys.manageCustomerTier,
+        label: 'Override loyalty tier manually',
+        description: 'Admin / Director only: change tier or restore auto mode',
       ),
     ],
   ),
