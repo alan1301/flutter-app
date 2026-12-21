@@ -19,7 +19,7 @@ class CustomersRepository {
     String? flagStatus,
     String? segment,
     bool upcomingBirthday = false,
-    String sortBy = 'lastStay',
+    String sortBy = 'spent',
   }) async {
     final query = <String, dynamic>{
       if (search != null && search.trim().isNotEmpty) 'search': search.trim(),
