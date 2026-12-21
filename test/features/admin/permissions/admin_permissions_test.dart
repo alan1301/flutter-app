@@ -14,6 +14,7 @@ import 'package:hotel_mobile_app/core/rbac/permission_groups.dart';
 import 'package:hotel_mobile_app/core/router/app_router.dart';
 import 'package:hotel_mobile_app/core/storage/prefs_service.dart';
 import 'package:hotel_mobile_app/core/storage/secure_storage_service.dart';
+import 'package:hotel_mobile_app/features/admin/audit_logs/admin_audit_logs_screen.dart';
 import 'package:hotel_mobile_app/features/admin/bookings/admin_bookings_screen.dart';
 import 'package:hotel_mobile_app/features/admin/dashboard/admin_dashboard_screen.dart';
 import 'package:hotel_mobile_app/features/admin/ledger/admin_ledger_screen.dart';
@@ -524,9 +525,10 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(AdminPermissionsScreen), findsOneWidget);
 
-      // 7. Saga Monitor via Drawer
+      // 7. Saga Monitor is hidden; Audit Logs opens for SysAdmin via Drawer
       await tester.tap(find.byKey(const Key('admin_drawer_btn')));
       await tester.pumpAndSettle();
+      expect(find.byKey(const Key('drawer_tab_saga-monitor')), findsNothing);
       await tester.drag(
         find
             .descendant(
@@ -538,12 +540,12 @@ void main() {
       );
       await tester.pumpAndSettle();
       await tester.ensureVisible(
-        find.byKey(const Key('drawer_tab_saga-monitor')),
+        find.byKey(const Key('drawer_tab_audit-logs')),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('drawer_tab_saga-monitor')));
+      await tester.tap(find.byKey(const Key('drawer_tab_audit-logs')));
       await tester.pumpAndSettle();
-      expect(find.byType(AdminSagaMonitorScreen), findsOneWidget);
+      expect(find.byType(AdminAuditLogsScreen), findsOneWidget);
 
       // Deep-link routes in appRouterProvider resolve to their real screens
       final container = ProviderScope.containerOf(
@@ -571,9 +573,14 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(AdminBookingsScreen), findsOneWidget);
 
+      router.go(AppRoutes.adminAuditLogs);
+      await tester.pumpAndSettle();
+      expect(find.byType(AdminAuditLogsScreen), findsOneWidget);
+
       router.go(AppRoutes.adminSagas);
       await tester.pumpAndSettle();
-      expect(find.byType(AdminSagaMonitorScreen), findsOneWidget);
+      expect(find.byType(AdminSagaMonitorScreen), findsNothing);
+      expect(find.byType(AdminAuditLogsScreen), findsOneWidget);
 
       router.go(AppRoutes.adminDashboard);
       await tester.pumpAndSettle();
