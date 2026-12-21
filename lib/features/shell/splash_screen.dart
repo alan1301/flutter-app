@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:hotel_mobile_app/core/l10n/app_l10n.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
 import 'package:hotel_mobile_app/core/theme/app_theme.dart';
 import 'package:hotel_mobile_app/core/widgets/brand_logo.dart';
@@ -67,9 +68,12 @@ class SplashScreen extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 16),
-                const Text(
-                  'Đang khởi tạo phiên làm việc...',
-                  style: TextStyle(
+                Text(
+                  context.tr(
+                    'Đang khởi tạo phiên làm việc...',
+                    'Initializing session...',
+                  ),
+                  style: const TextStyle(
                     color: AppColors.onSurfaceMuted,
                     fontSize: 13,
                   ),
