@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:hotel_mobile_app/core/l10n/app_l10n.dart';
 import 'package:hotel_mobile_app/core/rbac/permission_groups.dart';
 import 'package:hotel_mobile_app/core/rbac/rbac_helper.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
@@ -105,16 +106,26 @@ class _AdminStaffScreenState extends ConsumerState<AdminStaffScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogCtx) => AlertDialog(
-        title: Text(willLock ? 'Xác nhận khóa tài khoản' : 'Xác nhận mở khóa'),
+        title: Text(
+          willLock
+              ? context.tr('Xác nhận khóa tài khoản', 'Confirm lock account')
+              : context.tr('Xác nhận mở khóa', 'Confirm unlock account'),
+        ),
         content: Text(
           willLock
-              ? 'Bạn có chắc chắn muốn tạm khóa tài khoản ${staff.displayName}?'
-              : 'Bạn có chắc chắn muốn mở khóa tài khoản ${staff.displayName}?',
+              ? context.tr(
+                  'Bạn có chắc chắn muốn tạm khóa tài khoản ${staff.displayName}?',
+                  'Are you sure you want to lock ${staff.displayName}\'s account?',
+                )
+              : context.tr(
+                  'Bạn có chắc chắn muốn mở khóa tài khoản ${staff.displayName}?',
+                  'Are you sure you want to unlock ${staff.displayName}\'s account?',
+                ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogCtx).pop(false),
-            child: const Text('Hủy'),
+            child: Text(context.tr('Hủy', 'Cancel')),
           ),
           FilledButton(
             key: const Key('confirm_toggle_staff_ok_btn'),
@@ -123,7 +134,11 @@ class _AdminStaffScreenState extends ConsumerState<AdminStaffScreen> {
                   willLock ? AppColors.danger : AppColors.success,
             ),
             onPressed: () => Navigator.of(dialogCtx).pop(true),
-            child: Text(willLock ? 'Khóa tài khoản' : 'Mở khóa'),
+            child: Text(
+              willLock
+                  ? context.tr('Khóa tài khoản', 'Lock account')
+                  : context.tr('Mở khóa', 'Unlock'),
+            ),
           ),
         ],
       ),
@@ -136,14 +151,30 @@ class _AdminStaffScreenState extends ConsumerState<AdminStaffScreen> {
       ToastHelper.info(
         context,
         updated.isLocked
-            ? 'Đã tạm khóa tài khoản ${updated.displayName}.'
-            : 'Đã mở khóa tài khoản ${updated.displayName}.',
-        title: 'Đổi trạng thái tài khoản',
+            ? context.tr(
+                'Đã tạm khóa tài khoản ${updated.displayName}.',
+                'Locked account ${updated.displayName}.',
+              )
+            : context.tr(
+                'Đã mở khóa tài khoản ${updated.displayName}.',
+                'Unlocked account ${updated.displayName}.',
+              ),
+        title: context.tr(
+          'Đổi trạng thái tài khoản',
+          'Account status updated',
+        ),
       );
     } else {
       final err = ref.read(staffProvider).errorMessage ??
-          'Không thể thay đổi trạng thái tài khoản này.';
-      ToastHelper.error(context, err, title: 'Thao tác bị từ chối');
+          context.tr(
+            'Không thể thay đổi trạng thái tài khoản này.',
+            'Unable to update this account status.',
+          );
+      ToastHelper.error(
+        context,
+        err,
+        title: context.tr('Thao tác bị từ chối', 'Action denied'),
+      );
     }
   }
 
@@ -153,20 +184,23 @@ class _AdminStaffScreenState extends ConsumerState<AdminStaffScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogCtx) => AlertDialog(
-        title: const Text('Xác nhận xóa nhân sự'),
+        title: Text(context.tr('Xác nhận xóa nhân sự', 'Confirm delete staff')),
         content: Text(
-          'Bạn có chắc chắn muốn xóa tài khoản nhân viên ${staff.displayName} khỏi hệ thống?',
+          context.tr(
+            'Bạn có chắc chắn muốn xóa tài khoản nhân viên ${staff.displayName} khỏi hệ thống?',
+            'Are you sure you want to remove ${staff.displayName}?',
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogCtx).pop(false),
-            child: const Text('Hủy'),
+            child: Text(context.tr('Hủy', 'Cancel')),
           ),
           FilledButton(
             key: const Key('staff_delete_dialog_ok_btn'),
             style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
             onPressed: () => Navigator.of(dialogCtx).pop(true),
-            child: const Text('Xóa nhân sự'),
+            child: Text(context.tr('Xóa nhân sự', 'Delete staff')),
           ),
         ],
       ),
@@ -179,13 +213,23 @@ class _AdminStaffScreenState extends ConsumerState<AdminStaffScreen> {
     if (ok) {
       ToastHelper.info(
         context,
-        'Đã gỡ bỏ tài khoản ${staff.displayName}.',
-        title: 'Đã xóa nhân sự',
+        context.tr(
+          'Đã gỡ bỏ tài khoản ${staff.displayName}.',
+          'Removed account ${staff.displayName}.',
+        ),
+        title: context.tr('Đã xóa nhân sự', 'Staff deleted'),
       );
     } else {
       final err = ref.read(staffProvider).errorMessage ??
-          'Không thể xóa tài khoản nhân sự này.';
-      ToastHelper.error(context, err, title: 'Thao tác bị từ chối');
+          context.tr(
+            'Không thể xóa tài khoản nhân sự này.',
+            'Unable to delete this staff account.',
+          );
+      ToastHelper.error(
+        context,
+        err,
+        title: context.tr('Thao tác bị từ chối', 'Action denied'),
+      );
     }
   }
 
@@ -213,9 +257,9 @@ class _AdminStaffScreenState extends ConsumerState<AdminStaffScreen> {
               backgroundColor: AppColors.goldPrimary,
               foregroundColor: AppColors.textOnGold,
               icon: const Icon(Icons.person_add_alt_1_rounded),
-              label: const Text(
-                'Thêm Nhân Viên',
-                style: TextStyle(fontWeight: FontWeight.w700),
+              label: Text(
+                context.tr('Thêm Nhân Viên', 'Add Staff'),
+                style: const TextStyle(fontWeight: FontWeight.w700),
               ),
               onPressed: () => showStaffFormSheet(context),
             )
@@ -259,7 +303,10 @@ class _AdminStaffScreenState extends ConsumerState<AdminStaffScreen> {
               LuxuryErrorRetryCard(
                 key: const Key('admin_staff_error'),
                 buttonKey: const Key('admin_staff_retry_btn'),
-                title: 'Không thể tải danh sách nhân sự',
+                title: context.tr(
+                  'Không thể tải danh sách nhân sự',
+                  'Unable to load staff list',
+                ),
                 message: staffState.errorMessage!,
                 onRetry: () =>
                     ref.read(staffProvider.notifier).loadStaff(force: true),
