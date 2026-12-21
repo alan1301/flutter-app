@@ -1,3 +1,4 @@
+import 'package:hotel_mobile_app/core/l10n/app_l10n.dart';
 import 'package:intl/intl.dart';
 
 /// Vietnamese currency formatting helpers.
@@ -19,16 +20,17 @@ abstract final class CurrencyFormatter {
     return _vnIntegerFormat.format(value);
   }
 
-  /// Formats [amount] compactly for chart axes (e.g., `12.5Tr`, `1.2Tỷ`).
-  static String formatCompactVND(num? amount) {
+  /// Formats [amount] compactly for chart axes (`12.5Tr`/`1.2Tỷ` in VI, `12.5M`/`1.2B` in EN).
+  static String formatCompactVND(num? amount, {bool? isEn}) {
+    final useEn = isEn ?? AppL10n.isEn;
     final value = _safeFinite(amount).toDouble();
     final absVal = value.abs();
     final sign = value < 0 ? '-' : '';
     if (absVal >= 1e9) {
-      return '$sign${_trimTrailingZero(absVal / 1e9)}Tỷ';
+      return '$sign${_trimTrailingZero(absVal / 1e9)}${useEn ? 'B' : 'Tỷ'}';
     }
     if (absVal >= 1e6) {
-      return '$sign${_trimTrailingZero(absVal / 1e6)}Tr';
+      return '$sign${_trimTrailingZero(absVal / 1e6)}${useEn ? 'M' : 'Tr'}';
     }
     if (absVal >= 1e3) {
       return '$sign${_trimTrailingZero(absVal / 1e3)}K';
