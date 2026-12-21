@@ -11,7 +11,9 @@ import 'package:hotel_mobile_app/core/widgets/luxury_refresh_indicator.dart';
 import 'package:hotel_mobile_app/core/widgets/toast_helper.dart';
 import 'package:hotel_mobile_app/core/widgets/ux_state_widgets.dart';
 import 'package:hotel_mobile_app/features/admin/bookings/cccd_viewer_sheet.dart';
+import 'package:hotel_mobile_app/features/admin/bookings/change_room_sheet.dart';
 import 'package:hotel_mobile_app/features/admin/bookings/widgets/admin_booking_card.dart';
+import 'package:hotel_mobile_app/features/admin/ledger/transactions_provider.dart';
 import 'package:hotel_mobile_app/features/admin/shell/admin_context_provider.dart';
 import 'package:hotel_mobile_app/features/admin/shell/admin_notifications_provider.dart';
 import 'package:hotel_mobile_app/features/booking/booking_args.dart';
@@ -20,8 +22,8 @@ import 'package:hotel_mobile_app/features/rooms/rooms_provider.dart';
 import 'package:hotel_mobile_app/models/booking_model.dart';
 import 'package:hotel_mobile_app/models/room_model.dart';
 
-/// Admin Bookings and CCCD Management screen supporting all 6 booking
-/// statuses including `Đang giữ chỗ` and `Hết hạn giữ chỗ`.
+/// Admin Bookings and CCCD Management screen supporting all 7 booking
+/// statuses including `Đang giữ chỗ`, `Chờ xác nhận thanh toán`, and `Hết hạn giữ chỗ`.
 class AdminBookingsScreen extends ConsumerStatefulWidget {
   const AdminBookingsScreen({super.key});
 
@@ -34,6 +36,10 @@ class _AdminBookingsScreenState extends ConsumerState<AdminBookingsScreen> {
   static const List<({String value, String label})> _statusChips = [
     (value: 'ALL', label: 'Tất cả'),
     (value: BookingStatus.holding, label: 'Đang giữ chỗ'),
+    (
+      value: BookingStatus.pendingPaymentVerification,
+      label: 'Chờ xác nhận thanh toán',
+    ),
     (value: BookingStatus.pendingCheckIn, label: 'Chờ check-in'),
     (value: BookingStatus.checkedIn, label: 'Đã check-in'),
     (value: BookingStatus.completed, label: 'Đã hoàn thành'),
@@ -59,7 +65,8 @@ class _AdminBookingsScreenState extends ConsumerState<AdminBookingsScreen> {
           b.customerName.toLowerCase().contains(q) ||
           (b.phone?.toLowerCase().contains(q) ?? false) ||
           (b.cccd?.toLowerCase().contains(q) ?? false) ||
-          b.roomId.toLowerCase().contains(q);
+          b.roomId.toLowerCase().contains(q) ||
+          (b.roomName?.toLowerCase().contains(q) ?? false);
       final matchesStatus = _statusFilter == 'ALL' || b.status == _statusFilter;
       return matchesSearch && matchesStatus;
     }).toList(growable: false);
@@ -165,7 +172,7 @@ class _AdminBookingsScreenState extends ConsumerState<AdminBookingsScreen> {
     if (confirmed != true || !mounted) return;
 
     final updated =
-        await ref.read(bookingsProvider.notifier).cancelMyBooking(booking.id);
+        await ref.read(bookingsProvider.notifier).cancelBooking(booking.id);
     if (!mounted) return;
     if (updated != null) {
       ToastHelper.info(
@@ -229,6 +236,12 @@ class _AdminBookingsScreenState extends ConsumerState<AdminBookingsScreen> {
     final canViewRev = adminCtx.checkPermission(PermissionKeys.viewRevenue);
     final canCreateBooking =
         adminCtx.checkPermission(PermissionKeys.createBooking);
+    final txSummary =
+        ref.watch(transactionsProvider.select((s) => s.financialSummary));
+    final pendingDepositCount = txSummary?.pendingDepositConfirmationCount ??
+        bookingsState.bookings
+            .where((b) => b.isPendingPaymentVerification)
+            .length;
 
     final filteredBookings = _applyFilters(bookingsState.bookings);
 
@@ -250,6 +263,57 @@ class _AdminBookingsScreenState extends ConsumerState<AdminBookingsScreen> {
       body: Column(
         children: [
           _buildSearchAndFilters(bookingsState.bookings),
+          if (canViewRev && pendingDepositCount > 0)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+              child: InkWell(
+                key: const Key('admin_bookings_pending_deposit_banner'),
+                borderRadius: BorderRadius.circular(12),
+                onTap: () => setState(
+                  () => _statusFilter = BookingStatus.pendingPaymentVerification,
+                ),
+                child: Container(
+                  width: double.infinity,
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: AppColors.warningLight,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: AppColors.warning.withValues(alpha: 0.65),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.hourglass_top_rounded,
+                        size: 18,
+                        color: AppColors.warningDark,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          context.tr(
+                            'Có $pendingDepositCount đơn đang chờ xác nhận thanh toán / duyệt cọc tại Sổ quỹ.',
+                            '$pendingDepositCount bookings awaiting payment confirmation in the ledger.',
+                          ),
+                          style: const TextStyle(
+                            color: AppColors.warningDark,
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      const Icon(
+                        Icons.chevron_right_rounded,
+                        size: 18,
+                        color: AppColors.warningDark,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
           Expanded(
             child: LuxuryRefreshIndicator(
               onRefresh: () =>
@@ -331,6 +395,10 @@ class _AdminBookingsScreenState extends ConsumerState<AdminBookingsScreen> {
                                   onCancel: () => _handleCancelBooking(booking),
                                   onCheckout: () =>
                                       _openCheckout(booking, roomsState.rooms),
+                                  onChangeRoom: () => showChangeRoomSheet(
+                                    context,
+                                    booking: booking,
+                                  ),
                                 );
                               },
                             ),
