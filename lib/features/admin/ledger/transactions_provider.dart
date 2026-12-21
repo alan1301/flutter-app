@@ -216,12 +216,14 @@ class TransactionsNotifier extends Notifier<TransactionsState> {
     await _fetchTransactions(isRefresh: true, suppressError: suppressError);
   }
 
-  /// Records a manual direct cash/VietQR/card transaction (`bookingId: 'THU-LE'`).
+  /// Records a manual direct cash/VietQR/card transaction linked to [bookingId] (defaults to `'THU-LE'`).
   Future<TransactionModel?> createManualTransaction({
     required String customerName,
     required double amount,
     required String method,
     required String reason,
+    String category = TransactionCategory.service,
+    String bookingId = 'THU-LE',
     String? staffName,
   }) async {
     state = state.copyWith(isSubmitting: true, clearError: true);
@@ -230,10 +232,16 @@ class TransactionsNotifier extends Notifier<TransactionsState> {
     final resolvedStaff = (staffName != null && staffName.trim().isNotEmpty)
         ? staffName.trim()
         : _resolveCurrentStaffName();
+    final normalizedBookingId =
+        bookingId.trim().isNotEmpty ? bookingId.trim() : 'THU-LE';
+    final normalizedCategory = category.trim().toUpperCase() ==
+            TransactionCategory.room
+        ? TransactionCategory.room
+        : TransactionCategory.service;
 
     final payload = TransactionModel(
       id: '',
-      bookingId: 'THU-LE',
+      bookingId: normalizedBookingId,
       customerName: customerName.trim().toUpperCase(),
       type: reason.trim(),
       method: method,
@@ -243,6 +251,7 @@ class TransactionsNotifier extends Notifier<TransactionsState> {
       month: now.month,
       staff: resolvedStaff,
       status: TransactionStatus.completed,
+      category: normalizedCategory,
       createdAtInstant: now.toUtc(),
     );
 
