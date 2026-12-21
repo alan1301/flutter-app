@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:hotel_mobile_app/core/l10n/app_l10n.dart';
+import 'package:hotel_mobile_app/core/l10n/domain_l10n.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
 import 'package:hotel_mobile_app/core/theme/app_theme.dart';
 import 'package:hotel_mobile_app/core/utils/currency_formatter.dart';
@@ -112,9 +114,9 @@ class BookingRoomsErrorBanner extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 8),
               minimumSize: const Size(0, 32),
             ),
-            child: const Text(
-              'Thử lại',
-              style: TextStyle(fontWeight: FontWeight.w700),
+            child: Text(
+              context.tr('Thử lại', 'Retry'),
+              style: const TextStyle(fontWeight: FontWeight.w700),
             ),
           ),
         ],
@@ -148,16 +150,19 @@ class BookingWalkInRoomSelectorCard extends StatelessWidget {
     ];
 
     return BookingSectionCard(
-      title: 'Chọn Phòng Walk-in Cho Khách',
+      title: context.tr(
+        'Chọn Phòng Walk-in Cho Khách',
+        'Select Walk-in Room',
+      ),
       icon: Icons.meeting_room_rounded,
       borderColor: AppColors.primaryBorder,
       child: DropdownButtonFormField<String>(
         key: const Key('walkin_room_selector'),
         initialValue: activeRoom.id,
         isExpanded: true,
-        decoration: const InputDecoration(
-          labelText: 'Phòng lưu trú',
-          prefixIcon: Icon(
+        decoration: InputDecoration(
+          labelText: context.tr('Phòng lưu trú', 'Room'),
+          prefixIcon: const Icon(
             Icons.vpn_key_rounded,
             color: AppColors.primary,
           ),
@@ -167,7 +172,10 @@ class BookingWalkInRoomSelectorCard extends StatelessWidget {
               (r) => DropdownMenuItem<String>(
                 value: r.id,
                 child: Text(
-                  'Phòng ${r.id} - ${r.name} (${CurrencyFormatter.formatVND(r.price)}/đêm)${!r.isAvailable ? ' [${r.status}]' : ''}',
+                  context.tr(
+                    'Phòng ${r.id} - ${r.name} (${CurrencyFormatter.formatVND(r.price)}/đêm)${!r.isAvailable ? ' [${r.status}]' : ''}',
+                    'Room ${r.id} - ${r.name} (${CurrencyFormatter.formatVND(r.price)}/night)${!r.isAvailable ? ' [${DomainL10n.status(r.status, isEn: true)}]' : ''}',
+                  ),
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(fontSize: 13.5),
                 ),
@@ -216,7 +224,10 @@ class BookingSelectedRoomHeader extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    room.type.toUpperCase(),
+                    DomainL10n.roomType(
+                      room.type,
+                      isEn: context.isEn,
+                    ).toUpperCase(),
                     style: AppTheme.monoStyle(
                       fontSize: 11,
                       color: AppColors.primary,
@@ -226,7 +237,10 @@ class BookingSelectedRoomHeader extends StatelessWidget {
                   ),
                   const SizedBox(height: 3),
                   Text(
-                    '${room.name} (Phòng ${room.id})',
+                    context.tr(
+                      '${room.name} (Phòng ${room.id})',
+                      '${room.name} (Room ${room.id})',
+                    ),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
@@ -236,7 +250,10 @@ class BookingSelectedRoomHeader extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    '${CurrencyFormatter.formatVND(room.price)} / đêm',
+                    context.tr(
+                      '${CurrencyFormatter.formatVND(room.price)} / đêm',
+                      '${CurrencyFormatter.formatVND(room.price)} / night',
+                    ),
                     style: AppTheme.monoStyle(
                       fontSize: 13.5,
                       color: AppColors.primary,
