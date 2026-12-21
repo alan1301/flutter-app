@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:hotel_mobile_app/core/l10n/app_l10n.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
 import 'package:hotel_mobile_app/core/utils/date_formatter.dart';
 import 'package:hotel_mobile_app/core/widgets/luxury_button.dart';
@@ -44,7 +45,10 @@ class CccdViewerSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cccdNumber = _valOrDash(booking.cccd, fallback: 'CHƯA CẬP NHẬT');
+    final cccdNumber = _valOrDash(
+      booking.cccd,
+      fallback: context.tr('CHƯA CẬP NHẬT', 'NOT PROVIDED'),
+    );
 
     BookingModel? fallbackBooking;
     for (final other in allBookings) {
@@ -119,16 +123,22 @@ class CccdViewerSheet extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
-                        'Định Danh CCCD Khách Lưu Trú',
-                        style: TextStyle(
+                      Text(
+                        context.tr(
+                          'Định Danh CCCD Khách Lưu Trú',
+                          'Guest ID Verification',
+                        ),
+                        style: const TextStyle(
                           color: AppColors.navyDark,
                           fontSize: 16.5,
                           fontWeight: FontWeight.w800,
                         ),
                       ),
                       Text(
-                        'Đơn ${booking.id} • Phòng ${booking.roomId}',
+                        context.tr(
+                          'Đơn ${booking.id} • Phòng ${booking.roomId}',
+                          'Booking ${booking.id} • Room ${booking.roomId}',
+                        ),
                         style: const TextStyle(
                           color: AppColors.textMuted,
                           fontSize: 12,
@@ -139,7 +149,7 @@ class CccdViewerSheet extends StatelessWidget {
                   ),
                 ),
                 IconButton(
-                  tooltip: 'Đóng',
+                  tooltip: context.tr('Đóng', 'Close'),
                   onPressed: () => Navigator.of(context).pop(),
                   icon: const Icon(Icons.close_rounded),
                 ),
@@ -161,7 +171,7 @@ class CccdViewerSheet extends StatelessWidget {
                     children: [
                       Expanded(
                         child: _IdentityField(
-                          label: 'HỌ TÊN KHÁCH',
+                          label: context.tr('HỌ TÊN KHÁCH', 'GUEST NAME'),
                           value: _valOrDash(booking.customerName),
                           isStrong: true,
                         ),
@@ -169,7 +179,10 @@ class CccdViewerSheet extends StatelessWidget {
                       const SizedBox(width: 12),
                       Expanded(
                         child: _IdentityField(
-                          label: 'SỐ CCCD / PASSPORT',
+                          label: context.tr(
+                            'SỐ CCCD / PASSPORT',
+                            'ID / PASSPORT NO.',
+                          ),
                           value: cccdNumber,
                           valueColor: AppColors.goldDark,
                           isStrong: true,
@@ -183,14 +196,14 @@ class CccdViewerSheet extends StatelessWidget {
                     children: [
                       Expanded(
                         child: _IdentityField(
-                          label: 'SỐ ĐIỆN THOẠI',
+                          label: context.tr('SỐ ĐIỆN THOẠI', 'PHONE'),
                           value: _valOrDash(booking.phone),
                         ),
                       ),
                       const SizedBox(width: 12),
                       Expanded(
                         child: _IdentityField(
-                          label: 'NGÀY SINH',
+                          label: context.tr('NGÀY SINH', 'DATE OF BIRTH'),
                           value: DateFormatter.formatDate(
                             booking.dob,
                             fallback: '---',
@@ -205,7 +218,7 @@ class CccdViewerSheet extends StatelessWidget {
                     children: [
                       Expanded(
                         child: _IdentityField(
-                          label: 'NGÀY CẤP',
+                          label: context.tr('NGÀY CẤP', 'ISSUE DATE'),
                           value: DateFormatter.formatDate(
                             booking.cccdDate,
                             fallback: '---',
@@ -215,7 +228,7 @@ class CccdViewerSheet extends StatelessWidget {
                       const SizedBox(width: 12),
                       Expanded(
                         child: _IdentityField(
-                          label: 'NƠI CẤP',
+                          label: context.tr('NƠI CẤP', 'ISSUED BY'),
                           value: _valOrDash(booking.cccdPlace),
                         ),
                       ),
@@ -236,18 +249,21 @@ class CccdViewerSheet extends StatelessWidget {
                     color: AppColors.statusInfoText.withValues(alpha: 0.25),
                   ),
                 ),
-                child: const Row(
+                child: Row(
                   children: [
-                    Icon(
+                    const Icon(
                       Icons.info_outline_rounded,
                       size: 16,
                       color: AppColors.statusInfoText,
                     ),
-                    SizedBox(width: 8),
+                    const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        'Đơn cũ chưa lưu ảnh lúc đặt — đang đối chiếu từ ảnh CCCD mới nhất trên hồ sơ khách.',
-                        style: TextStyle(
+                        context.tr(
+                          'Đơn cũ chưa lưu ảnh lúc đặt — đang đối chiếu từ ảnh CCCD mới nhất trên hồ sơ khách.',
+                          'This older booking has no attached snapshot — showing the latest ID photo from the guest profile.',
+                        ),
+                        style: const TextStyle(
                           color: AppColors.statusInfoText,
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
@@ -259,18 +275,21 @@ class CccdViewerSheet extends StatelessWidget {
               ),
               const SizedBox(height: 12),
             ],
-            const Row(
+            Row(
               children: [
-                Icon(
+                const Icon(
                   Icons.photo_library_outlined,
                   size: 18,
                   color: AppColors.goldDark,
                 ),
-                SizedBox(width: 6),
+                const SizedBox(width: 6),
                 Expanded(
                   child: Text(
-                    'Ảnh Chụp Căn Cước Công Dân Đối Chiếu (Chạm để phóng to):',
-                    style: TextStyle(
+                    context.tr(
+                      'Ảnh Chụp Căn Cước Công Dân Đối Chiếu (Chạm để phóng to):',
+                      'ID Photos for Verification (Tap to zoom):',
+                    ),
+                    style: const TextStyle(
                       color: AppColors.navyDark,
                       fontSize: 13.5,
                       fontWeight: FontWeight.w700,
@@ -285,12 +304,15 @@ class CccdViewerSheet extends StatelessWidget {
                 Expanded(
                   child: CccdImageSlot(
                     key: const Key('cccd_front_card'),
-                    label: 'Mặt trước',
+                    label: context.tr('Mặt trước', 'Front'),
                     imageSource: frontImg,
                     onTap: frontImg.isNotEmpty
                         ? () => showCccdFullscreenZoom(
                               context,
-                              title: 'CCCD Mặt Trước • ${booking.customerName}',
+                              title: context.tr(
+                                'CCCD Mặt Trước • ${booking.customerName}',
+                                'ID Front • ${booking.customerName}',
+                              ),
                               imageSource: frontImg,
                             )
                         : null,
@@ -300,12 +322,15 @@ class CccdViewerSheet extends StatelessWidget {
                 Expanded(
                   child: CccdImageSlot(
                     key: const Key('cccd_back_card'),
-                    label: 'Mặt sau',
+                    label: context.tr('Mặt sau', 'Back'),
                     imageSource: backImg,
                     onTap: backImg.isNotEmpty
                         ? () => showCccdFullscreenZoom(
                               context,
-                              title: 'CCCD Mặt Sau • ${booking.customerName}',
+                              title: context.tr(
+                                'CCCD Mặt Sau • ${booking.customerName}',
+                                'ID Back • ${booking.customerName}',
+                              ),
                               imageSource: backImg,
                             )
                         : null,
@@ -316,7 +341,10 @@ class CccdViewerSheet extends StatelessWidget {
             const SizedBox(height: 18),
             LuxuryButton(
               key: const Key('cccd_verified_close_btn'),
-              label: 'Đã Kiểm Tra & Khớp Thông Tin',
+              label: context.tr(
+                'Đã Kiểm Tra & Khớp Thông Tin',
+                'Verified & Match Confirmed',
+              ),
               icon: Icons.check_circle_rounded,
               variant: LuxuryButtonVariant.gold,
               fullWidth: true,
