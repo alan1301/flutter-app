@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:hotel_mobile_app/core/l10n/app_l10n.dart';
+import 'package:hotel_mobile_app/core/l10n/domain_l10n.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
 import 'package:hotel_mobile_app/core/utils/form_validators.dart';
 import 'package:hotel_mobile_app/features/auth/widgets/cccd_upload_picker.dart';
@@ -42,9 +44,12 @@ class RegisterStep1PersonalForm extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const RegisterSectionTitle(
+          RegisterSectionTitle(
             icon: Icons.person_pin_rounded,
-            title: 'Bước 1: Thông tin cá nhân',
+            title: context.tr(
+              'Bước 1: Thông tin cá nhân',
+              'Step 1: Personal Information',
+            ),
           ),
           const SizedBox(height: 16),
           TextFormField(
@@ -54,14 +59,21 @@ class RegisterStep1PersonalForm extends StatelessWidget {
             textCapitalization: TextCapitalization.characters,
             inputFormatters: [UpperCaseTextFormatter()],
             textInputAction: TextInputAction.next,
-            decoration: const InputDecoration(
-              labelText: 'Họ và tên (In hoa theo CCCD) *',
-              hintText: 'NGUYỄN VĂN AN',
-              prefixIcon: Icon(Icons.badge_outlined, color: AppColors.goldDark),
+            decoration: InputDecoration(
+              labelText: context.tr(
+                'Họ và tên (In hoa theo CCCD) *',
+                'Full name (as on ID) *',
+              ),
+              hintText: context.tr('NGUYỄN VĂN AN', 'JOHN DOE'),
+              prefixIcon:
+                  const Icon(Icons.badge_outlined, color: AppColors.goldDark),
             ),
             validator: (value) {
               if (value == null || value.trim().length < 2) {
-                return 'Vui lòng nhập họ và tên đầy đủ.';
+                return context.tr(
+                  'Vui lòng nhập họ và tên đầy đủ.',
+                  'Please enter your full name.',
+                );
               }
               return null;
             },
@@ -73,13 +85,17 @@ class RegisterStep1PersonalForm extends StatelessWidget {
             enabled: !isLoading,
             keyboardType: TextInputType.phone,
             textInputAction: TextInputAction.next,
-            decoration: const InputDecoration(
-              labelText: 'Số điện thoại *',
+            decoration: InputDecoration(
+              labelText: context.tr('Số điện thoại *', 'Phone number *'),
               hintText: '0901234567',
-              prefixIcon: Icon(Icons.phone_outlined, color: AppColors.goldDark),
+              prefixIcon:
+                  const Icon(Icons.phone_outlined, color: AppColors.goldDark),
             ),
-            validator: (value) =>
-                FormValidators.validateVnPhone(value, required: true),
+            validator: (value) => FormValidators.validateVnPhone(
+              value,
+              required: true,
+              isEn: context.isEn,
+            ),
           ),
           const SizedBox(height: 14),
           TextFormField(
@@ -88,13 +104,17 @@ class RegisterStep1PersonalForm extends StatelessWidget {
             enabled: !isLoading,
             keyboardType: TextInputType.emailAddress,
             textInputAction: TextInputAction.next,
-            decoration: const InputDecoration(
-              labelText: 'Email liên hệ *',
+            decoration: InputDecoration(
+              labelText: context.tr('Email liên hệ *', 'Contact email *'),
               hintText: 'an.nguyen@email.com',
-              prefixIcon: Icon(Icons.email_outlined, color: AppColors.goldDark),
+              prefixIcon:
+                  const Icon(Icons.email_outlined, color: AppColors.goldDark),
             ),
-            validator: (value) =>
-                FormValidators.validateEmail(value, required: true),
+            validator: (value) => FormValidators.validateEmail(
+              value,
+              required: true,
+              isEn: context.isEn,
+            ),
           ),
           const SizedBox(height: 14),
           LayoutBuilder(
@@ -105,10 +125,10 @@ class RegisterStep1PersonalForm extends StatelessWidget {
                 readOnly: true,
                 enabled: !isLoading,
                 onTap: onPickDob,
-                decoration: const InputDecoration(
-                  labelText: 'Ngày sinh *',
+                decoration: InputDecoration(
+                  labelText: context.tr('Ngày sinh *', 'Date of birth *'),
                   hintText: 'dd/MM/yyyy',
-                  prefixIcon: Icon(
+                  prefixIcon: const Icon(
                     Icons.calendar_today_outlined,
                     color: AppColors.goldDark,
                     size: 19,
@@ -116,7 +136,10 @@ class RegisterStep1PersonalForm extends StatelessWidget {
                 ),
                 validator: (value) {
                   if (value == null || value.trim().isEmpty) {
-                    return 'Chọn ngày sinh.';
+                    return context.tr(
+                      'Chọn ngày sinh.',
+                      'Select date of birth.',
+                    );
                   }
                   return null;
                 },
@@ -125,15 +148,15 @@ class RegisterStep1PersonalForm extends StatelessWidget {
                 key: ValueKey('reg_gender_$gender'),
                 initialValue: gender,
                 isExpanded: true,
-                decoration: const InputDecoration(
-                  labelText: 'Giới tính *',
+                decoration: InputDecoration(
+                  labelText: context.tr('Giới tính *', 'Gender *'),
                 ),
                 items: genderOptions
                     .map(
                       (option) => DropdownMenuItem<String>(
                         value: option,
                         child: Text(
-                          option,
+                          DomainL10n.gender(option, isEn: context.isEn),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -175,14 +198,18 @@ class RegisterStep1PersonalForm extends StatelessWidget {
             controller: nationalityController,
             enabled: !isLoading,
             textInputAction: TextInputAction.next,
-            decoration: const InputDecoration(
-              labelText: 'Quốc tịch *',
-              hintText: 'Việt Nam',
-              prefixIcon: Icon(Icons.public_rounded, color: AppColors.goldDark),
+            decoration: InputDecoration(
+              labelText: context.tr('Quốc tịch *', 'Nationality *'),
+              hintText: context.tr('Việt Nam', 'Vietnam'),
+              prefixIcon:
+                  const Icon(Icons.public_rounded, color: AppColors.goldDark),
             ),
             validator: (value) {
               if (value == null || value.trim().isEmpty) {
-                return 'Vui lòng nhập quốc tịch.';
+                return context.tr(
+                  'Vui lòng nhập quốc tịch.',
+                  'Please enter your nationality.',
+                );
               }
               return null;
             },
@@ -193,17 +220,24 @@ class RegisterStep1PersonalForm extends StatelessWidget {
             controller: addressController,
             enabled: !isLoading,
             textInputAction: TextInputAction.done,
-            decoration: const InputDecoration(
-              labelText: 'Địa chỉ thường trú *',
-              hintText: 'Quận 1, TP. Hồ Chí Minh',
-              prefixIcon: Icon(
+            decoration: InputDecoration(
+              labelText:
+                  context.tr('Địa chỉ thường trú *', 'Permanent address *'),
+              hintText: context.tr(
+                'Quận 1, TP. Hồ Chí Minh',
+                'District 1, Ho Chi Minh City',
+              ),
+              prefixIcon: const Icon(
                 Icons.location_on_outlined,
                 color: AppColors.goldDark,
               ),
             ),
             validator: (value) {
               if (value == null || value.trim().isEmpty) {
-                return 'Vui lòng nhập địa chỉ thường trú.';
+                return context.tr(
+                  'Vui lòng nhập địa chỉ thường trú.',
+                  'Please enter your permanent address.',
+                );
               }
               return null;
             },
@@ -248,9 +282,12 @@ class RegisterStep2CccdForm extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const RegisterSectionTitle(
+          RegisterSectionTitle(
             icon: Icons.credit_card_rounded,
-            title: 'Bước 2: Định danh CCCD / Hộ chiếu',
+            title: context.tr(
+              'Bước 2: Định danh CCCD / Hộ chiếu',
+              'Step 2: National ID / Passport',
+            ),
           ),
           const SizedBox(height: 16),
           TextFormField(
@@ -263,14 +300,21 @@ class RegisterStep2CccdForm extends StatelessWidget {
               letterSpacing: 1.1,
             ),
             textInputAction: TextInputAction.next,
-            decoration: const InputDecoration(
-              labelText: 'Số CCCD / Hộ chiếu *',
+            decoration: InputDecoration(
+              labelText: context.tr(
+                'Số CCCD / Hộ chiếu *',
+                'ID / Passport Number *',
+              ),
               hintText: '079095001234',
               counterText: '',
-              prefixIcon: Icon(Icons.badge_rounded, color: AppColors.goldDark),
+              prefixIcon:
+                  const Icon(Icons.badge_rounded, color: AppColors.goldDark),
             ),
-            validator: (value) =>
-                FormValidators.validateCccd(value, required: true),
+            validator: (value) => FormValidators.validateCccd(
+              value,
+              required: true,
+              isEn: context.isEn,
+            ),
           ),
           const SizedBox(height: 14),
           TextFormField(
@@ -279,17 +323,20 @@ class RegisterStep2CccdForm extends StatelessWidget {
             readOnly: true,
             enabled: !isLoading,
             onTap: onPickCccdDate,
-            decoration: const InputDecoration(
-              labelText: 'Ngày cấp CCCD *',
+            decoration: InputDecoration(
+              labelText: context.tr('Ngày cấp CCCD *', 'Issue date *'),
               hintText: 'dd/MM/yyyy',
-              prefixIcon: Icon(
+              prefixIcon: const Icon(
                 Icons.event_available_outlined,
                 color: AppColors.goldDark,
               ),
             ),
             validator: (value) {
               if (value == null || value.trim().isEmpty) {
-                return 'Vui lòng chọn ngày cấp CCCD.';
+                return context.tr(
+                  'Vui lòng chọn ngày cấp CCCD.',
+                  'Please select the ID issue date.',
+                );
               }
               return null;
             },
@@ -300,25 +347,31 @@ class RegisterStep2CccdForm extends StatelessWidget {
             controller: cccdPlaceController,
             enabled: !isLoading,
             textInputAction: TextInputAction.done,
-            decoration: const InputDecoration(
-              labelText: 'Nơi cấp *',
+            decoration: InputDecoration(
+              labelText: context.tr('Nơi cấp *', 'Issuing authority *'),
               hintText: 'Cục Cảnh sát QLHC về TTXH',
-              prefixIcon: Icon(
+              prefixIcon: const Icon(
                 Icons.account_balance_outlined,
                 color: AppColors.goldDark,
               ),
             ),
             validator: (value) {
               if (value == null || value.trim().isEmpty) {
-                return 'Vui lòng nhập nơi cấp CCCD.';
+                return context.tr(
+                  'Vui lòng nhập nơi cấp CCCD.',
+                  'Please enter the issuing authority.',
+                );
               }
               return null;
             },
           ),
           const SizedBox(height: 18),
-          const Text(
-            'Ảnh chụp CCCD 2 mặt (Camera hoặc Thư viện, nén < 1.5MB)',
-            style: TextStyle(
+          Text(
+            context.tr(
+              'Ảnh chụp CCCD 2 mặt (Camera hoặc Thư viện, nén < 1.5MB)',
+              'ID photos - front & back (Camera or Gallery, compressed < 1.5MB)',
+            ),
+            style: const TextStyle(
               color: AppColors.navyDark,
               fontSize: 13,
               fontWeight: FontWeight.w700,
@@ -330,7 +383,7 @@ class RegisterStep2CccdForm extends StatelessWidget {
               Expanded(
                 child: CccdUploadPicker(
                   key: const Key('reg_cccd_front_picker'),
-                  label: 'CCCD Mặt Trước',
+                  label: context.tr('CCCD Mặt Trước', 'ID Front'),
                   imageBase64: cccdFrontBase64,
                   enabled: !isLoading,
                   onImageChanged: onCccdFrontChanged,
@@ -340,7 +393,7 @@ class RegisterStep2CccdForm extends StatelessWidget {
               Expanded(
                 child: CccdUploadPicker(
                   key: const Key('reg_cccd_back_picker'),
-                  label: 'CCCD Mặt Sau',
+                  label: context.tr('CCCD Mặt Sau', 'ID Back'),
                   imageBase64: cccdBackBase64,
                   enabled: !isLoading,
                   onImageChanged: onCccdBackChanged,
@@ -399,9 +452,12 @@ class RegisterStep3PasswordForm extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const RegisterSectionTitle(
+          RegisterSectionTitle(
             icon: Icons.lock_rounded,
-            title: 'Bước 3: Tạo mật khẩu bảo mật',
+            title: context.tr(
+              'Bước 3: Tạo mật khẩu bảo mật',
+              'Step 3: Create Password',
+            ),
           ),
           const SizedBox(height: 14),
           Container(
@@ -414,9 +470,12 @@ class RegisterStep3PasswordForm extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Tóm tắt hồ sơ đăng ký',
-                  style: TextStyle(
+                Text(
+                  context.tr(
+                    'Tóm tắt hồ sơ đăng ký',
+                    'Registration Summary',
+                  ),
+                  style: const TextStyle(
                     color: AppColors.navyDark,
                     fontSize: 12.5,
                     fontWeight: FontWeight.w700,
@@ -424,7 +483,7 @@ class RegisterStep3PasswordForm extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
                 RegisterSummaryRow(
-                  label: 'Họ tên',
+                  label: context.tr('Họ tên', 'Full name'),
                   value: fullName.trim().toUpperCase(),
                 ),
                 RegisterSummaryRow(
@@ -432,16 +491,16 @@ class RegisterStep3PasswordForm extends StatelessWidget {
                   value: email.trim(),
                 ),
                 RegisterSummaryRow(
-                  label: 'Số CCCD',
+                  label: context.tr('Số CCCD', 'ID Number'),
                   value: cccd.trim(),
                 ),
                 RegisterSummaryRow(
-                  label: 'Ảnh CCCD',
+                  label: context.tr('Ảnh CCCD', 'ID Photos'),
                   value: (hasFront && hasBack)
-                      ? 'Đã tải đủ 2 mặt'
+                      ? context.tr('Đã tải đủ 2 mặt', 'Both sides uploaded')
                       : (hasFront || hasBack)
-                          ? 'Đã tải 1 mặt'
-                          : 'Chưa đính kèm ảnh',
+                          ? context.tr('Đã tải 1 mặt', '1 side uploaded')
+                          : context.tr('Chưa đính kèm ảnh', 'No photos yet'),
                 ),
               ],
             ),
@@ -454,8 +513,14 @@ class RegisterStep3PasswordForm extends StatelessWidget {
             enabled: !isLoading,
             textInputAction: TextInputAction.next,
             decoration: InputDecoration(
-              labelText: 'Mật khẩu (>= 6 ký tự) *',
-              hintText: 'Nhập mật khẩu tối thiểu 6 ký tự',
+              labelText: context.tr(
+                'Mật khẩu (>= 6 ký tự) *',
+                'Password (>= 6 characters) *',
+              ),
+              hintText: context.tr(
+                'Nhập mật khẩu tối thiểu 6 ký tự',
+                'Enter at least 6 characters',
+              ),
               prefixIcon: const Icon(
                 Icons.lock_outline_rounded,
                 color: AppColors.goldDark,
@@ -471,7 +536,10 @@ class RegisterStep3PasswordForm extends StatelessWidget {
             ),
             validator: (value) {
               if (value == null || value.length < 6) {
-                return 'Mật khẩu phải có ít nhất 6 ký tự.';
+                return context.tr(
+                  'Mật khẩu phải có ít nhất 6 ký tự.',
+                  'Password must be at least 6 characters.',
+                );
               }
               return null;
             },
@@ -485,8 +553,10 @@ class RegisterStep3PasswordForm extends StatelessWidget {
             textInputAction: TextInputAction.done,
             onFieldSubmitted: (_) => onSubmit(),
             decoration: InputDecoration(
-              labelText: 'Xác nhận mật khẩu *',
-              hintText: 'Nhập lại mật khẩu',
+              labelText:
+                  context.tr('Xác nhận mật khẩu *', 'Confirm password *'),
+              hintText:
+                  context.tr('Nhập lại mật khẩu', 'Re-enter your password'),
               prefixIcon: const Icon(
                 Icons.verified_user_outlined,
                 color: AppColors.goldDark,
@@ -502,10 +572,16 @@ class RegisterStep3PasswordForm extends StatelessWidget {
             ),
             validator: (value) {
               if (value == null || value.isEmpty) {
-                return 'Vui lòng xác nhận mật khẩu.';
+                return context.tr(
+                  'Vui lòng xác nhận mật khẩu.',
+                  'Please confirm your password.',
+                );
               }
               if (value != passwordController.text) {
-                return 'Mật khẩu xác nhận không khớp.';
+                return context.tr(
+                  'Mật khẩu xác nhận không khớp.',
+                  'Passwords do not match.',
+                );
               }
               return null;
             },
