@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hotel_mobile_app/core/constants/addon_prices.dart';
+import 'package:hotel_mobile_app/core/l10n/app_l10n.dart';
 import 'package:hotel_mobile_app/core/network/api_exception.dart';
 import 'package:hotel_mobile_app/core/router/app_router.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
@@ -157,6 +158,12 @@ class _BookingFlowScreenState extends ConsumerState<BookingFlowScreen> {
   }
 
   BookingPriceBreakdown _computeBreakdown(RoomModel room) {
+    final currentUser = ref.read(authProvider).user;
+    final discountPercent = (!widget.args.isWalkIn &&
+            currentUser != null &&
+            !currentUser.hasAdminAccess)
+        ? currentUser.loyaltyDiscountPercent
+        : 0;
     return BookingPriceCalculator.calculate(
       roomPrice: room.price,
       checkIn: _checkIn,
@@ -165,6 +172,7 @@ class _BookingFlowScreenState extends ConsumerState<BookingFlowScreen> {
       pickup: _pickup,
       spa: _spa,
       depositPercent: _depositPercent.toDouble(),
+      loyaltyDiscountPercent: discountPercent,
     );
   }
 
@@ -211,7 +219,10 @@ class _BookingFlowScreenState extends ConsumerState<BookingFlowScreen> {
       }
       _dateError = RoomsFilter.isValidDateRange(_checkIn, _checkOut)
           ? null
-          : 'Ngày trả phòng phải sau ngày nhận phòng.';
+          : context.tr(
+              'Ngày trả phòng phải sau ngày nhận phòng.',
+              'Check-out date must be after check-in date.',
+            );
       _refreshIdempotencyAndClearConflict();
     });
   }
@@ -263,8 +274,11 @@ class _BookingFlowScreenState extends ConsumerState<BookingFlowScreen> {
     });
     ToastHelper.info(
       context,
-      'Đã chuyển ngày sang ${DateFormatter.formatRange(nextAvailableDate, nextCheckOut)} ($nights đêm).',
-      title: 'Cập nhật ngày nhận phòng',
+      context.tr(
+        'Đã chuyển ngày sang ${DateFormatter.formatRange(nextAvailableDate, nextCheckOut)} ($nights đêm).',
+        'Updated dates to ${DateFormatter.formatRange(nextAvailableDate, nextCheckOut)} ($nights nights).',
+      ),
+      title: context.tr('Cập nhật ngày nhận phòng', 'Dates updated'),
     );
   }
 
@@ -280,8 +294,11 @@ class _BookingFlowScreenState extends ConsumerState<BookingFlowScreen> {
     });
     ToastHelper.info(
       context,
-      'Đã chuyển sang Phòng ${altRoom.id} - ${altRoom.name}.',
-      title: 'Đã chọn phòng thay thế',
+      context.tr(
+        'Đã chuyển sang Phòng ${altRoom.id} - ${altRoom.name}.',
+        'Switched to Room ${altRoom.id} - ${altRoom.name}.',
+      ),
+      title: context.tr('Đã chọn phòng thay thế', 'Alternative room selected'),
     );
   }
 
@@ -290,9 +307,16 @@ class _BookingFlowScreenState extends ConsumerState<BookingFlowScreen> {
     if (!_formKey.currentState!.validate()) return;
 
     if (!RoomsFilter.isValidDateRange(_checkIn, _checkOut)) {
-      const errorMsg = 'Ngày trả phòng phải sau ngày nhận phòng.';
+      final errorMsg = context.tr(
+        'Ngày trả phòng phải sau ngày nhận phòng.',
+        'Check-out date must be after check-in date.',
+      );
       setState(() => _dateError = errorMsg);
-      ToastHelper.error(context, errorMsg, title: 'Ngày không hợp lệ');
+      ToastHelper.error(
+        context,
+        errorMsg,
+        title: context.tr('Ngày không hợp lệ', 'Invalid dates'),
+      );
       return;
     }
 
@@ -350,6 +374,14 @@ class _BookingFlowScreenState extends ConsumerState<BookingFlowScreen> {
       createdAt: DateFormat('dd/MM/yyyy HH:mm').format(now),
       createdAtInstant: now.toUtc(),
       guestCount: _guestCount,
+      appliedLoyaltyTier: (!isWalkIn &&
+              currentUser != null &&
+              !currentUser.hasAdminAccess &&
+              breakdown.loyaltyDiscountPercent > 0)
+          ? currentUser.loyaltyTier
+          : null,
+      loyaltyDiscountPercent: breakdown.loyaltyDiscountPercent,
+      loyaltyDiscountAmount: breakdown.loyaltyDiscountAmount,
     );
 
     setState(() {
@@ -405,8 +437,11 @@ class _BookingFlowScreenState extends ConsumerState<BookingFlowScreen> {
       if (savedBooking.isHolding && savedBooking.depositAmount > 0) {
         ToastHelper.info(
           context,
-          'Đã giữ chỗ Phòng ${room.id} trong 10 phút (${savedBooking.id}). Vui lòng quét mã VietQR để hoàn tất.',
-          title: 'Đang giữ chỗ VietQR',
+          context.tr(
+            'Đã giữ chỗ Phòng ${room.id} trong 10 phút (${savedBooking.id}). Vui lòng quét mã VietQR để hoàn tất.',
+            'Room ${room.id} is held for 10 minutes (${savedBooking.id}). Scan the VietQR code to complete.',
+          ),
+          title: context.tr('Đang giữ chỗ VietQR', 'VietQR Hold Active'),
         );
         context.push(
           AppRoutes.vietQrPayment,
@@ -415,7 +450,10 @@ class _BookingFlowScreenState extends ConsumerState<BookingFlowScreen> {
       } else if (isWalkIn) {
         ToastHelper.success(
           context,
-          'Check-in Walk-in hoàn tất! Mã đơn: ${savedBooking.id} (Phòng ${room.id}).',
+          context.tr(
+            'Check-in Walk-in hoàn tất! Mã đơn: ${savedBooking.id} (Phòng ${room.id}).',
+            'Walk-in check-in completed! Booking ID: ${savedBooking.id} (Room ${room.id}).',
+          ),
           title: 'Walk-in ${savedBooking.id}',
         );
         final router = GoRouter.maybeOf(context);
@@ -431,8 +469,14 @@ class _BookingFlowScreenState extends ConsumerState<BookingFlowScreen> {
       } else {
         ToastHelper.success(
           context,
-          'Đặt phòng thành công! Mã đơn của quý khách: ${savedBooking.id}.',
-          title: 'Đặt phòng ${savedBooking.id}',
+          context.tr(
+            'Đặt phòng thành công! Mã đơn của quý khách: ${savedBooking.id}.',
+            'Booking confirmed! Your booking ID is ${savedBooking.id}.',
+          ),
+          title: context.tr(
+            'Đặt phòng ${savedBooking.id}',
+            'Booking ${savedBooking.id}',
+          ),
         );
         context.go(AppRoutes.myBookings);
       }
@@ -442,7 +486,11 @@ class _BookingFlowScreenState extends ConsumerState<BookingFlowScreen> {
         _conflictMessage = e.message;
         _conflictPayload = e.conflict;
       });
-      ToastHelper.error(context, e.message, title: 'Trùng lịch đặt phòng');
+      ToastHelper.error(
+        context,
+        e.message,
+        title: context.tr('Trùng lịch đặt phòng', 'Schedule conflict'),
+      );
       ref.read(roomsProvider.notifier).loadAvailability();
       Future.delayed(const Duration(milliseconds: 100), () {
         if (!mounted) return;
@@ -457,13 +505,20 @@ class _BookingFlowScreenState extends ConsumerState<BookingFlowScreen> {
       });
     } on ApiException catch (e) {
       if (!mounted) return;
-      ToastHelper.error(context, e.message, title: 'Đặt phòng thất bại');
+      ToastHelper.error(
+        context,
+        e.message,
+        title: context.tr('Đặt phòng thất bại', 'Booking failed'),
+      );
     } catch (_) {
       if (!mounted) return;
       ToastHelper.error(
         context,
-        'Không thể hoàn tất đặt phòng lúc này. Vui lòng thử lại.',
-        title: 'Đặt phòng thất bại',
+        context.tr(
+          'Không thể hoàn tất đặt phòng lúc này. Vui lòng thử lại.',
+          'Unable to complete your booking right now. Please try again.',
+        ),
+        title: context.tr('Đặt phòng thất bại', 'Booking failed'),
       );
     } finally {
       if (mounted) {
@@ -482,7 +537,9 @@ class _BookingFlowScreenState extends ConsumerState<BookingFlowScreen> {
         backgroundColor: AppColors.canvas,
         appBar: AppBar(
           title: Text(
-            widget.args.isWalkIn ? 'ĐẶT PHÒNG WALK-IN' : 'XÁC NHẬN ĐẶT PHÒNG',
+            widget.args.isWalkIn
+                ? context.tr('ĐẶT PHÒNG WALK-IN', 'WALK-IN BOOKING')
+                : context.tr('XÁC NHẬN ĐẶT PHÒNG', 'CONFIRM BOOKING'),
           ),
         ),
         body: Center(
@@ -494,19 +551,25 @@ class _BookingFlowScreenState extends ConsumerState<BookingFlowScreen> {
                       child: LuxuryErrorRetryCard(
                         key: const Key('booking_flow_rooms_error'),
                         buttonKey: const Key('booking_flow_rooms_retry_btn'),
-                        title: 'Không thể tải danh sách phòng',
+                        title: context.tr(
+                          'Không thể tải danh sách phòng',
+                          'Unable to load rooms',
+                        ),
                         message: roomsState.errorMessage!,
                         onRetry: () => ref
                             .read(roomsProvider.notifier)
                             .loadRooms(force: true),
                       ),
                     )
-                  : const Padding(
-                      padding: EdgeInsets.all(24),
+                  : Padding(
+                      padding: const EdgeInsets.all(24),
                       child: Text(
-                        'Hiện chưa có phòng khả dụng để thực hiện đặt phòng.',
+                        context.tr(
+                          'Hiện chưa có phòng khả dụng để thực hiện đặt phòng.',
+                          'No rooms are currently available for booking.',
+                        ),
                         textAlign: TextAlign.center,
-                        style: TextStyle(
+                        style: const TextStyle(
                           color: AppColors.onSurfaceMuted,
                           fontSize: 15,
                         ),
@@ -517,7 +580,12 @@ class _BookingFlowScreenState extends ConsumerState<BookingFlowScreen> {
     }
 
     final breakdown = _computeBreakdown(room);
+    final currentUser = ref.watch(authProvider.select((s) => s.user));
     final isWalkIn = widget.args.isWalkIn;
+    final showLoyaltyBanner = !isWalkIn &&
+        currentUser != null &&
+        !currentUser.hasAdminAccess &&
+        currentUser.loyaltyTier.trim().toUpperCase() != 'NEW';
     final isOnlineNoDeposit = !isWalkIn && _depositPercent == 0;
     final needsVietQr =
         !isWalkIn && _depositPercent > 0 && breakdown.depositNeeded > 0;
@@ -528,7 +596,11 @@ class _BookingFlowScreenState extends ConsumerState<BookingFlowScreen> {
     return Scaffold(
       backgroundColor: AppColors.canvas,
       appBar: AppBar(
-        title: Text(isWalkIn ? 'ĐẶT PHÒNG WALK-IN' : 'XÁC NHẬN ĐẶT PHÒNG'),
+        title: Text(
+          isWalkIn
+              ? context.tr('ĐẶT PHÒNG WALK-IN', 'WALK-IN BOOKING')
+              : context.tr('XÁC NHẬN ĐẶT PHÒNG', 'CONFIRM BOOKING'),
+        ),
       ),
       body: Form(
         key: _formKey,
@@ -569,6 +641,14 @@ class _BookingFlowScreenState extends ConsumerState<BookingFlowScreen> {
               const SizedBox(height: 16),
             ],
             BookingSelectedRoomHeader(room: room),
+            if (showLoyaltyBanner) ...[
+              const SizedBox(height: 12),
+              BookingLoyaltyRecognitionBanner(
+                tier: currentUser.loyaltyTier,
+                discountPercent: breakdown.loyaltyDiscountPercent,
+                discountAmount: breakdown.loyaltyDiscountAmount,
+              ),
+            ],
             const SizedBox(height: 16),
             BookingGuestInfoSection(
               customerNameController: _customerNameController,
@@ -643,10 +723,16 @@ class _BookingFlowScreenState extends ConsumerState<BookingFlowScreen> {
             LuxuryButton(
               key: const Key('booking_submit_btn'),
               label: isWalkIn
-                  ? 'Xác Nhận Walk-in & Check-in Ngay'
+                  ? context.tr(
+                      'Xác Nhận Walk-in & Check-in Ngay',
+                      'Confirm Walk-in & Check In',
+                    )
                   : (needsVietQr
-                      ? 'Tiến hành đặt phòng & Nhận mã QR'
-                      : 'Xác Nhận Đặt Phòng'),
+                      ? context.tr(
+                          'Tiến hành đặt phòng & Nhận mã QR',
+                          'Proceed & Get VietQR Code',
+                        )
+                      : context.tr('Xác Nhận Đặt Phòng', 'Confirm Booking')),
               icon: isWalkIn
                   ? Icons.how_to_reg_rounded
                   : (needsVietQr
