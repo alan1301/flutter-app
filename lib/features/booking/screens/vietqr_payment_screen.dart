@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hotel_mobile_app/core/constants/bank_config.dart';
+import 'package:hotel_mobile_app/core/l10n/app_l10n.dart';
 import 'package:hotel_mobile_app/core/router/app_router.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
 import 'package:hotel_mobile_app/core/theme/app_theme.dart';
@@ -108,8 +109,8 @@ class _VietQrPaymentScreenState extends ConsumerState<VietQrPaymentScreen> {
     if (!mounted) return;
     ToastHelper.success(
       context,
-      'Đã sao chép $label: $text',
-      title: 'Đã sao chép',
+      context.tr('Đã sao chép $label: $text', 'Copied $label: $text'),
+      title: context.tr('Đã sao chép', 'Copied'),
     );
   }
 
@@ -137,19 +138,31 @@ class _VietQrPaymentScreenState extends ConsumerState<VietQrPaymentScreen> {
 
       if (result == null) {
         final errMsg = ref.read(bookingsProvider).errorMessage ??
-            'Không thể xác nhận thanh toán VietQR.';
+            context.tr(
+              'Không thể xác nhận thanh toán VietQR.',
+              'Unable to confirm VietQR payment.',
+            );
         ToastHelper.error(
           context,
           errMsg,
-          title: 'Không thể xác nhận thanh toán',
+          title: context.tr(
+            'Không thể xác nhận thanh toán',
+            'Payment confirmation failed',
+          ),
         );
         return;
       }
 
       ToastHelper.info(
         context,
-        'Đặt phòng ${result.booking.id} thành công! Đã ghi nhận chuyển khoản ${CurrencyFormatter.formatVND(depositAmount)} qua VietQR (đang chờ lễ tân xác nhận).',
-        title: 'Chờ lễ tân xác nhận',
+        context.tr(
+          'Đặt phòng ${result.booking.id} thành công! Đã ghi nhận chuyển khoản ${CurrencyFormatter.formatVND(depositAmount)} qua VietQR (đang chờ lễ tân xác nhận).',
+          'Booking ${result.booking.id} recorded! Your ${CurrencyFormatter.formatVND(depositAmount)} VietQR transfer is awaiting front-desk verification.',
+        ),
+        title: context.tr(
+          'Chờ lễ tân xác nhận',
+          'Awaiting front-desk verification',
+        ),
       );
       context.go(AppRoutes.myBookings);
     } finally {
@@ -164,14 +177,19 @@ class _VietQrPaymentScreenState extends ConsumerState<VietQrPaymentScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogCtx) => AlertDialog(
-        title: const Text('Xác nhận hủy giữ chỗ'),
+        title: Text(
+          context.tr('Xác nhận hủy giữ chỗ', 'Confirm hold cancellation'),
+        ),
         content: Text(
-          'Quý khách có chắc chắn muốn hủy giữ chỗ đơn ${_booking.id} và mở lại phòng cho khách khác?',
+          context.tr(
+            'Quý khách có chắc chắn muốn hủy giữ chỗ đơn ${_booking.id} và mở lại phòng cho khách khác?',
+            'Are you sure you want to cancel hold ${_booking.id} and release this room?',
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogCtx).pop(false),
-            child: const Text('Giữ lại'),
+            child: Text(context.tr('Giữ lại', 'Keep hold')),
           ),
           FilledButton(
             key: const Key('confirm_cancel_hold_ok_btn'),
@@ -179,7 +197,7 @@ class _VietQrPaymentScreenState extends ConsumerState<VietQrPaymentScreen> {
               backgroundColor: AppColors.statusOccupiedText,
             ),
             onPressed: () => Navigator.of(dialogCtx).pop(true),
-            child: const Text('Hủy giữ chỗ'),
+            child: Text(context.tr('Hủy giữ chỗ', 'Cancel hold')),
           ),
         ],
       ),
@@ -194,8 +212,11 @@ class _VietQrPaymentScreenState extends ConsumerState<VietQrPaymentScreen> {
       if (cancelled != null) {
         ToastHelper.info(
           context,
-          'Đã hủy giữ chỗ đơn ${_booking.id} và mở lại phòng.',
-          title: 'Đã hủy giữ chỗ',
+          context.tr(
+            'Đã hủy giữ chỗ đơn ${_booking.id} và mở lại phòng.',
+            'Cancelled hold ${_booking.id} and released the room.',
+          ),
+          title: context.tr('Đã hủy giữ chỗ', 'Hold cancelled'),
         );
         if (context.canPop()) {
           context.pop();
@@ -204,8 +225,15 @@ class _VietQrPaymentScreenState extends ConsumerState<VietQrPaymentScreen> {
         }
       } else {
         final errMsg = ref.read(bookingsProvider).errorMessage ??
-            'Không thể hủy giữ chỗ lúc này.';
-        ToastHelper.error(context, errMsg, title: 'Thao tác thất bại');
+            context.tr(
+              'Không thể hủy giữ chỗ lúc này.',
+              'Unable to cancel hold right now.',
+            );
+        ToastHelper.error(
+          context,
+          errMsg,
+          title: context.tr('Thao tác thất bại', 'Action failed'),
+        );
       }
     } finally {
       if (mounted) {
@@ -233,7 +261,7 @@ class _VietQrPaymentScreenState extends ConsumerState<VietQrPaymentScreen> {
     return Scaffold(
       backgroundColor: AppColors.canvas,
       appBar: AppBar(
-        title: const Text('THANH TOÁN VIETQR'),
+        title: Text(context.tr('THANH TOÁN VIETQR', 'VIETQR PAYMENT')),
       ),
       body: SafeArea(
         child: SingleChildScrollView(
@@ -250,7 +278,10 @@ class _VietQrPaymentScreenState extends ConsumerState<VietQrPaymentScreen> {
                 const SizedBox(height: 14),
               ],
               Text(
-                'Vui lòng mở ứng dụng ngân hàng bất kỳ để quét mã thanh toán tiền cọc cho ${room.name} (Phòng ${room.id}):',
+                context.tr(
+                  'Vui lòng mở ứng dụng ngân hàng bất kỳ để quét mã thanh toán tiền cọc cho ${room.name} (Phòng ${room.id}):',
+                  'Open any banking app to scan and pay the deposit for ${room.name} (Room ${room.id}):',
+                ),
                 textAlign: TextAlign.center,
                 style: const TextStyle(
                   color: AppColors.onSurfaceMuted,
@@ -280,22 +311,27 @@ class _VietQrPaymentScreenState extends ConsumerState<VietQrPaymentScreen> {
                             BorderRadius.circular(AppColors.radiusFull),
                         border: Border.all(color: AppColors.primaryBorder),
                       ),
-                      child: const Row(
+                      child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(
+                          const Icon(
                             Icons.verified_user_rounded,
                             size: 15,
                             color: AppColors.primary,
                           ),
-                          SizedBox(width: 6),
-                          Text(
-                            'CỔNG THANH TOÁN CHUẨN NAPAS 24/7',
-                            style: TextStyle(
-                              color: AppColors.primary,
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: 0.8,
+                          const SizedBox(width: 6),
+                          Flexible(
+                            child: Text(
+                              context.tr(
+                                'CỔNG THANH TOÁN CHUẨN NAPAS 24/7',
+                                'NAPAS 24/7 PAYMENT GATEWAY',
+                              ),
+                              style: const TextStyle(
+                                color: AppColors.primary,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: 0.8,
+                              ),
                             ),
                           ),
                         ],
@@ -369,7 +405,10 @@ class _VietQrPaymentScreenState extends ConsumerState<VietQrPaymentScreen> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'Nội dung: $_transferContent (${booking.customerName})',
+                      context.tr(
+                        'Nội dung: $_transferContent (${booking.customerName})',
+                        'Memo: $_transferContent (${booking.customerName})',
+                      ),
                       textAlign: TextAlign.center,
                       style: const TextStyle(
                         color: AppColors.onSurfaceMuted,
@@ -382,11 +421,11 @@ class _VietQrPaymentScreenState extends ConsumerState<VietQrPaymentScreen> {
                       disabled: _isSubmitting || _isExpired,
                       onCopyAccount: () => _copyText(
                         BankConfig.accountNo,
-                        'số tài khoản',
+                        context.tr('số tài khoản', 'account number'),
                       ),
                       onCopyContent: () => _copyText(
                         _transferContent,
-                        'nội dung chuyển khoản',
+                        context.tr('nội dung chuyển khoản', 'transfer memo'),
                       ),
                     ),
                   ],
@@ -396,7 +435,10 @@ class _VietQrPaymentScreenState extends ConsumerState<VietQrPaymentScreen> {
               if (_isExpired)
                 LuxuryButton(
                   key: const Key('vietqr_expired_close_btn'),
-                  label: 'Đóng & Chọn Lại Phòng',
+                  label: context.tr(
+                    'Đóng & Chọn Lại Phòng',
+                    'Close & Choose Another Room',
+                  ),
                   icon: Icons.arrow_back_rounded,
                   variant: LuxuryButtonVariant.dark,
                   fullWidth: true,
@@ -411,7 +453,10 @@ class _VietQrPaymentScreenState extends ConsumerState<VietQrPaymentScreen> {
               else ...[
                 LuxuryButton(
                   key: const Key('vietqr_confirm_paid_btn'),
-                  label: 'Tôi Đã Chuyển Khoản Xong',
+                  label: context.tr(
+                    'Tôi Đã Chuyển Khoản Xong',
+                    'I Have Completed the Transfer',
+                  ),
                   icon: Icons.check_circle_rounded,
                   variant: LuxuryButtonVariant.gold,
                   isLoading: _isSubmitting,
@@ -421,7 +466,7 @@ class _VietQrPaymentScreenState extends ConsumerState<VietQrPaymentScreen> {
                 const SizedBox(height: 10),
                 LuxuryButton(
                   key: const Key('vietqr_cancel_hold_btn'),
-                  label: 'Hủy giữ chỗ',
+                  label: context.tr('Hủy giữ chỗ', 'Cancel Hold'),
                   icon: Icons.cancel_outlined,
                   variant: LuxuryButtonVariant.danger,
                   isLoading: _isCancelling,
