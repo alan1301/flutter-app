@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:hotel_mobile_app/core/l10n/app_l10n.dart';
 import 'package:hotel_mobile_app/core/network/api_exception.dart';
 import 'package:hotel_mobile_app/features/admin/saga/sagas_repository.dart';
 import 'package:hotel_mobile_app/features/auth/auth_provider.dart';
@@ -120,7 +121,10 @@ class SagasNotifier extends Notifier<SagasState> {
       state = state.copyWith(
         isLoading: false,
         hasLoaded: true,
-        errorMessage: 'Không thể tải nhật ký Saga lúc này.',
+        errorMessage: AppL10n.tr(
+          'Không thể tải nhật ký Saga lúc này.',
+          'Unable to load Saga logs right now.',
+        ),
       );
     }
   }
@@ -161,8 +165,10 @@ class SagasNotifier extends Notifier<SagasState> {
       status: BookingStatus.pendingCheckIn,
     );
 
-    String failureDetail =
-        'Đã kích hoạt hoàn tác giao dịch và giải phóng khóa Phòng ${targetRoom.id}.';
+    String failureDetail = AppL10n.tr(
+      'Đã kích hoạt hoàn tác giao dịch và giải phóng khóa Phòng ${targetRoom.id}.',
+      'Triggered transaction rollback and released lock for Room ${targetRoom.id}.',
+    );
 
     try {
       await ref.read(bookingsRepositoryProvider).createBooking(
@@ -175,8 +181,10 @@ class SagasNotifier extends Notifier<SagasState> {
     } catch (e) {
       failureDetail = ApiException.fromError(
         e,
-        fallbackMessage:
-            'Đã kích hoạt mô phỏng hoàn tác giao dịch nhưng không nhận được phản hồi chi tiết từ máy chủ.',
+        fallbackMessage: AppL10n.tr(
+          'Đã kích hoạt mô phỏng hoàn tác giao dịch nhưng không nhận được phản hồi chi tiết từ máy chủ.',
+          'Rollback simulation was triggered, but no detailed response was returned from the server.',
+        ),
       ).message;
     }
 
