@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:hotel_mobile_app/core/l10n/app_l10n.dart';
+import 'package:hotel_mobile_app/core/l10n/domain_l10n.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
 import 'package:hotel_mobile_app/models/room_model.dart';
 
@@ -11,28 +13,30 @@ class RoomDetailSpecsAndPolicy extends StatelessWidget {
 
   final RoomModel room;
 
-  static const List<({IconData icon, String label})> _fiveStarAmenities = [
-    (icon: Icons.wifi_rounded, label: 'Wi-Fi tốc độ cao'),
-    (icon: Icons.tv_rounded, label: 'TV 4K Smart'),
-    (icon: Icons.local_bar_rounded, label: 'Minibar cao cấp'),
-    (icon: Icons.bathtub_outlined, label: 'Bồn tắm đá cẩm thạch'),
-    (icon: Icons.ac_unit_rounded, label: 'Điều hòa trung tâm'),
-    (icon: Icons.room_service_rounded, label: 'Phục vụ phòng 24/7'),
-    (icon: Icons.lock_rounded, label: 'Két sắt an toàn'),
-    (icon: Icons.balcony_rounded, label: 'Ban công riêng'),
+  static const List<({IconData icon, String vi, String en})>
+      _fiveStarAmenities = [
+    (icon: Icons.wifi_rounded, vi: 'Wi-Fi tốc độ cao', en: 'High-speed Wi-Fi'),
+    (icon: Icons.tv_rounded, vi: 'TV 4K Smart', en: '4K Smart TV'),
+    (icon: Icons.local_bar_rounded, vi: 'Minibar cao cấp', en: 'Premium minibar'),
+    (icon: Icons.bathtub_outlined, vi: 'Bồn tắm đá cẩm thạch', en: 'Marble soaking tub'),
+    (icon: Icons.ac_unit_rounded, vi: 'Điều hòa trung tâm', en: 'Central A/C'),
+    (icon: Icons.room_service_rounded, vi: 'Phục vụ phòng 24/7', en: '24/7 Room service'),
+    (icon: Icons.lock_rounded, vi: 'Két sắt an toàn', en: 'In-room safe'),
+    (icon: Icons.balcony_rounded, vi: 'Ban công riêng', en: 'Private balcony'),
   ];
 
   @override
   Widget build(BuildContext context) {
+    final isEn = context.isEn;
     final bedsText = (room.beds != null && room.beds!.trim().isNotEmpty)
-        ? room.beds!.trim()
-        : 'Giường King Luxury';
+        ? DomainL10n.roomMeta(room.beds!.trim(), isEn: isEn)
+        : context.tr('Giường King Luxury', 'Luxury King Bed');
     final sizeText = (room.size != null && room.size!.trim().isNotEmpty)
         ? room.size!.trim()
         : '38 m²';
     final viewText = (room.view != null && room.view!.trim().isNotEmpty)
-        ? room.view!.trim()
-        : 'Hướng biển & thành phố';
+        ? DomainL10n.roomMeta(room.view!.trim(), isEn: isEn)
+        : context.tr('Hướng biển & thành phố', 'Ocean & city view');
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -47,36 +51,42 @@ class RoomDetailSpecsAndPolicy extends StatelessWidget {
           children: [
             _SpecTile(
               icon: Icons.bed_rounded,
-              label: 'Loại giường',
+              label: context.tr('Loại giường', 'Bed type'),
               value: bedsText,
             ),
             _SpecTile(
               icon: Icons.straighten_rounded,
-              label: 'Diện tích',
+              label: context.tr('Diện tích', 'Area'),
               value: sizeText,
             ),
             _SpecTile(
               icon: Icons.landscape_rounded,
-              label: 'Tầm nhìn',
+              label: context.tr('Tầm nhìn', 'View'),
               value: viewText,
             ),
             _SpecTile(
               icon: Icons.group_rounded,
-              label: 'Sức chứa',
-              value: 'Tối đa ${room.maxGuests} khách',
+              label: context.tr('Sức chứa', 'Capacity'),
+              value: context.tr(
+                'Tối đa ${room.maxGuests} khách',
+                'Up to ${room.maxGuests} guests',
+              ),
             ),
           ],
         ),
         const SizedBox(height: 22),
         Text(
-          'Không Gian & Trải Nghiệm',
+          context.tr('Không Gian & Trải Nghiệm', 'Space & Experience'),
           style: Theme.of(context).textTheme.titleLarge?.copyWith(
                 color: AppColors.onSurface,
               ),
         ),
         const SizedBox(height: 8),
         Text(
-          '${room.name} (${room.type}) được thiết kế tinh tế với nội thất gỗ quý, ánh sáng tự nhiên ngập tràn và đầy đủ tiện nghi đẳng cấp hoàng gia dành cho kỳ nghỉ dưỡng trọn vẹn tại Grand Hotel & Resorts.',
+          context.tr(
+            '${room.name} (${room.type}) được thiết kế tinh tế với nội thất gỗ quý, ánh sáng tự nhiên ngập tràn và đầy đủ tiện nghi đẳng cấp hoàng gia dành cho kỳ nghỉ dưỡng trọn vẹn tại Grand Hotel & Resorts.',
+            '${room.name} (${DomainL10n.roomType(room.type, isEn: true)}) combines refined natural timber, generous daylight, and curated five-star amenities for an effortless stay at Grand Hotel & Resorts.',
+          ),
           style: const TextStyle(
             color: AppColors.onSurfaceMuted,
             fontSize: 14,
@@ -85,7 +95,7 @@ class RoomDetailSpecsAndPolicy extends StatelessWidget {
         ),
         const SizedBox(height: 22),
         Text(
-          'Tiện Nghi Chi Tiết 5 Sao',
+          context.tr('Tiện Nghi Chi Tiết 5 Sao', 'Five-Star Amenities'),
           style: Theme.of(context).textTheme.titleLarge?.copyWith(
                 color: AppColors.onSurface,
               ),
@@ -117,7 +127,7 @@ class RoomDetailSpecsAndPolicy extends StatelessWidget {
                       ),
                       const SizedBox(width: 6),
                       Text(
-                        item.label,
+                        context.tr(item.vi, item.en),
                         style: const TextStyle(
                           color: AppColors.onSurface,
                           fontSize: 12.5,
@@ -143,19 +153,22 @@ class RoomDetailSpecsAndPolicy extends StatelessWidget {
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            children: const [
+            children: [
               Row(
                 children: [
-                  Icon(
+                  const Icon(
                     Icons.verified_user_rounded,
                     color: AppColors.primary,
                     size: 20,
                   ),
-                  SizedBox(width: 8),
+                  const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      'Chính Sách Đặt Cọc 5 Sao',
-                      style: TextStyle(
+                      context.tr(
+                        'Chính Sách Đặt Cọc 5 Sao',
+                        '5-Star Deposit Policy',
+                      ),
+                      style: const TextStyle(
                         color: AppColors.onSurface,
                         fontSize: 15.5,
                         fontWeight: FontWeight.w600,
@@ -164,25 +177,33 @@ class RoomDetailSpecsAndPolicy extends StatelessWidget {
                   ),
                 ],
               ),
-              SizedBox(height: 12),
+              const SizedBox(height: 12),
               _PolicyBullet(
-                text:
-                    'Linh hoạt lựa chọn đặt cọc 50% giữ phòng ngay, thanh toán 100%, hoặc 0% cọc (thanh toán khi nhận phòng).',
+                text: context.tr(
+                  'Linh hoạt lựa chọn đặt cọc 50% giữ phòng ngay, thanh toán 100%, hoặc 0% cọc (thanh toán khi nhận phòng).',
+                  'Choose flexibly between 50% deposit, 100% upfront payment, or 0% deposit (pay at check-in).',
+                ),
               ),
-              SizedBox(height: 8),
+              const SizedBox(height: 8),
               _PolicyBullet(
-                text:
-                    'Thanh toán VietQR giữ chỗ phòng tự động trong 10 phút với đối soát giao dịch an toàn và chính xác.',
+                text: context.tr(
+                  'Thanh toán VietQR giữ chỗ phòng tự động trong 10 phút với đối soát giao dịch an toàn và chính xác.',
+                  'VietQR holds your selected room automatically for 10 minutes with verified reconciliation.',
+                ),
               ),
-              SizedBox(height: 8),
+              const SizedBox(height: 8),
               _PolicyBullet(
-                text:
-                    'Giờ nhận phòng (Check-in): 14:00 • Giờ trả phòng (Check-out): 12:00 trưa ngày hôm sau.',
+                text: context.tr(
+                  'Giờ nhận phòng (Check-in): 14:00 • Giờ trả phòng (Check-out): 12:00 trưa ngày hôm sau.',
+                  'Check-in: 14:00 • Check-out: 12:00 noon on departure day.',
+                ),
               ),
-              SizedBox(height: 8),
+              const SizedBox(height: 8),
               _PolicyBullet(
-                text:
-                    'Quý khách vui lòng định danh CCCD / Hộ chiếu hợp lệ để hoàn tất đăng ký tạm trú theo quy định.',
+                text: context.tr(
+                  'Quý khách vui lòng định danh CCCD / Hộ chiếu hợp lệ để hoàn tất đăng ký tạm trú theo quy định.',
+                  'Please provide a valid National ID / Passport to complete guest registration upon arrival.',
+                ),
               ),
             ],
           ),
