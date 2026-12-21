@@ -16,6 +16,7 @@ import 'package:hotel_mobile_app/core/widgets/luxury_button.dart';
 import 'package:hotel_mobile_app/core/widgets/toast_helper.dart';
 import 'package:hotel_mobile_app/features/booking/booking_args.dart';
 import 'package:hotel_mobile_app/features/booking/bookings_provider.dart';
+import 'package:hotel_mobile_app/features/booking/widgets/vietqr_hold_banner.dart';
 import 'package:hotel_mobile_app/models/booking_model.dart';
 import 'package:hotel_mobile_app/models/transaction_model.dart';
 import 'package:intl/intl.dart';
@@ -240,7 +241,9 @@ class _VietQrPaymentScreenState extends ConsumerState<VietQrPaymentScreen> {
           child: Column(
             children: [
               if (_hasCountdown) ...[
-                _buildHoldBanner(
+                VietQrHoldBanner(
+                  isExpired: _isExpired,
+                  isWarning: _isWarning,
                   countdownLabel: countdownLabel!,
                   progress: progress,
                 ),
@@ -374,88 +377,17 @@ class _VietQrPaymentScreenState extends ConsumerState<VietQrPaymentScreen> {
                       ),
                     ),
                     const SizedBox(height: 18),
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(14),
-                      decoration: BoxDecoration(
-                        color: AppColors.canvas,
-                        borderRadius:
-                            BorderRadius.circular(AppColors.radiusControl),
-                        border: Border.all(color: AppColors.hairline),
+                    VietQrBankDetailsSection(
+                      transferContent: _transferContent,
+                      disabled: _isSubmitting || _isExpired,
+                      onCopyAccount: () => _copyText(
+                        BankConfig.accountNo,
+                        'số tài khoản',
                       ),
-                      child: const Column(
-                        children: [
-                          _BankDetailRow(
-                            label: 'Ngân hàng thụ hưởng',
-                            value: 'MB BANK (Quân Đội)',
-                          ),
-                          SizedBox(height: 10),
-                          _BankDetailRow(
-                            label: 'Số tài khoản khách sạn',
-                            value: BankConfig.accountNo,
-                            highlightValue: true,
-                          ),
-                          SizedBox(height: 10),
-                          _BankDetailRow(
-                            label: 'Tên người thụ hưởng',
-                            value: BankConfig.accountName,
-                          ),
-                        ],
+                      onCopyContent: () => _copyText(
+                        _transferContent,
+                        'nội dung chuyển khoản',
                       ),
-                    ),
-                    const SizedBox(height: 10),
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(14),
-                      decoration: BoxDecoration(
-                        color: AppColors.primarySoft,
-                        borderRadius:
-                            BorderRadius.circular(AppColors.radiusControl),
-                        border: Border.all(color: AppColors.primaryBorder),
-                      ),
-                      child: _BankDetailRow(
-                        label: 'Cú pháp chuyển khoản',
-                        value: _transferContent,
-                        highlightValue: true,
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: LuxuryButton(
-                            key: const Key('vietqr_copy_account_btn'),
-                            label: 'Sao Chép STK',
-                            icon: Icons.copy_rounded,
-                            variant: LuxuryButtonVariant.outlineGold,
-                            isSmall: true,
-                            fullWidth: true,
-                            onPressed: _isSubmitting || _isExpired
-                                ? null
-                                : () => _copyText(
-                                      BankConfig.accountNo,
-                                      'số tài khoản',
-                                    ),
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: LuxuryButton(
-                            key: const Key('vietqr_copy_content_btn'),
-                            label: 'Sao Chép Nội Dung',
-                            icon: Icons.content_copy_rounded,
-                            variant: LuxuryButtonVariant.outlineGold,
-                            isSmall: true,
-                            fullWidth: true,
-                            onPressed: _isSubmitting || _isExpired
-                                ? null
-                                : () => _copyText(
-                                      _transferContent,
-                                      'nội dung chuyển khoản',
-                                    ),
-                          ),
-                        ),
-                      ],
                     ),
                   ],
                 ),
@@ -502,125 +434,6 @@ class _VietQrPaymentScreenState extends ConsumerState<VietQrPaymentScreen> {
           ),
         ),
       ),
-    );
-  }
-
-  Widget _buildHoldBanner({
-    required String countdownLabel,
-    required double progress,
-  }) {
-    final isDanger = _isExpired || _isWarning;
-    final bgColor =
-        isDanger ? AppColors.statusOccupiedBg : AppColors.primarySoft;
-    final borderColor =
-        isDanger ? const Color(0xFFFCA5A5) : AppColors.primaryBorder;
-    final textColor =
-        isDanger ? AppColors.statusOccupiedText : AppColors.primary;
-
-    return Container(
-      key: const Key('vietqr_hold_countdown_banner'),
-      width: double.infinity,
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: bgColor,
-        borderRadius: BorderRadius.circular(AppColors.radiusControl),
-        border: Border.all(color: borderColor),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(
-                _isExpired
-                    ? Icons.timer_off_rounded
-                    : Icons.hourglass_bottom_rounded,
-                size: 18,
-                color: textColor,
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  _isExpired
-                      ? 'Đã hết thời gian giữ chỗ — phòng đã tự động mở lại cho khách khác.'
-                      : 'Đang giữ chỗ phòng cho bạn · Hoàn tất trong:',
-                  style: TextStyle(
-                    color: textColor,
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-              if (!_isExpired)
-                Text(
-                  countdownLabel,
-                  style: AppTheme.monoStyle(
-                    fontSize: 15,
-                    color: textColor,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-            ],
-          ),
-          if (!_isExpired) ...[
-            const SizedBox(height: 8),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(99),
-              child: LinearProgressIndicator(
-                value: progress,
-                minHeight: 5,
-                backgroundColor: Colors.white.withValues(alpha: 0.7),
-                valueColor: AlwaysStoppedAnimation<Color>(textColor),
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-class _BankDetailRow extends StatelessWidget {
-  const _BankDetailRow({
-    required this.label,
-    required this.value,
-    this.highlightValue = false,
-  });
-
-  final String label;
-  final String value;
-  final bool highlightValue;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Expanded(
-          flex: 5,
-          child: Text(
-            label,
-            style: const TextStyle(
-              color: AppColors.onSurfaceMuted,
-              fontSize: 12,
-            ),
-          ),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          flex: 6,
-          child: Text(
-            value,
-            textAlign: TextAlign.right,
-            style: AppTheme.monoStyle(
-              fontSize: 13,
-              color: highlightValue ? AppColors.primary : AppColors.onSurface,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ),
-      ],
     );
   }
 }
