@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hotel_mobile_app/features/admin/dashboard/revenue_calculator.dart';
 import 'package:hotel_mobile_app/models/booking_model.dart';
+import 'package:hotel_mobile_app/models/financial_summary_model.dart';
 import 'package:hotel_mobile_app/models/room_model.dart';
 import 'package:hotel_mobile_app/models/transaction_model.dart';
 
@@ -249,6 +250,38 @@ void main() {
       final feb26 = historical.findMonth(2026, 2)!;
       expect(feb26.occ, 100);
     });
+
+    test('prefers explicit TransactionCategory over keyword fallback', () {
+      final withCategory = RevenueCalculator.buildDynamicHistoricalRevenue(
+        transactions: const [
+          TransactionModel(
+            id: 'TX-CAT-SVC',
+            customerName: 'Guest S',
+            type: 'Thu trực tiếp',
+            category: TransactionCategory.service,
+            method: PaymentMethod.cash,
+            amount: 500000,
+            year: 2026,
+            month: 2,
+          ),
+          TransactionModel(
+            id: 'TX-CAT-ROOM',
+            customerName: 'Guest R',
+            type: 'Dịch vụ phụ thu phòng',
+            category: TransactionCategory.room,
+            method: PaymentMethod.vietQr,
+            amount: 1200000,
+            year: 2026,
+            month: 2,
+          ),
+        ],
+        bookings: const [],
+        rooms: sampleRooms,
+      );
+      final feb26Cat = withCategory.findMonth(2026, 2)!;
+      expect(feb26Cat.serviceRevenue, 500000);
+      expect(feb26Cat.roomRevenue, 1200000);
+    });
   });
 
   group('RevenueCalculator.computeSummary & computeMatrix', () {
@@ -455,6 +488,75 @@ void main() {
       expect(roomKpis.occRate, 25);
       expect(roomKpis.totalCollected, 3000000);
       expect(roomKpis.totalDepositHolding, 3500000);
+      expect(roomKpis.pendingTransactionCount, 1);
+
+      final filteredRoomSlices = RevenueCalculator.computeDonutByRoomType(
+        bookings: bookings,
+        rooms: sampleRooms,
+        roomTypeFilter: 'Suite',
+      );
+      expect(filteredRoomSlices.length, 1);
+      expect(filteredRoomSlices.first.label, 'Suite');
+    });
+
+    test('resolves dynamic years including 2027 and computes payment donut from summary channels', () {
+      final years = RevenueCalculator.resolveAvailableYears(
+        monthly: const [MonthlyRevenueItem(year: 2026, month: 1)],
+        bookings: const [
+          BookingModel(
+            id: 'BK-2027',
+            customerName: 'Future Guest',
+            roomId: '101',
+            checkIn: '2027-02-10',
+            checkOut: '2027-02-12',
+            status: BookingStatus.pendingCheckIn,
+          ),
+          BookingModel(
+            id: 'BK-2028-CANCEL',
+            customerName: 'Cancelled Guest',
+            roomId: '101',
+            checkIn: '2028-02-10',
+            checkOut: '2028-02-12',
+            status: BookingStatus.cancelled,
+          ),
+        ],
+        currentYear: 2026,
+      );
+      expect(years, [2024, 2025, 2026, 2027]);
+
+      final hist27 = const HistoricalRevenueData(
+        confirmedTransactions: [],
+        monthly: [
+          MonthlyRevenueItem(year: 2026, month: 1, total: 10000000, roomRevenue: 10000000, nights: 5),
+          MonthlyRevenueItem(year: 2027, month: 1, total: 15000000, roomRevenue: 15000000, nights: 6),
+        ],
+      );
+      final sum27 = RevenueCalculator.computeSummary(
+        historical: hist27,
+        yearFilter: '2027',
+        availableYears: years,
+      );
+      expect(sum27.totalRevenue, 15000000);
+      expect(sum27.yoyGrowthText, '+50.0% YoY');
+
+      final matrix27 = RevenueCalculator.computeMatrix(
+        historical: hist27,
+        availableYears: years,
+      );
+      expect(matrix27.focusYear, 2027);
+      expect(matrix27.grandForYear(2027), 15000000);
+      expect(matrix27.effectiveGrandGrowthFocusVsPrev, closeTo(50.0, 0.01));
+
+      final summary = FinancialSummaryModel.fromJson({
+        'channels': {
+          'VietQR': {'method': 'VietQR', 'totalAmount': 4500000, 'approvedCount': 2},
+          'Tiền mặt': {'method': 'Tiền mặt', 'totalAmount': 1500000, 'approvedCount': 1},
+        },
+      });
+      final slices = RevenueCalculator.computeDonutByPaymentMethodFromSummary(summary);
+      expect(slices, hasLength(2));
+      expect(slices[0].label, 'VietQR');
+      expect(slices[0].value, 4500000);
     });
   });
 }
