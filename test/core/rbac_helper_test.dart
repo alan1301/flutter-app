@@ -6,16 +6,16 @@ import 'package:hotel_mobile_app/models/user_model.dart';
 
 void main() {
   group('kPermissionGroups', () {
-    test('contains exactly 7 groups and 17 unique permission keys', () {
-      expect(kPermissionGroups.length, 7);
+    test('contains exactly 6 groups and 16 unique permission keys', () {
+      expect(kPermissionGroups.length, 6);
 
       final keys = kPermissionGroups
           .expand((g) => g.permissions)
           .map((p) => p.key)
           .toList();
 
-      expect(keys.length, 17);
-      expect(keys.toSet().length, 17);
+      expect(keys.length, 16);
+      expect(keys.toSet().length, 16);
       expect(keys, containsAll(PermissionKeys.all));
     });
   });
@@ -160,7 +160,7 @@ void main() {
         isTrue,
       );
       expect(
-        RbacHelper.hasPermission(user, rolesConfig, PermissionKeys.systemReset),
+        RbacHelper.hasPermission(user, rolesConfig, PermissionKeys.manageRooms),
         isFalse,
       );
     });
@@ -287,7 +287,7 @@ void main() {
       );
     });
 
-    test('AdminTabIds.sagaMonitor grants access for manage_bookings or config_permissions', () {
+    test('hides sagaMonitor and grants auditLogs exclusively to ROLE_SYSADMIN', () {
       const rolesConfig = [
         RoleModel(
           id: 'ROLE_SYSADMIN',
@@ -336,9 +336,19 @@ void main() {
         roles: ['ROLE_ACCOUNTANT'],
       );
 
+      for (final u in [sysAdmin, adminUser, reception, accountant]) {
+        expect(
+          RbacHelper.canAccessAdminTabForUser(
+            AdminTabIds.sagaMonitor,
+            u,
+            rolesConfig,
+          ),
+          isFalse,
+        );
+      }
       expect(
         RbacHelper.canAccessAdminTabForUser(
-          AdminTabIds.sagaMonitor,
+          AdminTabIds.auditLogs,
           sysAdmin,
           rolesConfig,
         ),
@@ -346,23 +356,23 @@ void main() {
       );
       expect(
         RbacHelper.canAccessAdminTabForUser(
-          AdminTabIds.sagaMonitor,
+          AdminTabIds.auditLogs,
           adminUser,
           rolesConfig,
         ),
-        isTrue,
+        isFalse,
       );
       expect(
         RbacHelper.canAccessAdminTabForUser(
-          AdminTabIds.sagaMonitor,
+          AdminTabIds.auditLogs,
           reception,
           rolesConfig,
         ),
-        isTrue,
+        isFalse,
       );
       expect(
         RbacHelper.canAccessAdminTabForUser(
-          AdminTabIds.sagaMonitor,
+          AdminTabIds.auditLogs,
           accountant,
           rolesConfig,
         ),
