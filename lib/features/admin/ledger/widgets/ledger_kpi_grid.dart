@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:hotel_mobile_app/core/l10n/app_l10n.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
 import 'package:hotel_mobile_app/core/utils/currency_formatter.dart';
 
@@ -35,8 +36,14 @@ class LedgerKpiGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final vietQrSub = pendingCount > 0
-        ? '$vietQrConfirmedCount đã duyệt • $pendingCount chờ duyệt'
-        : '$vietQrConfirmedCount đã duyệt';
+        ? context.tr(
+            '$vietQrConfirmedCount đã duyệt • $pendingCount chờ duyệt',
+            '$vietQrConfirmedCount approved • $pendingCount pending',
+          )
+        : context.tr(
+            '$vietQrConfirmedCount đã duyệt',
+            '$vietQrConfirmedCount approved',
+          );
 
     return Column(
       children: [
@@ -45,9 +52,12 @@ class LedgerKpiGrid extends StatelessWidget {
             Expanded(
               child: _LedgerKpiCard(
                 key: const Key('ledger_kpi_total'),
-                title: 'Tổng Thực Thu',
+                title: context.tr('Tổng Thực Thu', 'Total Collected'),
                 value: CurrencyFormatter.formatVND(totalCollected),
-                subtitle: 'Bao gồm cọc & quyết toán ($approvedCount GD)',
+                subtitle: context.tr(
+                  'Bao gồm cọc & quyết toán ($approvedCount GD)',
+                  'Deposits & settlements ($approvedCount tx)',
+                ),
                 icon: Icons.account_balance_rounded,
                 accentColor: AppColors.success,
                 badgeBackground: AppColors.successLight,
@@ -73,9 +83,12 @@ class LedgerKpiGrid extends StatelessWidget {
             Expanded(
               child: _LedgerKpiCard(
                 key: const Key('ledger_kpi_cash'),
-                title: 'Tiền Mặt',
+                title: context.tr('Tiền Mặt', 'Cash'),
                 value: CurrencyFormatter.formatVND(cashTotal),
-                subtitle: '$cashCount lần thu tiền mặt',
+                subtitle: context.tr(
+                  '$cashCount lần thu tiền mặt',
+                  '$cashCount cash payments',
+                ),
                 icon: Icons.payments_rounded,
                 accentColor: AppColors.goldDark,
                 badgeBackground: AppColors.warningLight,
@@ -85,9 +98,12 @@ class LedgerKpiGrid extends StatelessWidget {
             Expanded(
               child: _LedgerKpiCard(
                 key: const Key('ledger_kpi_card_pos'),
-                title: 'Thẻ POS / Tín dụng',
+                title: context.tr('Thẻ POS / Tín dụng', 'POS / Credit Card'),
                 value: CurrencyFormatter.formatVND(cardTotal),
-                subtitle: '$cardCount lần quẹt thẻ POS',
+                subtitle: context.tr(
+                  '$cardCount lần quẹt thẻ POS',
+                  '$cardCount card payments',
+                ),
                 icon: Icons.credit_card_rounded,
                 accentColor: AppColors.primary,
                 badgeBackground: AppColors.primarySoft,
@@ -121,9 +137,9 @@ class LedgerKpiGrid extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 10),
-              const Expanded(
+              Expanded(
                 child: Text(
-                  'Tiền Cọc Đang Giữ',
+                  context.tr('Tiền Cọc Đang Giữ', 'Deposits Held'),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
