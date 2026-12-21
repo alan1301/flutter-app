@@ -85,7 +85,9 @@ class CustomerFlagBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final meta = getCustomerFlagMeta(flagStatus, isEn: context.isEn);
-    if (meta.code == 'NONE') return const SizedBox.shrink();
+    if (meta.code == 'NORMAL' || meta.code == 'NONE') {
+      return const SizedBox.shrink();
+    }
 
     final isWatchlist = meta.code == 'WATCHLIST';
     return Container(
