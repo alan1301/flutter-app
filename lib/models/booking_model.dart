@@ -62,6 +62,9 @@ class BookingModel {
     this.cancelReason,
     this.cancelledAt,
     this.guestCount,
+    this.appliedLoyaltyTier,
+    this.loyaltyDiscountPercent = 0,
+    this.loyaltyDiscountAmount = 0.0,
   });
 
   factory BookingModel.fromJson(Map<String, dynamic> json) {
@@ -106,6 +109,16 @@ class BookingModel {
       cancelReason: JsonHelpers.parseNullableString(json['cancelReason']),
       cancelledAt: JsonHelpers.parseDateTime(json['cancelledAt']),
       guestCount: JsonHelpers.parseNullableInt(json['guestCount']),
+      appliedLoyaltyTier: JsonHelpers.parseNullableString(
+        json['appliedLoyaltyTier'],
+      ),
+      loyaltyDiscountPercent: JsonHelpers.parseInt(
+        json['loyaltyDiscountPercent'],
+        fallback: 0,
+      ),
+      loyaltyDiscountAmount: JsonHelpers.parseDouble(
+        json['loyaltyDiscountAmount'],
+      ),
     );
   }
 
@@ -146,6 +159,9 @@ class BookingModel {
   final String? cancelReason;
   final DateTime? cancelledAt;
   final int? guestCount;
+  final String? appliedLoyaltyTier;
+  final int loyaltyDiscountPercent;
+  final double loyaltyDiscountAmount;
 
   bool get isHolding => status == BookingStatus.holding;
   bool get isPendingPaymentVerification =>
@@ -191,6 +207,11 @@ class BookingModel {
       'createdAt': createdAt,
       'createdAtInstant': createdAtInstant?.toUtc().toIso8601String(),
       if (guestCount != null) 'guestCount': guestCount,
+      if (appliedLoyaltyTier != null) 'appliedLoyaltyTier': appliedLoyaltyTier,
+      if (loyaltyDiscountPercent > 0)
+        'loyaltyDiscountPercent': loyaltyDiscountPercent,
+      if (loyaltyDiscountAmount > 0)
+        'loyaltyDiscountAmount': loyaltyDiscountAmount,
     };
   }
 
@@ -232,6 +253,9 @@ class BookingModel {
     String? cancelReason,
     DateTime? cancelledAt,
     int? guestCount,
+    String? appliedLoyaltyTier,
+    int? loyaltyDiscountPercent,
+    double? loyaltyDiscountAmount,
   }) {
     return BookingModel(
       id: id ?? this.id,
@@ -271,6 +295,11 @@ class BookingModel {
       cancelReason: cancelReason ?? this.cancelReason,
       cancelledAt: cancelledAt ?? this.cancelledAt,
       guestCount: guestCount ?? this.guestCount,
+      appliedLoyaltyTier: appliedLoyaltyTier ?? this.appliedLoyaltyTier,
+      loyaltyDiscountPercent:
+          loyaltyDiscountPercent ?? this.loyaltyDiscountPercent,
+      loyaltyDiscountAmount:
+          loyaltyDiscountAmount ?? this.loyaltyDiscountAmount,
     );
   }
 
@@ -314,7 +343,10 @@ class BookingModel {
         other.holdExpiresAt == holdExpiresAt &&
         other.cancelReason == cancelReason &&
         other.cancelledAt == cancelledAt &&
-        other.guestCount == guestCount;
+        other.guestCount == guestCount &&
+        other.appliedLoyaltyTier == appliedLoyaltyTier &&
+        other.loyaltyDiscountPercent == loyaltyDiscountPercent &&
+        other.loyaltyDiscountAmount == loyaltyDiscountAmount;
   }
 
   @override
@@ -356,6 +388,9 @@ class BookingModel {
         cancelReason,
         cancelledAt,
         guestCount,
+        appliedLoyaltyTier,
+        loyaltyDiscountPercent,
+        loyaltyDiscountAmount,
       ]);
 
   @override
