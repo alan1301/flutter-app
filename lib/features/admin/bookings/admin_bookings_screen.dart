@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:hotel_mobile_app/core/l10n/app_l10n.dart';
+import 'package:hotel_mobile_app/core/l10n/domain_l10n.dart';
 import 'package:hotel_mobile_app/core/rbac/permission_groups.dart';
 import 'package:hotel_mobile_app/core/router/app_router.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
@@ -81,8 +83,11 @@ class _AdminBookingsScreenState extends ConsumerState<AdminBookingsScreen> {
     if (target == null) {
       ToastHelper.error(
         context,
-        'Hiện chưa có phòng khả dụng để nhận khách Walk-in.',
-        title: 'Không có phòng trống',
+        context.tr(
+          'Hiện chưa có phòng khả dụng để nhận khách Walk-in.',
+          'No rooms are currently available for walk-in check-in.',
+        ),
+        title: context.tr('Không có phòng trống', 'No available rooms'),
       );
       return;
     }
@@ -101,13 +106,23 @@ class _AdminBookingsScreenState extends ConsumerState<AdminBookingsScreen> {
     if (ok) {
       ToastHelper.success(
         context,
-        'Đã giao chìa khóa Phòng ${booking.roomId} cho ${booking.customerName}.',
-        title: 'Check-in thành công',
+        context.tr(
+          'Đã giao chìa khóa Phòng ${booking.roomId} cho ${booking.customerName}.',
+          'Key handed over for Room ${booking.roomId} to ${booking.customerName}.',
+        ),
+        title: context.tr('Check-in thành công', 'Check-in complete'),
       );
     } else {
       final err = ref.read(roomsProvider).errorMessage ??
-          'Không thể xác nhận check-in lúc này.';
-      ToastHelper.error(context, err, title: 'Check-in thất bại');
+          context.tr(
+            'Không thể xác nhận check-in lúc này.',
+            'Unable to confirm check-in right now.',
+          );
+      ToastHelper.error(
+        context,
+        err,
+        title: context.tr('Check-in thất bại', 'Check-in failed'),
+      );
     }
   }
 
@@ -116,19 +131,33 @@ class _AdminBookingsScreenState extends ConsumerState<AdminBookingsScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogCtx) => AlertDialog(
-        title: Text(isHold ? 'Xác nhận hủy giữ chỗ' : 'Xác nhận hủy đơn đặt phòng'),
+        title: Text(
+          isHold
+              ? context.tr('Xác nhận hủy giữ chỗ', 'Confirm hold cancellation')
+              : context.tr(
+                  'Xác nhận hủy đơn đặt phòng',
+                  'Confirm booking cancellation',
+                ),
+        ),
         content: Text(
-          'Bạn có chắc chắn muốn hủy đơn đặt ${booking.id} (Phòng ${booking.roomId})?',
+          context.tr(
+            'Bạn có chắc chắn muốn hủy đơn đặt ${booking.id} (Phòng ${booking.roomId})?',
+            'Are you sure you want to cancel booking ${booking.id} (Room ${booking.roomId})?',
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogCtx).pop(false),
-            child: const Text('Giữ đơn'),
+            child: Text(context.tr('Giữ đơn', 'Keep booking')),
           ),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
             onPressed: () => Navigator.of(dialogCtx).pop(true),
-            child: Text(isHold ? 'Hủy giữ chỗ' : 'Hủy đơn'),
+            child: Text(
+              isHold
+                  ? context.tr('Hủy giữ chỗ', 'Cancel hold')
+                  : context.tr('Hủy đơn', 'Cancel booking'),
+            ),
           ),
         ],
       ),
@@ -141,13 +170,23 @@ class _AdminBookingsScreenState extends ConsumerState<AdminBookingsScreen> {
     if (updated != null) {
       ToastHelper.info(
         context,
-        'Đơn ${booking.id} đã được hủy bỏ và mở lại Phòng ${booking.roomId}.',
-        title: 'Đã hủy đơn',
+        context.tr(
+          'Đơn ${booking.id} đã được hủy bỏ và mở lại Phòng ${booking.roomId}.',
+          'Booking ${booking.id} cancelled and Room ${booking.roomId} released.',
+        ),
+        title: context.tr('Đã hủy đơn', 'Booking cancelled'),
       );
     } else {
       final err = ref.read(bookingsProvider).errorMessage ??
-          'Không thể hủy đơn đặt phòng lúc này.';
-      ToastHelper.error(context, err, title: 'Hủy đơn thất bại');
+          context.tr(
+            'Không thể hủy đơn đặt phòng lúc này.',
+            'Unable to cancel this booking right now.',
+          );
+      ToastHelper.error(
+        context,
+        err,
+        title: context.tr('Hủy đơn thất bại', 'Cancellation failed'),
+      );
     }
   }
 
@@ -201,9 +240,9 @@ class _AdminBookingsScreenState extends ConsumerState<AdminBookingsScreen> {
               backgroundColor: AppColors.primary,
               foregroundColor: Colors.white,
               icon: const Icon(Icons.add_rounded),
-              label: const Text(
-                'Đặt Walk-in',
-                style: TextStyle(fontWeight: FontWeight.w600),
+              label: Text(
+                context.tr('Đặt Walk-in', 'Walk-in Booking'),
+                style: const TextStyle(fontWeight: FontWeight.w600),
               ),
               onPressed: () => _openWalkInBooking(roomsState.rooms),
             )
@@ -231,7 +270,10 @@ class _AdminBookingsScreenState extends ConsumerState<AdminBookingsScreen> {
                             LuxuryErrorRetryCard(
                               key: const Key('admin_bookings_error'),
                               buttonKey: const Key('admin_bookings_retry_btn'),
-                              title: 'Không thể tải danh sách đơn đặt phòng',
+                              title: context.tr(
+                                'Không thể tải danh sách đơn đặt phòng',
+                                'Unable to load bookings',
+                              ),
                               message: bookingsState.errorMessage!,
                               onRetry: () => ref
                                   .read(bookingsProvider.notifier)
@@ -314,14 +356,17 @@ class _AdminBookingsScreenState extends ConsumerState<AdminBookingsScreen> {
             controller: _searchController,
             onChanged: (val) => setState(() => _searchQuery = val),
             decoration: InputDecoration(
-              hintText: 'Tìm mã đơn, tên khách, SĐT, CCCD hoặc số phòng...',
+              hintText: context.tr(
+                'Tìm mã đơn, tên khách, SĐT, CCCD hoặc số phòng...',
+                'Search booking ID, guest, phone, ID, or room...',
+              ),
               prefixIcon: const Icon(
                 Icons.search_rounded,
                 color: AppColors.primary,
               ),
               suffixIcon: _searchQuery.isNotEmpty
                   ? IconButton(
-                      tooltip: 'Xóa từ khóa',
+                      tooltip: context.tr('Xóa từ khóa', 'Clear search'),
                       icon: const Icon(Icons.clear_rounded),
                       onPressed: () {
                         _searchController.clear();
@@ -352,7 +397,7 @@ class _AdminBookingsScreenState extends ConsumerState<AdminBookingsScreen> {
                       ),
                       showCheckmark: false,
                       label: Text(
-                        '${chip.label} (${_countForStatus(allBookings, chip.value)})',
+                        '${context.isEn ? DomainL10n.status(chip.label, isEn: true) : chip.label} (${_countForStatus(allBookings, chip.value)})',
                         style: TextStyle(
                           color: _statusFilter == chip.value
                               ? Colors.white
@@ -397,10 +442,13 @@ class _EmptyBookingsCard extends StatelessWidget {
               color: AppColors.onSurfaceSubtle,
             ),
             const SizedBox(height: 12),
-            const Text(
-              'Không tìm thấy đơn đặt phòng nào phù hợp với điều kiện tìm kiếm.',
+            Text(
+              context.tr(
+                'Không tìm thấy đơn đặt phòng nào phù hợp với điều kiện tìm kiếm.',
+                'No bookings match your search criteria.',
+              ),
               textAlign: TextAlign.center,
-              style: TextStyle(
+              style: const TextStyle(
                 color: AppColors.onSurfaceMuted,
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
@@ -409,7 +457,7 @@ class _EmptyBookingsCard extends StatelessWidget {
             if (hasFilters) ...[
               const SizedBox(height: 12),
               LuxuryButton(
-                label: 'Xóa bộ lọc',
+                label: context.tr('Xóa bộ lọc', 'Clear filters'),
                 icon: Icons.filter_alt_off_rounded,
                 variant: LuxuryButtonVariant.outlineGold,
                 isSmall: true,
