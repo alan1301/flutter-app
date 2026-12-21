@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:hotel_mobile_app/core/l10n/app_l10n.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
 import 'package:hotel_mobile_app/features/admin/dashboard/revenue_calculator.dart';
 
@@ -49,23 +50,29 @@ class DashboardRevenueToolbarCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 12),
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'BÁO CÁO DOANH THU 3 NĂM (2024 - 2026)',
-                      style: TextStyle(
+                      context.tr(
+                        'BÁO CÁO DOANH THU 3 NĂM (2024 - 2026)',
+                        '3-YEAR REVENUE REPORT (2024 - 2026)',
+                      ),
+                      style: const TextStyle(
                         color: AppColors.primary,
                         fontSize: 13.5,
                         fontWeight: FontWeight.w800,
                         letterSpacing: 0.3,
                       ),
                     ),
-                    SizedBox(height: 2),
+                    const SizedBox(height: 2),
                     Text(
-                      'Thống kê thời gian thực & xuất báo cáo Excel 2 sheet',
-                      style: TextStyle(
+                      context.tr(
+                        'Thống kê thời gian thực & xuất báo cáo Excel 2 sheet',
+                        'Real-time analytics & 2-sheet Excel export',
+                      ),
+                      style: const TextStyle(
                         color: AppColors.onSurfaceMuted,
                         fontSize: 12,
                       ),
@@ -84,23 +91,28 @@ class DashboardRevenueToolbarCard extends StatelessWidget {
               _FilterDropdown(
                 key: const Key('dashboard_year_filter'),
                 value: yearFilter,
-                items: const {
-                  RevenueYearFilter.all: 'Tất cả 3 năm',
-                  RevenueYearFilter.y2026: 'Năm 2026',
-                  RevenueYearFilter.y2025: 'Năm 2025',
-                  RevenueYearFilter.y2024: 'Năm 2024',
+                items: {
+                  RevenueYearFilter.all: context.tr('Tất cả 3 năm', 'All 3 years'),
+                  RevenueYearFilter.y2026: context.tr('Năm 2026', 'Year 2026'),
+                  RevenueYearFilter.y2025: context.tr('Năm 2025', 'Year 2025'),
+                  RevenueYearFilter.y2024: context.tr('Năm 2024', 'Year 2024'),
                 },
                 onChanged: onYearChanged,
               ),
               _FilterDropdown(
                 key: const Key('dashboard_period_filter'),
                 value: periodFilter,
-                items: const {
-                  RevenuePeriodFilter.all: 'Cả năm (12T)',
-                  RevenuePeriodFilter.q1: 'Quý 1 (T1–T3)',
-                  RevenuePeriodFilter.q2: 'Quý 2 (T4–T6)',
-                  RevenuePeriodFilter.q3: 'Quý 3 (T7–T9)',
-                  RevenuePeriodFilter.q4: 'Quý 4 (T10–T12)',
+                items: {
+                  RevenuePeriodFilter.all:
+                      context.tr('Cả năm (12T)', 'Full year (12M)'),
+                  RevenuePeriodFilter.q1:
+                      context.tr('Quý 1 (T1–T3)', 'Q1 (Jan–Mar)'),
+                  RevenuePeriodFilter.q2:
+                      context.tr('Quý 2 (T4–T6)', 'Q2 (Apr–Jun)'),
+                  RevenuePeriodFilter.q3:
+                      context.tr('Quý 3 (T7–T9)', 'Q3 (Jul–Sep)'),
+                  RevenuePeriodFilter.q4:
+                      context.tr('Quý 4 (T10–T12)', 'Q4 (Oct–Dec)'),
                 },
                 onChanged: onPeriodChanged,
               ),
@@ -129,7 +141,9 @@ class DashboardRevenueToolbarCard extends StatelessWidget {
                       )
                     : const Icon(Icons.file_download_outlined, size: 18),
                 label: Text(
-                  isExporting ? 'Đang xuất...' : 'Xuất Excel (.xlsx)',
+                  isExporting
+                      ? context.tr('Đang xuất...', 'Exporting...')
+                      : context.tr('Xuất Excel (.xlsx)', 'Export Excel (.xlsx)'),
                   style: const TextStyle(
                     fontWeight: FontWeight.w700,
                     fontSize: 12.5,
