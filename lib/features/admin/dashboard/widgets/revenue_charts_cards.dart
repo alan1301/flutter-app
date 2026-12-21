@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
+import 'package:hotel_mobile_app/core/l10n/app_l10n.dart';
+import 'package:hotel_mobile_app/core/l10n/domain_l10n.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
 import 'package:hotel_mobile_app/core/utils/currency_formatter.dart';
 import 'package:hotel_mobile_app/features/admin/dashboard/revenue_calculator.dart';
@@ -99,8 +101,12 @@ class RevenueTrendChartCard extends StatelessWidget {
     final safeMaxY = rawMax > 0 ? (rawMax * 1.2).ceilToDouble() : 10.0;
     final yInterval = math.max(1.0, (safeMaxY / 4).ceilToDouble());
 
+    final isEn = context.isEn;
     return DashboardSectionCard(
-      title: 'Xu Hướng Doanh Thu 12 Tháng & So Sánh 3 Năm',
+      title: context.tr(
+        'Xu Hướng Doanh Thu 12 Tháng & So Sánh 3 Năm',
+        '12-Month Revenue Trend & 3-Year Comparison',
+      ),
       icon: Icons.show_chart_rounded,
       trailing: Wrap(
         spacing: 10,
@@ -145,7 +151,10 @@ class RevenueTrendChartCard extends StatelessWidget {
                     meta: meta,
                     space: 4,
                     child: Text(
-                      '${value.round()}Tr',
+                      CurrencyFormatter.formatCompactVND(
+                        value * 1000000,
+                        isEn: isEn,
+                      ),
                       style: const TextStyle(
                         color: AppColors.textMuted,
                         fontSize: 10.5,
@@ -169,7 +178,9 @@ class RevenueTrendChartCard extends StatelessWidget {
                       meta: meta,
                       space: 6,
                       child: Text(
-                        'T${targetMonths[idx]}',
+                        isEn
+                            ? 'M${targetMonths[idx]}'
+                            : 'T${targetMonths[idx]}',
                         style: const TextStyle(
                           color: AppColors.textSecondary,
                           fontSize: 10.5,
@@ -189,7 +200,7 @@ class RevenueTrendChartCard extends StatelessWidget {
                       ? barYears[spot.barIndex]
                       : 2026;
                   return LineTooltipItem(
-                    '$year: ${spot.y.round()} Tr ₫',
+                    '$year: ${CurrencyFormatter.formatCompactVND(spot.y * 1000000, isEn: isEn)} ₫',
                     const TextStyle(
                       color: AppColors.goldLight,
                       fontSize: 11.5,
@@ -253,10 +264,17 @@ class RevenueDonutChartCard extends StatelessWidget {
             ),
           ];
 
+    final isEn = context.isEn;
     return DashboardSectionCard(
       title: donutMode == 'room'
-          ? 'Tỷ Trọng Theo Hạng Phòng'
-          : 'Tỷ Trọng Theo Kênh Thanh Toán',
+          ? context.tr(
+              'Tỷ Trọng Theo Hạng Phòng',
+              'Share by Room Category',
+            )
+          : context.tr(
+              'Tỷ Trọng Theo Kênh Thanh Toán',
+              'Share by Payment Method',
+            ),
       icon: Icons.donut_large_rounded,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -267,7 +285,7 @@ class RevenueDonutChartCard extends StatelessWidget {
             children: [
               ChoiceChip(
                 key: const Key('donut_mode_room'),
-                label: const Text('Theo Hạng Phòng'),
+                label: Text(context.tr('Theo Hạng Phòng', 'By Room Category')),
                 selected: donutMode == 'room',
                 selectedColor: AppColors.navyDark,
                 labelStyle: TextStyle(
@@ -281,7 +299,9 @@ class RevenueDonutChartCard extends StatelessWidget {
               ),
               ChoiceChip(
                 key: const Key('donut_mode_payment'),
-                label: const Text('Theo Kênh Thanh Toán'),
+                label: Text(
+                  context.tr('Theo Kênh Thanh Toán', 'By Payment Method'),
+                ),
                 selected: donutMode == 'payment',
                 selectedColor: AppColors.navyDark,
                 labelStyle: TextStyle(
@@ -308,10 +328,10 @@ class RevenueDonutChartCard extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           if (!hasData)
-            const Center(
+            Center(
               child: Text(
-                'Chưa có dữ liệu thực tế',
-                style: TextStyle(
+                context.tr('Chưa có dữ liệu thực tế', 'No data available yet'),
+                style: const TextStyle(
                   color: AppColors.textMuted,
                   fontSize: 12.5,
                   fontWeight: FontWeight.w500,
@@ -324,8 +344,14 @@ class RevenueDonutChartCard extends StatelessWidget {
                 final pct =
                     total > 0 ? ((slice.value / total) * 100).round() : 0;
                 final valueLabel = donutMode == 'room'
-                    ? '${slice.value.round()} đơn ($pct%)'
+                    ? context.tr(
+                        '${slice.value.round()} đơn ($pct%)',
+                        '${slice.value.round()} bookings ($pct%)',
+                      )
                     : '${CurrencyFormatter.formatVND(slice.value)} ($pct%)';
+                final sliceLabel = donutMode == 'room'
+                    ? DomainL10n.roomType(slice.label, isEn: isEn)
+                    : DomainL10n.paymentMethod(slice.label, isEn: isEn);
                 return Padding(
                   padding: const EdgeInsets.symmetric(vertical: 4),
                   child: Row(
@@ -341,7 +367,7 @@ class RevenueDonutChartCard extends StatelessWidget {
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          slice.label,
+                          sliceLabel,
                           style: const TextStyle(
                             color: AppColors.navyDark,
                             fontSize: 12.5,
