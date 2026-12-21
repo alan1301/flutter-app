@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:hotel_mobile_app/core/l10n/app_l10n.dart';
+import 'package:hotel_mobile_app/core/l10n/domain_l10n.dart';
 import 'package:hotel_mobile_app/core/router/app_router.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
 import 'package:hotel_mobile_app/core/theme/app_theme.dart';
@@ -103,14 +105,19 @@ class _MyBookingsScreenState extends ConsumerState<MyBookingsScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogCtx) => AlertDialog(
-        title: const Text('Xác nhận hủy giữ chỗ'),
+        title: Text(
+          context.tr('Xác nhận hủy giữ chỗ', 'Confirm hold cancellation'),
+        ),
         content: Text(
-          'Quý khách có chắc chắn muốn hủy giữ chỗ đơn ${booking.id} (Phòng ${booking.roomId})?',
+          context.tr(
+            'Quý khách có chắc chắn muốn hủy giữ chỗ đơn ${booking.id} (Phòng ${booking.roomId})?',
+            'Are you sure you want to cancel the hold for ${booking.id} (Room ${booking.roomId})?',
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogCtx).pop(false),
-            child: const Text('Giữ lại'),
+            child: Text(context.tr('Giữ lại', 'Keep hold')),
           ),
           FilledButton(
             key: const Key('confirm_cancel_hold_ok_btn'),
@@ -118,7 +125,7 @@ class _MyBookingsScreenState extends ConsumerState<MyBookingsScreen> {
               backgroundColor: AppColors.statusOccupiedText,
             ),
             onPressed: () => Navigator.of(dialogCtx).pop(true),
-            child: const Text('Hủy giữ chỗ'),
+            child: Text(context.tr('Hủy giữ chỗ', 'Cancel hold')),
           ),
         ],
       ),
@@ -131,13 +138,23 @@ class _MyBookingsScreenState extends ConsumerState<MyBookingsScreen> {
     if (updated != null) {
       ToastHelper.info(
         context,
-        'Đã hủy giữ chỗ đơn ${booking.id}.',
-        title: 'Đã hủy giữ chỗ',
+        context.tr(
+          'Đã hủy giữ chỗ đơn ${booking.id}.',
+          'Cancelled hold for booking ${booking.id}.',
+        ),
+        title: context.tr('Đã hủy giữ chỗ', 'Hold cancelled'),
       );
     } else {
       final err = ref.read(bookingsProvider).errorMessage ??
-          'Không thể hủy giữ chỗ lúc này.';
-      ToastHelper.error(context, err, title: 'Thao tác thất bại');
+          context.tr(
+            'Không thể hủy giữ chỗ lúc này.',
+            'Unable to cancel hold right now.',
+          );
+      ToastHelper.error(
+        context,
+        err,
+        title: context.tr('Thao tác thất bại', 'Action failed'),
+      );
     }
   }
 
@@ -176,7 +193,9 @@ class _MyBookingsScreenState extends ConsumerState<MyBookingsScreen> {
 
     return Scaffold(
       backgroundColor: AppColors.canvas,
-      appBar: AppBar(title: const Text('ĐƠN ĐẶT PHÒNG CỦA TÔI')),
+      appBar: AppBar(
+        title: Text(context.tr('ĐƠN ĐẶT PHÒNG CỦA TÔI', 'MY BOOKINGS')),
+      ),
       body: LuxuryRefreshIndicator(
         onRefresh: () => ref.read(bookingsProvider.notifier).refresh(),
         child: CustomScrollView(
@@ -192,7 +211,7 @@ class _MyBookingsScreenState extends ConsumerState<MyBookingsScreen> {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(
-                          'QUẢN LÝ LƯU TRÚ',
+                          context.tr('QUẢN LÝ LƯU TRÚ', 'STAY MANAGEMENT'),
                           style: AppTheme.monoStyle(
                             fontSize: 11,
                             color: AppColors.primary,
@@ -202,7 +221,10 @@ class _MyBookingsScreenState extends ConsumerState<MyBookingsScreen> {
                         ),
                         if (bookingsState.hasLoaded)
                           Text(
-                            '${filteredBookings.length} đơn',
+                            context.tr(
+                              '${filteredBookings.length} đơn',
+                              '${filteredBookings.length} bookings',
+                            ),
                             style: AppTheme.monoStyle(
                               fontSize: 12.5,
                               color: AppColors.onSurfaceMuted,
@@ -213,7 +235,7 @@ class _MyBookingsScreenState extends ConsumerState<MyBookingsScreen> {
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      'Lịch Sử Đặt Phòng',
+                      context.tr('Lịch Sử Đặt Phòng', 'Booking History'),
                       style:
                           Theme.of(context).textTheme.headlineSmall?.copyWith(
                                 color: AppColors.onSurface,
@@ -222,7 +244,10 @@ class _MyBookingsScreenState extends ConsumerState<MyBookingsScreen> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'Theo dõi giữ chỗ VietQR, xác nhận cọc và trạng thái nhận phòng của ${authState.user!.displayName}.',
+                      context.tr(
+                        'Theo dõi giữ chỗ VietQR, xác nhận cọc và trạng thái nhận phòng của ${authState.user!.displayName}.',
+                        'Track VietQR holds, deposit confirmations, and check-in status for ${authState.user!.displayName}.',
+                      ),
                       style: Theme.of(context).textTheme.bodyMedium,
                     ),
                     const SizedBox(height: 12),
@@ -231,7 +256,10 @@ class _MyBookingsScreenState extends ConsumerState<MyBookingsScreen> {
                       controller: _searchController,
                       onChanged: (val) => setState(() => _searchQuery = val),
                       decoration: InputDecoration(
-                        hintText: 'Tìm theo mã đơn BK-..., số hoặc tên phòng...',
+                        hintText: context.tr(
+                          'Tìm theo mã đơn BK-..., số hoặc tên phòng...',
+                          'Search by booking ID BK-..., room number, or name...',
+                        ),
                         prefixIcon: const Icon(
                           Icons.search_rounded,
                           size: 20,
@@ -294,7 +322,11 @@ class _MyBookingsScreenState extends ConsumerState<MyBookingsScreen> {
   ) {
     return ChoiceChip(
       key: Key('my_bookings_chip_${chip.keySuffix}'),
-      label: Text(chip.label),
+      label: Text(
+        context.isEn
+            ? DomainL10n.status(chip.label, isEn: true)
+            : chip.label,
+      ),
       selected: isSelected,
       onSelected: (_) =>
           ref.read(bookingsProvider.notifier).setStatusFilter(chip.value),
