@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:hotel_mobile_app/core/l10n/app_l10n.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
 import 'package:hotel_mobile_app/features/rooms/rooms_provider.dart';
 import 'package:hotel_mobile_app/models/booking_model.dart';
@@ -133,8 +134,20 @@ abstract final class RoomTimelinePacker {
     );
   }
 
-  /// Short Vietnamese weekday label (`T2`..`T7`, `CN`).
-  static String shortWeekday(int weekday) {
+  /// Short weekday label (`T2`..`T7`, `CN` in VI; `Mon`..`Sun` in EN).
+  static String shortWeekday(int weekday, {bool? isEn}) {
+    final useEn = isEn ?? AppL10n.isEn;
+    if (useEn) {
+      return switch (weekday) {
+        DateTime.monday => 'Mon',
+        DateTime.tuesday => 'Tue',
+        DateTime.wednesday => 'Wed',
+        DateTime.thursday => 'Thu',
+        DateTime.friday => 'Fri',
+        DateTime.saturday => 'Sat',
+        _ => 'Sun',
+      };
+    }
     return switch (weekday) {
       DateTime.monday => 'T2',
       DateTime.tuesday => 'T3',
