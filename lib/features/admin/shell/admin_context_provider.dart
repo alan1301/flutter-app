@@ -38,9 +38,9 @@ class AdminNavTab {
 const List<AdminNavTab> kAdminNavTabs = [
   AdminNavTab(
     id: AdminTabIds.dashboard,
-    label: 'Dashboard',
-    shortLabel: 'Dashboard',
-    title: 'Dashboard',
+    label: 'Tổng quan',
+    shortLabel: 'Tổng quan',
+    title: 'Tổng quan',
     icon: Icons.analytics_outlined,
     activeIcon: Icons.analytics_rounded,
     inBottomNav: true,

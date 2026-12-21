@@ -4,12 +4,12 @@ import 'package:flutter/material.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
 import 'package:hotel_mobile_app/core/theme/app_theme.dart';
 import 'package:hotel_mobile_app/core/utils/currency_formatter.dart';
+import 'package:hotel_mobile_app/core/utils/date_formatter.dart';
 import 'package:hotel_mobile_app/core/widgets/luxury_button.dart';
 import 'package:hotel_mobile_app/core/widgets/status_badge.dart';
 import 'package:hotel_mobile_app/features/rooms/rooms_provider.dart';
 import 'package:hotel_mobile_app/models/booking_model.dart';
 import 'package:hotel_mobile_app/models/room_model.dart';
-import 'package:intl/intl.dart';
 
 /// 14-day horizontal Gantt / Tape Chart visualizing room occupancy and bookings.
 class RoomTimelineView extends StatefulWidget {
@@ -211,7 +211,7 @@ class _RoomTimelineViewState extends State<RoomTimelineView> {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Phòng ${booking.roomId} • ${booking.checkIn} → ${booking.checkOut} (${booking.nights} đêm)',
+                  'Phòng ${booking.roomId} • ${DateFormatter.formatRange(booking.checkIn, booking.checkOut)} (${booking.nights} đêm)',
                   style: AppTheme.monoStyle(
                     fontSize: 12.5,
                     color: AppColors.onSurfaceMuted,
@@ -238,7 +238,7 @@ class _RoomTimelineViewState extends State<RoomTimelineView> {
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
-                      'Giữ đến: ${DateFormat('HH:mm:ss dd/MM').format(booking.holdExpiresAt!.toLocal())}',
+                      'Giữ đến: ${DateFormatter.formatDateTime(booking.holdExpiresAt)}',
                       style: const TextStyle(
                         color: AppColors.statusInfoText,
                         fontSize: 12.5,
@@ -389,7 +389,10 @@ class _RoomTimelineViewState extends State<RoomTimelineView> {
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   Text(
-                    '$_startDateIso → ${RoomsFilter.addDaysToIso(windowEndIso, -1)}',
+                    DateFormatter.formatRange(
+                      _startDateIso,
+                      RoomsFilter.addDaysToIso(windowEndIso, -1),
+                    ),
                     style: AppTheme.monoStyle(
                       fontSize: 11.5,
                       color: AppColors.onSurfaceMuted,

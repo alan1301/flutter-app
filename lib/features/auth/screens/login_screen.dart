@@ -82,7 +82,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         ),
                         const SizedBox(height: 6),
                         Text(
-                          'Sử dụng Tên đăng nhập, Email, Số điện thoại hoặc Số CCCD của bạn.',
+                          'Sử dụng tên đăng nhập, email, số điện thoại hoặc số CCCD để đăng nhập.',
                           style: Theme.of(context).textTheme.bodyMedium,
                         ),
                         if (authState.errorMessage != null) ...[
@@ -101,7 +101,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           textInputAction: TextInputAction.next,
                           enabled: !authState.isLoading,
                           decoration: const InputDecoration(
-                            labelText: 'Username / Email / SĐT / CCCD',
+                            labelText: 'Tên đăng nhập, email, SĐT hoặc CCCD',
                             hintText: 'Nhập tên đăng nhập, email, SĐT hoặc CCCD',
                             prefixIcon: Icon(
                               Icons.person_outline_rounded,

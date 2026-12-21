@@ -276,11 +276,46 @@ class _CccdUploadPickerState extends ConsumerState<CccdUploadPicker> {
       if (encoded != null && encoded.isNotEmpty) {
         widget.onImageChanged(encoded);
       }
-    } catch (e) {
+    } on FormatException catch (e) {
+      if (!mounted) return;
+      final message = e.message.trim().isNotEmpty
+          ? e.message.trim()
+          : 'Ảnh không hợp lệ hoặc vượt quá dung lượng cho phép (< 1.5MB).';
+      ToastHelper.error(
+        context,
+        message,
+        title: 'Không thể xử lý ảnh',
+      );
+    } on PlatformException catch (e) {
+      if (!mounted) return;
+      final code = e.code.toLowerCase();
+      final String message;
+      if (code.contains('camera_access_denied') ||
+          (code.contains('denied') && source == ImageSource.camera)) {
+        message =
+            'Ứng dụng chưa được cấp quyền truy cập Camera. Vui lòng bật quyền Camera trong Cài đặt.';
+      } else if (code.contains('photo_access_denied') ||
+          code.contains('storage') ||
+          (code.contains('denied') && source == ImageSource.gallery)) {
+        message =
+            'Ứng dụng chưa được cấp quyền truy cập Thư viện ảnh. Vui lòng bật quyền Ảnh trong Cài đặt.';
+      } else if (code.contains('camera')) {
+        message =
+            'Không thể mở Camera trên thiết bị này. Vui lòng thử chọn ảnh từ Thư viện.';
+      } else {
+        message =
+            'Không thể truy cập ảnh từ thiết bị. Vui lòng kiểm tra quyền truy cập và thử lại.';
+      }
+      ToastHelper.error(
+        context,
+        message,
+        title: 'Không thể truy cập ảnh',
+      );
+    } catch (_) {
       if (!mounted) return;
       ToastHelper.error(
         context,
-        e.toString().replaceFirst('FormatException: ', ''),
+        'Không thể xử lý ảnh lúc này. Vui lòng chọn ảnh khác và thử lại.',
         title: 'Không thể xử lý ảnh',
       );
     } finally {

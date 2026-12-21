@@ -449,7 +449,7 @@ class _AdminRoomsScreenState extends ConsumerState<AdminRoomsScreen> {
                   label: SizedBox(
                     width: double.infinity,
                     child: Text(
-                      'Lịch 14 ngày (Timeline)',
+                      'Lịch 14 ngày',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         color: _viewMode == 'timeline'

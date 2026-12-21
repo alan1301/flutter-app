@@ -3,13 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hotel_mobile_app/core/router/app_router.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
+import 'package:hotel_mobile_app/core/utils/date_formatter.dart';
 import 'package:hotel_mobile_app/core/utils/form_validators.dart';
 import 'package:hotel_mobile_app/core/widgets/luxury_button.dart';
 import 'package:hotel_mobile_app/core/widgets/toast_helper.dart';
 import 'package:hotel_mobile_app/features/auth/auth_provider.dart';
 import 'package:hotel_mobile_app/features/auth/auth_repository.dart';
 import 'package:hotel_mobile_app/features/auth/widgets/cccd_upload_picker.dart';
-import 'package:intl/intl.dart';
 
 /// 3-step VIP member registration screen with CCCD verification and Base64 ID upload.
 class RegisterScreen extends ConsumerStatefulWidget {
@@ -70,7 +70,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     required DateTime initialDate,
     required DateTime firstDate,
   }) async {
-    final parsed = DateTime.tryParse(controller.text.trim());
+    final parsed = DateFormatter.tryParseFlexible(controller.text);
     final now = DateTime.now();
     final safeInitial = parsed != null &&
             !parsed.isBefore(firstDate) &&
@@ -97,7 +97,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     );
     if (picked != null && mounted) {
       setState(() {
-        controller.text = DateFormat('yyyy-MM-dd').format(picked);
+        controller.text = DateFormatter.formatDateObj(picked);
       });
     }
   }
@@ -134,12 +134,12 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       fullName: _fullNameController.text,
       phone: _phoneController.text,
       email: _emailController.text,
-      dob: _dobController.text,
+      dob: DateFormatter.toIsoDate(_dobController.text),
       gender: _gender,
       nationality: _nationalityController.text,
       address: _addressController.text,
       cccd: _cccdController.text,
-      cccdDate: _cccdDateController.text,
+      cccdDate: DateFormatter.toIsoDate(_cccdDateController.text),
       cccdPlace: _cccdPlaceController.text,
       cccdFront: _cccdFrontBase64,
       cccdBack: _cccdBackBase64,
@@ -326,7 +326,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                 ),
                 decoration: const InputDecoration(
                   labelText: 'Ngày sinh *',
-                  hintText: 'YYYY-MM-DD',
+                  hintText: 'dd/MM/yyyy',
                   prefixIcon: Icon(
                     Icons.calendar_today_outlined,
                     color: AppColors.goldDark,
@@ -475,7 +475,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
             ),
             decoration: const InputDecoration(
               labelText: 'Ngày cấp CCCD *',
-              hintText: 'YYYY-MM-DD',
+              hintText: 'dd/MM/yyyy',
               prefixIcon: Icon(
                 Icons.event_available_outlined,
                 color: AppColors.goldDark,

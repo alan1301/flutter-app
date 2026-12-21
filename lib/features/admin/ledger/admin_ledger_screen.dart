@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hotel_mobile_app/core/rbac/permission_groups.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
 import 'package:hotel_mobile_app/core/utils/currency_formatter.dart';
+import 'package:hotel_mobile_app/core/utils/date_formatter.dart';
+import 'package:hotel_mobile_app/core/utils/display_formatter.dart';
 import 'package:hotel_mobile_app/core/widgets/luxury_button.dart';
 import 'package:hotel_mobile_app/core/widgets/luxury_refresh_indicator.dart';
 import 'package:hotel_mobile_app/core/widgets/status_badge.dart';
@@ -89,12 +91,15 @@ class _AdminLedgerScreenState extends ConsumerState<AdminLedgerScreen> {
   }
 
   Future<void> _confirmAndApprove(TransactionModel tx) async {
+    final refLabel = (tx.bookingId ?? '').trim().isNotEmpty
+        ? ' (Đơn ${DisplayFormatter.friendlyCode(tx.bookingId, prefix: 'BK')})'
+        : '';
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogCtx) => AlertDialog(
         title: const Text('Xác nhận đã thu tiền'),
         content: Text(
-          'Xác nhận đã nhận đủ ${CurrencyFormatter.formatVND(tx.amount)} cho giao dịch ${tx.id} (${tx.customerName})?',
+          'Xác nhận đã nhận đủ ${CurrencyFormatter.formatVND(tx.amount)} của khách hàng ${tx.customerName}$refLabel?',
         ),
         actions: [
           TextButton(
@@ -671,7 +676,11 @@ class _TransactionCard extends StatelessWidget {
                   children: [
                     Flexible(
                       child: Text(
-                        tx.id.isNotEmpty ? tx.id : 'TX',
+                        DisplayFormatter.friendlyCode(
+                          tx.id,
+                          prefix: 'GD',
+                          fallback: 'GD',
+                        ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
@@ -782,7 +791,7 @@ class _TransactionCard extends StatelessWidget {
               ),
               if ((tx.date ?? '').isNotEmpty)
                 Text(
-                  tx.date!,
+                  DateFormatter.formatDateTimeString(tx.date),
                   style: const TextStyle(
                     color: AppColors.textMuted,
                     fontSize: 11.5,

@@ -5,8 +5,10 @@ import 'package:hotel_mobile_app/core/router/app_router.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
 import 'package:hotel_mobile_app/core/theme/app_theme.dart';
 import 'package:hotel_mobile_app/core/utils/currency_formatter.dart';
+import 'package:hotel_mobile_app/core/utils/date_formatter.dart';
 import 'package:hotel_mobile_app/core/widgets/luxury_button.dart';
 import 'package:hotel_mobile_app/core/widgets/toast_helper.dart';
+import 'package:hotel_mobile_app/core/widgets/ux_state_widgets.dart';
 import 'package:hotel_mobile_app/features/auth/auth_provider.dart';
 import 'package:hotel_mobile_app/features/booking/booking_args.dart';
 import 'package:hotel_mobile_app/features/rooms/rooms_provider.dart';
@@ -102,34 +104,47 @@ class _RoomDetailScreenState extends ConsumerState<RoomDetailScreen> {
         backgroundColor: AppColors.canvas,
         appBar: AppBar(title: Text('PHÒNG ${widget.roomId}')),
         body: Center(
-          child: roomsState.isLoading
+          child: roomsState.isLoading && !roomsState.hasLoaded
               ? const CircularProgressIndicator(color: AppColors.primary)
-              : Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(
-                        Icons.hotel_rounded,
-                        size: 46,
-                        color: AppColors.primary,
+              : roomsState.errorMessage != null
+                  ? Padding(
+                      padding: const EdgeInsets.all(20),
+                      child: LuxuryErrorRetryCard(
+                        key: const Key('room_detail_error'),
+                        buttonKey: const Key('room_detail_retry_btn'),
+                        title: 'Không thể tải thông tin phòng',
+                        message: roomsState.errorMessage!,
+                        onRetry: () => ref
+                            .read(roomsProvider.notifier)
+                            .loadRooms(force: true),
                       ),
-                      const SizedBox(height: 12),
-                      Text(
-                        'Không tìm thấy thông tin phòng ${widget.roomId}',
-                        textAlign: TextAlign.center,
-                        style: Theme.of(context).textTheme.titleMedium,
+                    )
+                  : Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.hotel_rounded,
+                            size: 46,
+                            color: AppColors.primary,
+                          ),
+                          const SizedBox(height: 12),
+                          Text(
+                            'Không tìm thấy thông tin phòng ${widget.roomId}',
+                            textAlign: TextAlign.center,
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                          const SizedBox(height: 16),
+                          LuxuryButton(
+                            label: 'Quay lại',
+                            variant: LuxuryButtonVariant.gold,
+                            isSmall: true,
+                            onPressed: () => context.pop(),
+                          ),
+                        ],
                       ),
-                      const SizedBox(height: 16),
-                      LuxuryButton(
-                        label: 'Quay lại',
-                        variant: LuxuryButtonVariant.gold,
-                        isSmall: true,
-                        onPressed: () => context.pop(),
-                      ),
-                    ],
-                  ),
-                ),
+                    ),
         ),
       );
     }
@@ -331,7 +346,7 @@ class _RoomDetailScreenState extends ConsumerState<RoomDetailScreen> {
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            'Khoảng ngày đang chọn đã kín. Gợi ý trống lại từ ${room.nextAvailableDate}.',
+                            'Khoảng ngày đang chọn đã kín. Gợi ý trống lại từ ${DateFormatter.formatDate(room.nextAvailableDate)}.',
                             style: const TextStyle(
                               color: AppColors.onSurface,
                               fontSize: 12.5,
@@ -479,7 +494,7 @@ class _RoomDetailScreenState extends ConsumerState<RoomDetailScreen> {
                       SizedBox(height: 8),
                       _PolicyBullet(
                         text:
-                            'Thanh toán VietQR giữ chỗ phòng tự động trong 10 phút với đối soát giao dịch an toàn qua Saga.',
+                            'Thanh toán VietQR giữ chỗ phòng tự động trong 10 phút với đối soát giao dịch an toàn và chính xác.',
                       ),
                       SizedBox(height: 8),
                       _PolicyBullet(

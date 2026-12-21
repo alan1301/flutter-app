@@ -4,6 +4,7 @@ import 'package:hotel_mobile_app/core/rbac/permission_groups.dart';
 import 'package:hotel_mobile_app/core/rbac/rbac_helper.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
 import 'package:hotel_mobile_app/core/utils/avatar_helper.dart';
+import 'package:hotel_mobile_app/core/utils/display_formatter.dart';
 import 'package:hotel_mobile_app/core/widgets/luxury_refresh_indicator.dart';
 import 'package:hotel_mobile_app/core/widgets/status_badge.dart';
 import 'package:hotel_mobile_app/core/widgets/toast_helper.dart';
@@ -114,8 +115,8 @@ class _AdminStaffScreenState extends ConsumerState<AdminStaffScreen> {
         title: Text(willLock ? 'Xác nhận khóa tài khoản' : 'Xác nhận mở khóa'),
         content: Text(
           willLock
-              ? 'Bạn có chắc chắn muốn tạm khóa tài khoản ${staff.displayName} (${staff.id})?'
-              : 'Bạn có chắc chắn muốn mở khóa tài khoản ${staff.displayName} (${staff.id})?',
+              ? 'Bạn có chắc chắn muốn tạm khóa tài khoản ${staff.displayName}?'
+              : 'Bạn có chắc chắn muốn mở khóa tài khoản ${staff.displayName}?',
         ),
         actions: [
           TextButton(
@@ -161,7 +162,7 @@ class _AdminStaffScreenState extends ConsumerState<AdminStaffScreen> {
       builder: (dialogCtx) => AlertDialog(
         title: const Text('Xác nhận xóa nhân sự'),
         content: Text(
-          'Bạn có chắc muốn xóa tài khoản nhân viên ${staff.displayName} (${staff.id}) khỏi hệ thống?',
+          'Bạn có chắc chắn muốn xóa tài khoản nhân viên ${staff.displayName} khỏi hệ thống?',
         ),
         actions: [
           TextButton(
@@ -185,7 +186,7 @@ class _AdminStaffScreenState extends ConsumerState<AdminStaffScreen> {
     if (ok) {
       ToastHelper.info(
         context,
-        'Đã gỡ bỏ tài khoản ${staff.id}.',
+        'Đã gỡ bỏ tài khoản ${staff.displayName}.',
         title: 'Đã xóa nhân sự',
       );
     } else {
@@ -606,11 +607,15 @@ class _StaffCard extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      staff.id,
+                      staff.username.trim().isNotEmpty
+                          ? '@${staff.username.trim()}'
+                          : DisplayFormatter.friendlyCode(
+                              staff.id,
+                              prefix: 'NV',
+                            ),
                       style: const TextStyle(
                         color: AppColors.textMuted,
                         fontSize: 11.5,
-                        fontFamily: 'monospace',
                       ),
                     ),
                   ],

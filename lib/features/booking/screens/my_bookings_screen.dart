@@ -105,7 +105,7 @@ class _MyBookingsScreenState extends ConsumerState<MyBookingsScreen> {
       builder: (dialogCtx) => AlertDialog(
         title: const Text('Xác nhận hủy giữ chỗ'),
         content: Text(
-          'Bạn có chắc chắn muốn hủy giữ chỗ đơn ${booking.id} (Phòng ${booking.roomId})?',
+          'Quý khách có chắc chắn muốn hủy giữ chỗ đơn ${booking.id} (Phòng ${booking.roomId})?',
         ),
         actions: [
           TextButton(

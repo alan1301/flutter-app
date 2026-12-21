@@ -165,7 +165,7 @@ class _VietQrPaymentScreenState extends ConsumerState<VietQrPaymentScreen> {
       builder: (dialogCtx) => AlertDialog(
         title: const Text('Xác nhận hủy giữ chỗ'),
         content: Text(
-          'Bạn có chắc chắn muốn hủy giữ chỗ đơn ${_booking.id} và mở lại phòng cho khách khác?',
+          'Quý khách có chắc chắn muốn hủy giữ chỗ đơn ${_booking.id} và mở lại phòng cho khách khác?',
         ),
         actions: [
           TextButton(

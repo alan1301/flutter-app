@@ -105,6 +105,20 @@ class ApiException implements Exception {
     }
   }
 
+  /// Safely maps any thrown [error] into an [ApiException] without exposing raw `toString()`.
+  factory ApiException.fromError(
+    Object error, {
+    String fallbackMessage = 'Đã xảy ra lỗi không xác định. Vui lòng thử lại.',
+  }) {
+    if (error is ApiException) return error;
+    if (error is DioException) return ApiException.fromDioException(error);
+    return ApiException(
+      message: fallbackMessage,
+      type: ApiErrorType.unknown,
+      originalError: error,
+    );
+  }
+
   final String message;
   final int? statusCode;
   final ApiErrorType type;

@@ -175,7 +175,7 @@ class _StaffFormSheetState extends ConsumerState<StaffFormSheet> {
         context,
         _isEditing
             ? 'Đã cập nhật thông tin cho ${saved.displayName}.'
-            : 'Đã cấp tài khoản cho ${saved.displayName} (${saved.id}).',
+            : 'Đã cấp tài khoản cho ${saved.displayName}.',
         title: _isEditing ? 'Cập nhật nhân sự' : 'Thêm nhân sự thành công',
       );
       Navigator.of(context).pop(saved);
@@ -253,7 +253,7 @@ class _StaffFormSheetState extends ConsumerState<StaffFormSheet> {
                       children: [
                         Text(
                           _isEditing
-                              ? 'Chỉnh Sửa Nhân Sự (${widget.staffToEdit!.id})'
+                              ? 'Chỉnh Sửa Nhân Sự — ${widget.staffToEdit!.displayName}'
                               : 'Thêm Nhân Sự Mới',
                           style: const TextStyle(
                             color: AppColors.navyDark,
@@ -412,7 +412,7 @@ class _StaffFormSheetState extends ConsumerState<StaffFormSheet> {
                 initialValue: effectiveSelectedRole,
                 isExpanded: true,
                 decoration: const InputDecoration(
-                  labelText: 'Phân Gán Vai Trò (Role) *',
+                  labelText: 'Phân Gán Vai Trò *',
                   prefixIcon: Icon(
                     Icons.shield_outlined,
                     color: AppColors.goldDark,

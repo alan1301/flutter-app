@@ -3,9 +3,11 @@ import 'dart:math' as math;
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:hotel_mobile_app/core/network/api_exception.dart';
 import 'package:hotel_mobile_app/core/rbac/permission_groups.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
 import 'package:hotel_mobile_app/core/utils/currency_formatter.dart';
+import 'package:hotel_mobile_app/core/utils/date_formatter.dart';
 import 'package:hotel_mobile_app/core/widgets/luxury_refresh_indicator.dart';
 import 'package:hotel_mobile_app/core/widgets/status_badge.dart';
 import 'package:hotel_mobile_app/core/widgets/toast_helper.dart';
@@ -136,7 +138,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
               LuxuryErrorRetryCard(
                 key: const Key('admin_dashboard_error'),
                 buttonKey: const Key('admin_dashboard_retry_btn'),
-                title: 'Không thể tải dữ liệu Dashboard',
+                title: 'Không thể tải dữ liệu Tổng quan',
                 message: initialError,
                 onRetry: () =>
                     ref.read(adminNotificationsProvider.notifier).manualSync(),
@@ -242,12 +244,19 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
         'Đã tạo tệp báo cáo: $fileName',
         title: 'Xuất Excel Thành Công',
       );
-    } catch (err) {
+    } on ApiException catch (e) {
       if (!mounted) return;
       ToastHelper.error(
         context,
-        'Không thể xuất tệp Excel lúc này ($err).',
-        title: 'Xuất Excel Thất Bại',
+        e.message,
+        title: 'Xuất Excel thất bại',
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ToastHelper.error(
+        context,
+        'Không thể xuất tệp Excel lúc này. Vui lòng thử lại sau.',
+        title: 'Xuất Excel thất bại',
       );
     } finally {
       if (mounted) {
@@ -1366,7 +1375,7 @@ class _BookingSummaryRow extends StatelessWidget {
               ),
               const SizedBox(height: 2),
               Text(
-                'CCCD: $cccdText • ${booking.checkIn} → ${booking.checkOut}',
+                'CCCD: $cccdText • ${DateFormatter.formatRange(booking.checkIn, booking.checkOut)}',
                 style: const TextStyle(
                   color: AppColors.textMuted,
                   fontSize: 11.5,
@@ -1516,7 +1525,7 @@ class _EmptyPermissionCard extends StatelessWidget {
           ),
           SizedBox(height: 8),
           Text(
-            'Không có quyền hiển thị dữ liệu Dashboard',
+            'Không có quyền hiển thị dữ liệu Tổng quan',
             style: TextStyle(
               color: AppColors.navyDark,
               fontWeight: FontWeight.w700,

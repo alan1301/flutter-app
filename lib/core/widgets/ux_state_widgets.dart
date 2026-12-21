@@ -326,3 +326,84 @@ class LuxuryErrorRetryCard extends StatelessWidget {
     );
   }
 }
+
+/// Consistent luxury empty state card with optional action CTA.
+class LuxuryEmptyState extends StatelessWidget {
+  const LuxuryEmptyState({
+    super.key,
+    required this.icon,
+    required this.title,
+    this.description,
+    this.actionLabel,
+    this.actionIcon,
+    this.onAction,
+    this.buttonKey,
+  });
+
+  final IconData icon;
+  final String title;
+  final String? description;
+  final String? actionLabel;
+  final IconData? actionIcon;
+  final VoidCallback? onAction;
+  final Key? buttonKey;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceWhite,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.borderColor),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 56,
+            height: 56,
+            decoration: const BoxDecoration(
+              color: AppColors.backgroundLight,
+              shape: BoxShape.circle,
+            ),
+            alignment: Alignment.center,
+            child: Icon(icon, size: 28, color: AppColors.textMuted),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            title,
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  color: AppColors.navyDark,
+                  fontWeight: FontWeight.w700,
+                ),
+          ),
+          if (description != null && description!.trim().isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Text(
+              description!,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: AppColors.textSecondary,
+                fontSize: 13,
+                height: 1.45,
+              ),
+            ),
+          ],
+          if (actionLabel != null && onAction != null) ...[
+            const SizedBox(height: 16),
+            LuxuryButton(
+              key: buttonKey,
+              label: actionLabel!,
+              icon: actionIcon,
+              variant: LuxuryButtonVariant.outlineGold,
+              isSmall: true,
+              onPressed: onAction,
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}

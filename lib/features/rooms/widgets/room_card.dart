@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
 import 'package:hotel_mobile_app/core/theme/app_theme.dart';
 import 'package:hotel_mobile_app/core/utils/currency_formatter.dart';
+import 'package:hotel_mobile_app/core/utils/date_formatter.dart';
 import 'package:hotel_mobile_app/core/widgets/base64_image_view.dart';
 import 'package:hotel_mobile_app/core/widgets/brand_logo.dart';
 import 'package:hotel_mobile_app/core/widgets/luxury_button.dart';
@@ -405,7 +406,7 @@ class RoomCard extends StatelessWidget {
                           const SizedBox(width: 6),
                           Expanded(
                             child: Text(
-                              'Trống lại từ ${room.nextAvailableDate}',
+                              'Trống lại từ ${DateFormatter.formatDate(room.nextAvailableDate)}',
                               style: AppTheme.monoStyle(
                                 fontSize: 12,
                                 color: AppColors.onSurface,
@@ -476,7 +477,7 @@ class RoomCard extends StatelessWidget {
                           children: [
                             LuxuryButton(
                               key: Key('room_suggest_date_btn_${room.id}'),
-                              label: 'Đổi ${room.nextAvailableDate!.substring(5)}',
+                              label: 'Đổi ${DateFormatter.formatShortDayMonth(room.nextAvailableDate)}',
                               icon: Icons.event_repeat_rounded,
                               variant: LuxuryButtonVariant.gold,
                               isSmall: true,

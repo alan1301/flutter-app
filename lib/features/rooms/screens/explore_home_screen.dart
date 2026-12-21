@@ -6,6 +6,7 @@ import 'package:hotel_mobile_app/core/router/app_router.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
 import 'package:hotel_mobile_app/core/theme/app_theme.dart';
 import 'package:hotel_mobile_app/core/utils/avatar_helper.dart';
+import 'package:hotel_mobile_app/core/utils/date_formatter.dart';
 import 'package:hotel_mobile_app/core/widgets/base64_image_view.dart';
 import 'package:hotel_mobile_app/core/widgets/brand_logo.dart';
 import 'package:hotel_mobile_app/core/widgets/luxury_button.dart';
@@ -168,7 +169,7 @@ class _ExploreHomeScreenState extends ConsumerState<ExploreHomeScreen> {
     });
     ToastHelper.info(
       context,
-      'Đã chuyển lịch tìm kiếm sang ${updated.checkIn} → ${updated.checkOut}.',
+      'Đã chuyển lịch tìm kiếm sang ${DateFormatter.formatRange(updated.checkIn, updated.checkOut)}.',
       title: 'Đã cập nhật ngày gợi ý',
     );
   }
@@ -391,7 +392,7 @@ class _ExploreHomeScreenState extends ConsumerState<ExploreHomeScreen> {
               ),
               const SizedBox(width: 6),
               Text(
-                '${filter.checkIn} → ${filter.checkOut} ($nights đêm) · ${filter.guests} khách',
+                '${DateFormatter.formatRange(filter.checkIn, filter.checkOut)} ($nights đêm) · ${filter.guests} khách',
                 style: AppTheme.monoStyle(
                   fontSize: 11.5,
                   color: AppColors.onSurface,
@@ -564,14 +565,14 @@ class _ExploreHomeScreenState extends ConsumerState<ExploreHomeScreen> {
                       final checkInField = _DateSelectorField(
                         key: const Key('explore_checkin_field'),
                         label: 'Ngày nhận phòng',
-                        value: _draftCheckIn,
+                        value: DateFormatter.formatDate(_draftCheckIn),
                         icon: Icons.event_available_rounded,
                         onTap: () => _pickDate(isCheckIn: true),
                       );
                       final checkOutField = _DateSelectorField(
                         key: const Key('explore_checkout_field'),
                         label: 'Ngày trả phòng',
-                        value: _draftCheckOut,
+                        value: DateFormatter.formatDate(_draftCheckOut),
                         icon: Icons.event_busy_rounded,
                         onTap: () => _pickDate(isCheckIn: false),
                       );

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:hotel_mobile_app/core/router/app_router.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
 import 'package:hotel_mobile_app/core/utils/avatar_helper.dart';
+import 'package:hotel_mobile_app/core/utils/date_formatter.dart';
 import 'package:hotel_mobile_app/core/utils/form_validators.dart';
 import 'package:hotel_mobile_app/core/widgets/base64_image_view.dart';
 import 'package:hotel_mobile_app/core/widgets/luxury_button.dart';
@@ -13,7 +14,6 @@ import 'package:hotel_mobile_app/features/auth/auth_provider.dart';
 import 'package:hotel_mobile_app/features/auth/auth_repository.dart';
 import 'package:hotel_mobile_app/features/auth/widgets/cccd_upload_picker.dart';
 import 'package:hotel_mobile_app/models/user_model.dart';
-import 'package:intl/intl.dart';
 
 /// User profile & CCCD verification screen supporting standalone route and tab embedding.
 class ProfileScreen extends ConsumerStatefulWidget {
@@ -80,7 +80,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     _emailController.text = (user.email != null && user.email!.isNotEmpty)
         ? user.email!
         : user.username;
-    _dobController.text = user.dob ?? '';
+    _dobController.text = DateFormatter.formatDate(user.dob, fallback: '');
     _gender = _genderOptions.contains(user.gender) ? user.gender! : 'Nam';
     _nationalityController.text =
         (user.nationality != null && user.nationality!.trim().isNotEmpty)
@@ -88,7 +88,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             : 'Việt Nam';
     _addressController.text = user.address ?? '';
     _cccdController.text = user.cccd ?? '';
-    _cccdDateController.text = user.cccdDate ?? '';
+    _cccdDateController.text =
+        DateFormatter.formatDate(user.cccdDate, fallback: '');
     _cccdPlaceController.text = user.cccdPlace ?? '';
     _cccdFrontBase64 = user.cccdFront;
     _cccdBackBase64 = user.cccdBack;
@@ -99,7 +100,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     required DateTime initialDate,
     required DateTime firstDate,
   }) async {
-    final parsed = DateTime.tryParse(controller.text.trim());
+    final parsed = DateFormatter.tryParseFlexible(controller.text);
     final now = DateTime.now();
     final safeInitial = parsed != null &&
             !parsed.isBefore(firstDate) &&
@@ -126,7 +127,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     );
     if (picked != null && mounted) {
       setState(() {
-        controller.text = DateFormat('yyyy-MM-dd').format(picked);
+        controller.text = DateFormatter.formatDateObj(picked);
       });
     }
   }
@@ -139,12 +140,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     final payload = ProfileUpdatePayload(
       fullName: _fullNameController.text,
       phone: _phoneController.text,
-      dob: _dobController.text,
+      dob: DateFormatter.toIsoDate(_dobController.text),
       gender: _gender,
       nationality: _nationalityController.text,
       address: _addressController.text,
       cccd: _cccdController.text,
-      cccdDate: _cccdDateController.text,
+      cccdDate: DateFormatter.toIsoDate(_cccdDateController.text),
       cccdPlace: _cccdPlaceController.text,
       cccdFront: _cccdFrontBase64,
       cccdBack: _cccdBackBase64,
@@ -171,7 +172,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         return AlertDialog(
           title: const Text('Xác nhận đăng xuất'),
           content: const Text(
-            'Bạn có chắc chắn muốn đăng xuất khỏi tài khoản Grand Hotel?',
+            'Quý khách có chắc chắn muốn đăng xuất khỏi tài khoản Grand Hotel?',
           ),
           actions: [
             TextButton(
@@ -365,7 +366,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                 ),
                                 decoration: const InputDecoration(
                                   labelText: 'Ngày sinh',
-                                  hintText: 'YYYY-MM-DD',
+                                  hintText: 'dd/MM/yyyy',
                                   prefixIcon: Icon(
                                     Icons.calendar_today_outlined,
                                     color: AppColors.goldDark,
@@ -469,7 +470,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                           ),
                           decoration: const InputDecoration(
                             labelText: 'Ngày cấp CCCD',
-                            hintText: 'YYYY-MM-DD',
+                            hintText: 'dd/MM/yyyy',
                             prefixIcon: Icon(
                               Icons.event_available_outlined,
                               color: AppColors.goldDark,

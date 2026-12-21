@@ -297,7 +297,7 @@ class ExcelExportService {
   }
 
   String _formatGrowthCell(double current, double previous) {
-    if (previous <= 0) return 'N/A';
+    if (previous <= 0) return '—';
     final pct = ((current - previous) / previous) * 100;
     return '${pct.toStringAsFixed(1)}%';
   }

@@ -9,6 +9,7 @@ import 'package:hotel_mobile_app/core/router/app_router.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
 import 'package:hotel_mobile_app/core/theme/app_theme.dart';
 import 'package:hotel_mobile_app/core/utils/currency_formatter.dart';
+import 'package:hotel_mobile_app/core/utils/date_formatter.dart';
 import 'package:hotel_mobile_app/core/utils/vietqr_helper.dart';
 import 'package:hotel_mobile_app/core/widgets/base64_image_view.dart';
 import 'package:hotel_mobile_app/core/widgets/luxury_button.dart';
@@ -21,7 +22,6 @@ import 'package:hotel_mobile_app/features/rooms/rooms_provider.dart';
 import 'package:hotel_mobile_app/models/booking_model.dart';
 import 'package:hotel_mobile_app/models/room_model.dart';
 import 'package:hotel_mobile_app/models/transaction_model.dart';
-import 'package:intl/intl.dart';
 
 /// Full booking detail view in Architectural Light Luxury displaying guest identity,
 /// room & stay dates, hold expiry countdown/resume QR, add-ons, payment summary, and cancellation.
@@ -411,7 +411,10 @@ class _BookingDetailScreenState extends ConsumerState<BookingDetailScreen> {
                   value: _valueOrDash(booking.phone),
                 ),
                 if (booking.dob != null && booking.dob!.trim().isNotEmpty)
-                  _InfoRow(label: 'Ngày sinh', value: booking.dob!.trim()),
+                  _InfoRow(
+                    label: 'Ngày sinh',
+                    value: DateFormatter.formatDate(booking.dob),
+                  ),
                 _InfoRow(
                   label: 'Số CCCD / Hộ chiếu',
                   value: _valueOrDash(booking.cccd),
@@ -420,7 +423,7 @@ class _BookingDetailScreenState extends ConsumerState<BookingDetailScreen> {
                     booking.cccdDate!.trim().isNotEmpty)
                   _InfoRow(
                     label: 'Ngày cấp CCCD',
-                    value: booking.cccdDate!.trim(),
+                    value: DateFormatter.formatDate(booking.cccdDate),
                   ),
                 if (booking.cccdPlace != null &&
                     booking.cccdPlace!.trim().isNotEmpty)
@@ -481,8 +484,14 @@ class _BookingDetailScreenState extends ConsumerState<BookingDetailScreen> {
                       ? 'Phòng ${booking.roomId} - ${booking.roomName!.trim()}'
                       : 'Phòng ${booking.roomId}',
                 ),
-                _InfoRow(label: 'Ngày nhận phòng', value: booking.checkIn),
-                _InfoRow(label: 'Ngày trả phòng', value: booking.checkOut),
+                _InfoRow(
+                  label: 'Ngày nhận phòng',
+                  value: DateFormatter.formatDate(booking.checkIn),
+                ),
+                _InfoRow(
+                  label: 'Ngày trả phòng',
+                  value: DateFormatter.formatDate(booking.checkOut),
+                ),
                 _InfoRow(
                   label: 'Số đêm lưu trú',
                   value: '${booking.nights} đêm',
@@ -686,7 +695,7 @@ class _BookingDetailScreenState extends ConsumerState<BookingDetailScreen> {
               booking.createdAt!.trim().isNotEmpty) ...[
             const SizedBox(height: 8),
             Text(
-              'Ngày tạo đơn: ${booking.createdAt!.trim()}',
+              'Ngày tạo đơn: ${DateFormatter.formatDateTimeString(booking.createdAt)}',
               style: const TextStyle(
                 color: AppColors.onSurfaceMuted,
                 fontSize: 12.5,
@@ -712,7 +721,7 @@ class _BookingDetailScreenState extends ConsumerState<BookingDetailScreen> {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      'Giữ chỗ đến ${DateFormat('HH:mm:ss dd/MM').format(booking.holdExpiresAt!.toLocal())}. Vui lòng hoàn tất chuyển khoản VietQR.',
+                      'Giữ chỗ đến ${DateFormatter.formatDateTime(booking.holdExpiresAt)}. Vui lòng hoàn tất chuyển khoản VietQR.',
                       style: const TextStyle(
                         color: AppColors.statusInfoText,
                         fontSize: 12.5,

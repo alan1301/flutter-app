@@ -106,7 +106,7 @@ class _AdminPermissionsScreenState
       builder: (dialogCtx) => AlertDialog(
         title: const Text('Xác nhận xóa vai trò'),
         content: Text(
-          'Bạn có chắc chắn muốn xóa vai trò "${role.name}" (${role.id})? '
+          'Bạn có chắc chắn muốn xóa vai trò "${role.name}"? '
           'Thao tác sẽ bị từ chối nếu còn nhân sự đang sử dụng vai trò này.',
         ),
         actions: [
@@ -131,7 +131,7 @@ class _AdminPermissionsScreenState
       setState(() => _selectedRoleId = null);
       ToastHelper.info(
         context,
-        'Đã xóa vai trò ${role.id} khỏi hệ thống.',
+        'Đã xóa vai trò "${role.name}" khỏi hệ thống.',
         title: 'Đã xóa vai trò',
       );
     } else {
@@ -193,8 +193,15 @@ class _AdminPermissionsScreenState
                     ref.read(rolesProvider.notifier).loadRoles(force: true),
               )
             else if (roles.isEmpty || selectedRole == null)
-              _EmptyRolesCard(
-                onRetry: () =>
+              LuxuryEmptyState(
+                key: const Key('admin_permissions_empty'),
+                icon: Icons.admin_panel_settings_outlined,
+                title: 'Chưa có cấu hình vai trò',
+                description:
+                    'Chưa tải được danh sách vai trò phân quyền từ máy chủ.',
+                actionLabel: 'Tải lại',
+                actionIcon: Icons.refresh_rounded,
+                onAction: () =>
                     ref.read(rolesProvider.notifier).loadRoles(force: true),
               )
             else ...[
@@ -532,20 +539,7 @@ class _SelectedRoleSummaryCard extends StatelessWidget {
                   ),
                 ),
               ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  role.id,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: AppColors.textMuted,
-                    fontSize: 11.5,
-                    fontFamily: 'monospace',
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
+              const Spacer(),
               Text(
                 '$enabledCount/$totalCount quyền',
                 style: const TextStyle(
@@ -683,48 +677,6 @@ class _PermissionGroupCard extends StatelessWidget {
         ),
       ),
       onChanged: isDisabled ? null : (_) => onToggle(perm.key),
-    );
-  }
-}
-
-class _EmptyRolesCard extends StatelessWidget {
-  const _EmptyRolesCard({required this.onRetry});
-
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceWhite,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.borderColor),
-      ),
-      child: Column(
-        children: [
-          const Icon(
-            Icons.admin_panel_settings_outlined,
-            size: 42,
-            color: AppColors.textMuted,
-          ),
-          const SizedBox(height: 10),
-          const Text(
-            'Chưa tải được cấu hình vai trò',
-            style: TextStyle(
-              color: AppColors.navyDark,
-              fontSize: 15,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          const SizedBox(height: 10),
-          OutlinedButton.icon(
-            onPressed: onRetry,
-            icon: const Icon(Icons.refresh_rounded, size: 18),
-            label: const Text('Tải lại từ Server'),
-          ),
-        ],
-      ),
     );
   }
 }

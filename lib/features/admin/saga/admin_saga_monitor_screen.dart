@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
 import 'package:hotel_mobile_app/core/theme/app_theme.dart';
+import 'package:hotel_mobile_app/core/utils/date_formatter.dart';
+import 'package:hotel_mobile_app/core/utils/display_formatter.dart';
 import 'package:hotel_mobile_app/core/widgets/luxury_button.dart';
 import 'package:hotel_mobile_app/core/widgets/luxury_refresh_indicator.dart';
 import 'package:hotel_mobile_app/core/widgets/status_badge.dart';
@@ -12,7 +14,6 @@ import 'package:hotel_mobile_app/features/admin/shell/admin_context_provider.dar
 import 'package:hotel_mobile_app/features/rooms/rooms_provider.dart';
 import 'package:hotel_mobile_app/models/booking_saga_model.dart';
 import 'package:hotel_mobile_app/models/room_model.dart';
-import 'package:intl/intl.dart';
 
 /// Admin screen for monitoring distributed booking Saga executions and compensations.
 class AdminSagaMonitorScreen extends ConsumerStatefulWidget {
@@ -27,9 +28,9 @@ class _AdminSagaMonitorScreenState
     extends ConsumerState<AdminSagaMonitorScreen> {
   static const List<({String value, String label})> _filterChips = [
     (value: 'ALL', label: 'Tất cả'),
-    (value: 'COMPLETED', label: 'COMPLETED'),
-    (value: 'AWAITING_PAYMENT', label: 'AWAITING_PAYMENT'),
-    (value: 'COMPENSATED', label: 'COMPENSATED'),
+    (value: 'COMPLETED', label: 'Hoàn tất'),
+    (value: 'AWAITING_PAYMENT', label: 'Chờ thanh toán'),
+    (value: 'COMPENSATED', label: 'Đã hoàn tác'),
   ];
 
   final _searchController = TextEditingController();
@@ -67,7 +68,7 @@ class _AdminSagaMonitorScreenState
     if (target == null) {
       ToastHelper.warning(
         context,
-        'Vui lòng chọn rõ một phòng thử nghiệm trước khi chạy mô phỏng Rollback.',
+        'Vui lòng chọn một phòng thử nghiệm trước khi chạy mô phỏng hoàn tác.',
         title: 'Chưa chọn phòng thử nghiệm',
       );
       return;
@@ -76,9 +77,9 @@ class _AdminSagaMonitorScreenState
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogCtx) => AlertDialog(
-        title: const Text('Cảnh báo mô phỏng lỗi Saga'),
+        title: const Text('Xác nhận mô phỏng hoàn tác giao dịch'),
         content: Text(
-          'Hệ thống sẽ tạo một giao dịch mô phỏng lỗi thanh toán và tự động rollback trên Phòng ${target!.id} (${target.name}). Bạn có chắc muốn tiếp tục?',
+          'Hệ thống sẽ tạo một giao dịch mô phỏng lỗi thanh toán và tự động hoàn tác trên Phòng ${target!.id} (${target.name}). Bạn có chắc chắn muốn tiếp tục?',
         ),
         actions: [
           TextButton(
@@ -104,7 +105,7 @@ class _AdminSagaMonitorScreenState
     ToastHelper.warning(
       context,
       res.message,
-      title: 'Saga Compensation đã kích hoạt',
+      title: 'Đã kích hoạt hoàn tác giao dịch',
     );
   }
 
@@ -171,7 +172,7 @@ class _AdminSagaMonitorScreenState
                 valueColor: AppColors.statusInfoText,
               ),
               _SagaKpiCard(
-                label: 'Đã bù trừ / Rollback',
+                label: 'Đã hoàn tác / Thất bại',
                 value: '$compensatedCount',
                 valueColor: AppColors.statusPendingText,
               ),
@@ -183,7 +184,7 @@ class _AdminSagaMonitorScreenState
             controller: _searchController,
             onChanged: (val) => setState(() => _searchQuery = val),
             decoration: InputDecoration(
-              hintText: 'Tìm theo mã SAGA-..., BK-..., số phòng hoặc loại saga...',
+              hintText: 'Tìm theo mã giao dịch, mã đơn, số phòng...',
               prefixIcon: const Icon(
                 Icons.search_rounded,
                 size: 20,
@@ -316,7 +317,7 @@ class _AdminSagaMonitorScreenState
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
-              'Kiểm thử Saga Compensation (SysAdmin)',
+              'Kiểm thử hoàn tác giao dịch (Quản trị hệ thống)',
               style: TextStyle(
                 color: AppColors.onSurface,
                 fontSize: 13.5,
@@ -357,7 +358,7 @@ class _AdminSagaMonitorScreenState
             const SizedBox(height: 10),
             LuxuryButton(
               key: const Key('saga_demo_rollback_btn'),
-              label: 'Demo lỗi & Saga Rollback',
+              label: 'Mô phỏng hoàn tác giao dịch',
               icon: Icons.replay_rounded,
               variant: LuxuryButtonVariant.danger,
               isLoading: isSimulating,
@@ -467,7 +468,7 @@ class _SagaAccordionCard extends StatelessWidget {
                     children: [
                       Expanded(
                         child: Text(
-                          '${saga.id} · ${saga.sagaType}',
+                          '${DisplayFormatter.friendlyCode(saga.id, prefix: 'GD')} · ${saga.displaySagaType}',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: AppTheme.monoStyle(
@@ -490,7 +491,7 @@ class _SagaAccordionCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    'Đơn ${saga.bookingId} · Phòng ${saga.roomId} · ${saga.checkIn} → ${saga.checkOut}',
+                    'Đơn ${DisplayFormatter.friendlyCode(saga.bookingId, prefix: 'BK')} · Phòng ${saga.roomId} · ${DateFormatter.formatRange(saga.checkIn, saga.checkOut)}',
                     style: AppTheme.monoStyle(
                       fontSize: 11.5,
                       color: AppColors.onSurfaceMuted,
@@ -498,7 +499,7 @@ class _SagaAccordionCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    '${saga.steps.length} bước · $durLabel${saga.createdAt != null ? ' · ${DateFormat('HH:mm:ss dd/MM').format(saga.createdAt!.toLocal())}' : ''}',
+                    '${saga.steps.length} bước · $durLabel${saga.createdAt != null ? ' · ${DateFormatter.formatDateTime(saga.createdAt)}' : ''}',
                     style: AppTheme.monoStyle(
                       fontSize: 11,
                       color: AppColors.onSurfaceSubtle,
@@ -536,10 +537,11 @@ class _SagaAccordionCard extends StatelessWidget {
                     const SizedBox(height: 10),
                   ],
                   Text(
-                    'Bước hiện tại: ${saga.currentStep}${saga.idempotencyKey != null ? ' · Key: ${saga.idempotencyKey}' : ''}',
-                    style: AppTheme.monoStyle(
-                      fontSize: 11,
+                    'Bước hiện tại: ${saga.displayCurrentStep}',
+                    style: const TextStyle(
+                      fontSize: 12,
                       color: AppColors.onSurfaceMuted,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
                   const SizedBox(height: 10),
@@ -600,9 +602,9 @@ class _SagaStepRow extends StatelessWidget {
                   borderRadius: BorderRadius.circular(4),
                 ),
                 child: Text(
-                  step.action,
-                  style: AppTheme.monoStyle(
-                    fontSize: 10,
+                  step.displayAction,
+                  style: TextStyle(
+                    fontSize: 10.5,
                     color: actionText,
                     fontWeight: FontWeight.w700,
                   ),

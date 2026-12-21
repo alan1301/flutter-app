@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
 import 'package:hotel_mobile_app/core/theme/app_theme.dart';
 import 'package:hotel_mobile_app/core/utils/currency_formatter.dart';
+import 'package:hotel_mobile_app/core/utils/date_formatter.dart';
 import 'package:hotel_mobile_app/core/widgets/luxury_button.dart';
 import 'package:hotel_mobile_app/core/widgets/status_badge.dart';
 import 'package:hotel_mobile_app/models/booking_model.dart';
-import 'package:intl/intl.dart';
 import 'package:shimmer/shimmer.dart';
 
 /// Architectural Light Luxury customer booking summary card displaying status, stay dates,
@@ -24,10 +24,7 @@ class BookingCard extends StatelessWidget {
   final VoidCallback? onResumeQrPressed;
   final VoidCallback? onCancelHoldPressed;
 
-  String _formatHoldExpiry(DateTime dt) {
-    final local = dt.toLocal();
-    return DateFormat('HH:mm:ss dd/MM').format(local);
-  }
+  String _formatHoldExpiry(DateTime dt) => DateFormatter.formatDateTime(dt);
 
   @override
   Widget build(BuildContext context) {
@@ -127,7 +124,7 @@ class BookingCard extends StatelessWidget {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      '${booking.checkIn} → ${booking.checkOut} (${booking.nights} đêm)',
+                      '${DateFormatter.formatRange(booking.checkIn, booking.checkOut)} (${booking.nights} đêm)',
                       style: AppTheme.monoStyle(
                         fontSize: 12.5,
                         color: AppColors.onSurfaceMuted,

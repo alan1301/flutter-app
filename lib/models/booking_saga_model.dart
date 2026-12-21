@@ -8,11 +8,35 @@ const Map<String, String> kSagaStepLabelsVi = {
   'SYNC_ROOM_STATUS': 'Đồng bộ trạng thái phòng',
   'VALIDATE_HOLD': 'Kiểm tra giữ chỗ còn hiệu lực',
   'CONFIRM_PAYMENT_TX': 'Ghi nhận giao dịch VietQR',
-  'CONFIRM_LOCKS': 'Chuyển khóa sang xác nhận (CONFIRMED)',
+  'CONFIRM_PAYMENT': 'Xác nhận thanh toán cọc',
+  'CONFIRM_LOCKS': 'Chốt khóa đêm phòng',
   'UPDATE_BOOKING_STATUS': 'Cập nhật đơn → Chờ check-in',
-  'COMPENSATE_PAYMENT': 'Bù trừ hủy giao dịch chờ thanh toán',
-  'CANCEL_BOOKING_RECORD': 'Cập nhật trạng thái hủy / hết hạn đơn',
-  'RELEASE_LOCKS': 'Giải phóng khóa đêm phòng',
+  'COMPENSATE_PAYMENT': 'Hoàn tác: Hủy giao dịch chờ thanh toán',
+  'CANCEL_BOOKING_RECORD': 'Hoàn tác: Cập nhật hủy / hết hạn đơn',
+  'RELEASE_LOCKS': 'Hoàn tác: Giải phóng khóa đêm phòng',
+  'ACQUIRE_ROOM_NIGHTS': 'Khóa lịch đêm phòng',
+  'INIT_PAYMENT': 'Khởi tạo thanh toán VietQR',
+  'SYNC_AND_NOTIFY': 'Đồng bộ trạng thái & Gửi thông báo',
+  'COMPENSATE_BOOKING': 'Hoàn tác: Đánh dấu đơn thất bại / hủy',
+  'COMPENSATE_ROOM_NIGHTS': 'Hoàn tác: Giải phóng đêm phòng đã khóa',
+  'RELEASE_ROOM_NIGHTS': 'Giải phóng khóa đêm phòng',
+};
+
+/// Vietnamese display names for Saga orchestration types.
+const Map<String, String> kSagaTypeLabelsVi = {
+  'CREATE_BOOKING': 'Tạo đơn đặt phòng',
+  'ONLINE_VIETQR_BOOKING': 'Đặt phòng trực tuyến VietQR',
+  'DIRECT_BOOKING': 'Đặt phòng trực tiếp',
+  'CONFIRM_PAYMENT': 'Xác nhận thanh toán',
+  'CANCEL_BOOKING': 'Hủy đơn đặt phòng',
+  'EXPIRE_HOLD': 'Hết hạn giữ chỗ',
+  'CHANGE_ROOM': 'Đổi phòng lưu trú',
+};
+
+/// Vietnamese display names for Saga step execution directions.
+const Map<String, String> kSagaStepActionLabelsVi = {
+  'FORWARD': 'Thực thi',
+  'COMPENSATE': 'Hoàn tác',
 };
 
 /// Single step entry inside `BookingSaga.steps[]`.
@@ -42,6 +66,8 @@ class SagaStepLog {
   final DateTime? timestamp;
 
   String get displayLabel => kSagaStepLabelsVi[stepName] ?? stepName;
+  String get displayAction =>
+      kSagaStepActionLabelsVi[action.toUpperCase()] ?? action;
   bool get isCompensate => action.toUpperCase() == 'COMPENSATE';
 }
 
@@ -106,6 +132,11 @@ class BookingSagaModel {
   final List<SagaStepLog> steps;
   final DateTime? createdAt;
   final DateTime? updatedAt;
+
+  String get displaySagaType =>
+      kSagaTypeLabelsVi[sagaType.toUpperCase()] ?? sagaType;
+  String get displayCurrentStep =>
+      kSagaStepLabelsVi[currentStep] ?? currentStep;
 
   int? get durationMs {
     if (createdAt == null || updatedAt == null) return null;

@@ -26,6 +26,36 @@ class StatusBadge extends StatelessWidget {
     this.compact = false,
   });
 
+  /// Maps English or raw backend status keys to natural Vietnamese UI labels.
+  static String localizeStatus(String status) {
+    final trimmed = status.trim();
+    return switch (trimmed.toLowerCase()) {
+      'available' || 'ready' => 'Còn trống',
+      'occupied' => 'Đang thuê',
+      'checked_in' || 'checked in' => 'Đã check-in',
+      'booked' => 'Đã kín lịch',
+      'reserved' => 'Đã đặt',
+      'pending' => 'Chờ xác nhận',
+      'confirmed' => 'Đã xác nhận',
+      'held' => 'Đang giữ chỗ',
+      'completed' => 'Hoàn tất',
+      'awaiting_payment' => 'Chờ thanh toán',
+      'compensated' => 'Đã hoàn tác',
+      'compensating' => 'Đang hoàn tác',
+      'failed' => 'Thất bại',
+      'started' => 'Đang khởi chạy',
+      'cleaning' => 'Đang dọn',
+      'maintenance' => 'Bảo trì',
+      'active' || 'online' => 'Hoạt động',
+      'locked' || 'inactive' => 'Đã khóa',
+      'cancelled' => 'Đã hủy',
+      'paid' => 'Đã thanh toán',
+      'deposit' || 'deposited' => 'Đặt cọc',
+      'verified' => 'Đã xác minh',
+      _ => trimmed,
+    };
+  }
+
   /// Creates a [StatusBadge] by mapping Vietnamese or English backend status strings.
   factory StatusBadge.fromStatus(
     String status, {
@@ -91,7 +121,7 @@ class StatusBadge extends StatelessWidget {
 
     return StatusBadge(
       key: key,
-      label: status,
+      label: localizeStatus(status),
       type: resolvedType,
       showDot: showDot,
       compact: compact,

@@ -12,6 +12,21 @@ void main() {
       expect(CurrencyFormatter.formatVND(-500000), '-500.000 ₫');
     });
 
+    test('handles NaN and Infinity safely without throwing UnsupportedError', () {
+      expect(CurrencyFormatter.formatVND(double.nan), '0 ₫');
+      expect(CurrencyFormatter.formatVND(double.infinity), '0 ₫');
+      expect(CurrencyFormatter.formatVND(double.negativeInfinity), '0 ₫');
+      expect(CurrencyFormatter.formatNumber(double.nan), '0');
+      expect(CurrencyFormatter.formatNumber(double.infinity), '0');
+      expect(CurrencyFormatter.formatNumber(double.negativeInfinity), '0');
+      expect(CurrencyFormatter.formatCompactVND(double.nan), '0 ₫');
+      expect(CurrencyFormatter.formatCompactVND(double.infinity), '0 ₫');
+      expect(
+        CurrencyFormatter.formatCompactVND(double.negativeInfinity),
+        '0 ₫',
+      );
+    });
+
     test('formatCompactVND formats millions and billions cleanly', () {
       expect(CurrencyFormatter.formatCompactVND(1500000), '1.5Tr');
       expect(CurrencyFormatter.formatCompactVND(2000000000), '2Tỷ');

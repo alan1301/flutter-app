@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
+import 'package:hotel_mobile_app/core/utils/date_formatter.dart';
 import 'package:hotel_mobile_app/core/widgets/base64_image_view.dart';
 import 'package:hotel_mobile_app/core/widgets/luxury_button.dart';
 import 'package:hotel_mobile_app/models/booking_model.dart';
@@ -253,7 +254,10 @@ class CccdViewerSheet extends StatelessWidget {
                       Expanded(
                         child: _IdentityField(
                           label: 'NGÀY SINH',
-                          value: _valOrDash(booking.dob),
+                          value: DateFormatter.formatDate(
+                            booking.dob,
+                            fallback: '---',
+                          ),
                         ),
                       ),
                     ],
@@ -265,7 +269,10 @@ class CccdViewerSheet extends StatelessWidget {
                       Expanded(
                         child: _IdentityField(
                           label: 'NGÀY CẤP',
-                          value: _valOrDash(booking.cccdDate),
+                          value: DateFormatter.formatDate(
+                            booking.cccdDate,
+                            fallback: '---',
+                          ),
                         ),
                       ),
                       const SizedBox(width: 12),

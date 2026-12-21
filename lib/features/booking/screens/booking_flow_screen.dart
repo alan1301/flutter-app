@@ -10,9 +10,11 @@ import 'package:hotel_mobile_app/core/theme/app_colors.dart';
 import 'package:hotel_mobile_app/core/theme/app_theme.dart';
 import 'package:hotel_mobile_app/core/utils/booking_price_calculator.dart';
 import 'package:hotel_mobile_app/core/utils/currency_formatter.dart';
+import 'package:hotel_mobile_app/core/utils/date_formatter.dart';
 import 'package:hotel_mobile_app/core/utils/form_validators.dart';
 import 'package:hotel_mobile_app/core/widgets/luxury_button.dart';
 import 'package:hotel_mobile_app/core/widgets/toast_helper.dart';
+import 'package:hotel_mobile_app/core/widgets/ux_state_widgets.dart';
 import 'package:hotel_mobile_app/features/admin/ledger/transactions_provider.dart';
 import 'package:hotel_mobile_app/features/admin/shell/admin_context_provider.dart';
 import 'package:hotel_mobile_app/features/auth/auth_provider.dart';
@@ -112,8 +114,9 @@ class _BookingFlowScreenState extends ConsumerState<BookingFlowScreen> {
         _customerNameController.text = user.displayName.toUpperCase();
         _phoneController.text = user.phone ?? '';
         _cccdController.text = user.cccd ?? '';
-        _dobController.text = user.dob ?? '';
-        _cccdDateController.text = user.cccdDate ?? '';
+        _dobController.text = DateFormatter.formatDate(user.dob, fallback: '');
+        _cccdDateController.text =
+            DateFormatter.formatDate(user.cccdDate, fallback: '');
         _cccdPlaceController.text = user.cccdPlace ?? '';
         _cccdFrontBase64 = user.cccdFront;
         _cccdBackBase64 = user.cccdBack;
@@ -238,7 +241,7 @@ class _BookingFlowScreenState extends ConsumerState<BookingFlowScreen> {
   }) async {
     final now = DateTime.now();
     final firstDate = DateTime(1920, 1, 1);
-    final parsed = DateTime.tryParse(controller.text.trim());
+    final parsed = DateFormatter.tryParseFlexible(controller.text);
     final safeInitial =
         parsed != null && !parsed.isBefore(firstDate) && !parsed.isAfter(now)
             ? parsed
@@ -263,7 +266,7 @@ class _BookingFlowScreenState extends ConsumerState<BookingFlowScreen> {
     );
     if (picked != null && mounted) {
       setState(() {
-        controller.text = RoomsFilter.formatIsoDate(picked);
+        controller.text = DateFormatter.formatDateObj(picked);
       });
     }
   }
@@ -279,7 +282,7 @@ class _BookingFlowScreenState extends ConsumerState<BookingFlowScreen> {
     });
     ToastHelper.info(
       context,
-      'Đã chuyển ngày sang $nextAvailableDate → $nextCheckOut ($nights đêm).',
+      'Đã chuyển ngày sang ${DateFormatter.formatRange(nextAvailableDate, nextCheckOut)} ($nights đêm).',
       title: 'Cập nhật ngày nhận phòng',
     );
   }
@@ -344,9 +347,9 @@ class _BookingFlowScreenState extends ConsumerState<BookingFlowScreen> {
       customerName: _customerNameController.text.trim().toUpperCase(),
       phone: _phoneController.text.trim(),
       cccd: _cccdController.text.trim(),
-      cccdDate: _cccdDateController.text.trim(),
+      cccdDate: DateFormatter.toIsoDate(_cccdDateController.text),
       cccdPlace: _cccdPlaceController.text.trim(),
-      dob: _dobController.text.trim(),
+      dob: DateFormatter.toIsoDate(_dobController.text),
       cccdFront: _cccdFrontBase64,
       cccdBack: _cccdBackBase64,
       roomId: room.id,
@@ -490,7 +493,8 @@ class _BookingFlowScreenState extends ConsumerState<BookingFlowScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final allRooms = ref.watch(roomsProvider.select((s) => s.rooms));
+    final roomsState = ref.watch(roomsProvider);
+    final allRooms = roomsState.rooms;
     final room = _resolveActiveRoom(allRooms);
     if (room == null) {
       return Scaffold(
@@ -500,15 +504,33 @@ class _BookingFlowScreenState extends ConsumerState<BookingFlowScreen> {
             widget.args.isWalkIn ? 'ĐẶT PHÒNG WALK-IN' : 'XÁC NHẬN ĐẶT PHÒNG',
           ),
         ),
-        body: const Center(
-          child: Padding(
-            padding: EdgeInsets.all(24),
-            child: Text(
-              'Hiện chưa có phòng khả dụng để thực hiện đặt phòng.',
-              textAlign: TextAlign.center,
-              style: TextStyle(color: AppColors.onSurfaceMuted, fontSize: 15),
-            ),
-          ),
+        body: Center(
+          child: roomsState.isLoading && !roomsState.hasLoaded
+              ? const CircularProgressIndicator(color: AppColors.primary)
+              : roomsState.errorMessage != null
+                  ? Padding(
+                      padding: const EdgeInsets.all(20),
+                      child: LuxuryErrorRetryCard(
+                        key: const Key('booking_flow_rooms_error'),
+                        buttonKey: const Key('booking_flow_rooms_retry_btn'),
+                        title: 'Không thể tải danh sách phòng',
+                        message: roomsState.errorMessage!,
+                        onRetry: () => ref
+                            .read(roomsProvider.notifier)
+                            .loadRooms(force: true),
+                      ),
+                    )
+                  : const Padding(
+                      padding: EdgeInsets.all(24),
+                      child: Text(
+                        'Hiện chưa có phòng khả dụng để thực hiện đặt phòng.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: AppColors.onSurfaceMuted,
+                          fontSize: 15,
+                        ),
+                      ),
+                    ),
         ),
       );
     }
@@ -538,6 +560,61 @@ class _BookingFlowScreenState extends ConsumerState<BookingFlowScreen> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
           children: [
+            if (roomsState.errorMessage != null) ...[
+              Container(
+                key: const Key('booking_flow_rooms_error_banner'),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 10,
+                ),
+                decoration: BoxDecoration(
+                  color: AppColors.dangerLight,
+                  borderRadius: BorderRadius.circular(AppColors.radiusControl),
+                  border: Border.all(
+                    color: AppColors.danger.withValues(alpha: 0.45),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.wifi_off_rounded,
+                      size: 18,
+                      color: AppColors.dangerDark,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        roomsState.errorMessage!,
+                        style: const TextStyle(
+                          color: AppColors.dangerDark,
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    TextButton(
+                      key: const Key('booking_flow_rooms_banner_retry_btn'),
+                      onPressed: roomsState.isLoading
+                          ? null
+                          : () => ref
+                              .read(roomsProvider.notifier)
+                              .loadRooms(force: true),
+                      style: TextButton.styleFrom(
+                        foregroundColor: AppColors.dangerDark,
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        minimumSize: const Size(0, 32),
+                      ),
+                      child: const Text(
+                        'Thử lại',
+                        style: TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+            ],
             if (_conflictMessage != null) ...[
               _buildConflictRecoveryCard(
                 context: context,
@@ -621,7 +698,7 @@ class _BookingFlowScreenState extends ConsumerState<BookingFlowScreen> {
                           ),
                           decoration: const InputDecoration(
                             labelText: 'Ngày sinh',
-                            hintText: 'YYYY-MM-DD',
+                            hintText: 'dd/MM/yyyy',
                             prefixIcon: Icon(
                               Icons.cake_outlined,
                               color: AppColors.primary,
@@ -701,7 +778,7 @@ class _BookingFlowScreenState extends ConsumerState<BookingFlowScreen> {
                         child: _StayDateTile(
                           key: const Key('booking_checkin_field'),
                           label: 'Ngày nhận phòng',
-                          value: _checkIn,
+                          value: DateFormatter.formatDate(_checkIn),
                           icon: Icons.event_available_rounded,
                           onTap: _isSubmitting
                               ? null
@@ -713,7 +790,7 @@ class _BookingFlowScreenState extends ConsumerState<BookingFlowScreen> {
                         child: _StayDateTile(
                           key: const Key('booking_checkout_field'),
                           label: 'Ngày trả phòng',
-                          value: _checkOut,
+                          value: DateFormatter.formatDate(_checkOut),
                           icon: Icons.event_busy_rounded,
                           onTap: _isSubmitting
                               ? null
@@ -1029,7 +1106,7 @@ class _BookingFlowScreenState extends ConsumerState<BookingFlowScreen> {
                         border: Border.all(color: const Color(0xFFFCA5A5)),
                       ),
                       child: Text(
-                        d,
+                        DateFormatter.formatDate(d),
                         style: AppTheme.monoStyle(
                           fontSize: 11,
                           color: AppColors.statusOccupiedText,
@@ -1046,7 +1123,7 @@ class _BookingFlowScreenState extends ConsumerState<BookingFlowScreen> {
             LuxuryButton(
               key: const Key('booking_conflict_apply_date_btn'),
               label:
-                  'Đổi sang ngày trống gần nhất (${conflict!.nextAvailableDate})',
+                  'Đổi sang ngày trống gần nhất (${DateFormatter.formatDate(conflict!.nextAvailableDate)})',
               icon: Icons.event_repeat_rounded,
               variant: LuxuryButtonVariant.gold,
               isSmall: true,

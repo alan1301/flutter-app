@@ -154,11 +154,41 @@ class _AdminNotificationsSheetState
         ),
         const SizedBox(height: 10),
         const Divider(height: 1),
+        if (state.isSyncing)
+          const LinearProgressIndicator(
+            key: Key('notif_loading_indicator'),
+            minHeight: 2.5,
+            color: AppColors.goldPrimary,
+            backgroundColor: AppColors.borderColor,
+          ),
         Expanded(
           child: LuxuryRefreshIndicator(
             onRefresh: () =>
                 ref.read(adminNotificationsProvider.notifier).manualSync(),
-            child: visible.isEmpty
+            child: state.isSyncing && state.notifications.isEmpty
+                ? ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.all(24),
+                    children: const [
+                      SizedBox(height: 56),
+                      Center(
+                        child: CircularProgressIndicator(
+                          color: AppColors.goldPrimary,
+                        ),
+                      ),
+                      SizedBox(height: 14),
+                      Text(
+                        'Đang đồng bộ thông báo...',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: AppColors.textSecondary,
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ],
+                  )
+                : visible.isEmpty
                 ? ListView(
                     physics: const AlwaysScrollableScrollPhysics(),
                     padding: const EdgeInsets.all(24),

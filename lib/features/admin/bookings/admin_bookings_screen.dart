@@ -6,6 +6,7 @@ import 'package:hotel_mobile_app/core/router/app_router.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
 import 'package:hotel_mobile_app/core/theme/app_theme.dart';
 import 'package:hotel_mobile_app/core/utils/currency_formatter.dart';
+import 'package:hotel_mobile_app/core/utils/date_formatter.dart';
 import 'package:hotel_mobile_app/core/widgets/luxury_button.dart';
 import 'package:hotel_mobile_app/core/widgets/luxury_refresh_indicator.dart';
 import 'package:hotel_mobile_app/core/widgets/status_badge.dart';
@@ -19,7 +20,6 @@ import 'package:hotel_mobile_app/features/booking/bookings_provider.dart';
 import 'package:hotel_mobile_app/features/rooms/rooms_provider.dart';
 import 'package:hotel_mobile_app/models/booking_model.dart';
 import 'package:hotel_mobile_app/models/room_model.dart';
-import 'package:intl/intl.dart';
 
 /// Admin Bookings and CCCD Management screen supporting all 6 booking
 /// statuses including `Đang giữ chỗ` and `Hết hạn giữ chỗ`.
@@ -121,7 +121,7 @@ class _AdminBookingsScreenState extends ConsumerState<AdminBookingsScreen> {
       builder: (dialogCtx) => AlertDialog(
         title: Text(isHold ? 'Xác nhận hủy giữ chỗ' : 'Xác nhận hủy đơn đặt phòng'),
         content: Text(
-          'Quý quản lý có chắc chắn muốn hủy đơn đặt ${booking.id} (Phòng ${booking.roomId})?',
+          'Bạn có chắc chắn muốn hủy đơn đặt ${booking.id} (Phòng ${booking.roomId})?',
         ),
         actions: [
           TextButton(
@@ -472,7 +472,7 @@ class _AdminBookingCard extends StatelessWidget {
             if (booking.isHolding && booking.holdExpiresAt != null) ...[
               const SizedBox(height: 8),
               Text(
-                'Giữ đến: ${DateFormat('HH:mm dd/MM').format(booking.holdExpiresAt!.toLocal())}',
+                'Giữ đến: ${DateFormatter.formatDateTime(booking.holdExpiresAt)}',
                 style: AppTheme.monoStyle(
                   fontSize: 11.5,
                   color: AppColors.statusInfoText,
@@ -553,7 +553,7 @@ class _AdminBookingCard extends StatelessWidget {
                 const SizedBox(width: 5),
                 Expanded(
                   child: Text(
-                    '$roomTitle • ${booking.checkIn} → ${booking.checkOut} (${booking.nights} đêm)',
+                    '$roomTitle • ${DateFormatter.formatRange(booking.checkIn, booking.checkOut)} (${booking.nights} đêm)',
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
