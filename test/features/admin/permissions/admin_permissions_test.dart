@@ -485,9 +485,20 @@ void main() {
       // 5. Staff via Drawer
       await tester.tap(find.byKey(const Key('admin_drawer_btn')));
       await tester.pumpAndSettle();
+      await tester.drag(
+        find
+            .descendant(
+              of: find.byType(Drawer),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+        const Offset(0, -160),
+      );
+      await tester.pumpAndSettle();
       await tester.ensureVisible(
         find.byKey(const Key('drawer_tab_users-management')),
       );
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('drawer_tab_users-management')));
       await tester.pumpAndSettle();
       expect(find.byType(AdminStaffScreen), findsOneWidget);
