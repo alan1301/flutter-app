@@ -10,6 +10,7 @@ abstract final class BookingStatus {
   static const String completed = 'Đã hoàn thành';
   static const String expiredHold = 'Hết hạn giữ chỗ';
   static const String cancelled = 'Đã hủy';
+  static const String noShow = 'Không đến';
 
   static const List<String> all = [
     holding,
@@ -19,6 +20,7 @@ abstract final class BookingStatus {
     completed,
     expiredHold,
     cancelled,
+    noShow,
   ];
 }
 
@@ -65,6 +67,16 @@ class BookingModel {
     this.appliedLoyaltyTier,
     this.loyaltyDiscountPercent = 0,
     this.loyaltyDiscountAmount = 0.0,
+    this.cancellationPolicyCode,
+    this.lateArrivalNote,
+    this.rescheduleCount = 0,
+    this.previousCheckIn,
+    this.previousCheckOut,
+    this.cancellationFee = 0.0,
+    this.refundAmount = 0.0,
+    this.refundStatus = 'NONE',
+    this.creditBalance = 0.0,
+    this.noShowAt,
   });
 
   factory BookingModel.fromJson(Map<String, dynamic> json) {
@@ -119,6 +131,26 @@ class BookingModel {
       loyaltyDiscountAmount: JsonHelpers.parseDouble(
         json['loyaltyDiscountAmount'],
       ),
+      cancellationPolicyCode: JsonHelpers.parseNullableString(
+        json['cancellationPolicyCode'],
+      ),
+      lateArrivalNote: JsonHelpers.parseNullableString(json['lateArrivalNote']),
+      rescheduleCount: JsonHelpers.parseInt(
+        json['rescheduleCount'],
+        fallback: 0,
+      ),
+      previousCheckIn: JsonHelpers.parseNullableString(json['previousCheckIn']),
+      previousCheckOut: JsonHelpers.parseNullableString(
+        json['previousCheckOut'],
+      ),
+      cancellationFee: JsonHelpers.parseDouble(json['cancellationFee']),
+      refundAmount: JsonHelpers.parseDouble(json['refundAmount']),
+      refundStatus: JsonHelpers.parseString(
+        json['refundStatus'],
+        fallback: 'NONE',
+      ),
+      creditBalance: JsonHelpers.parseDouble(json['creditBalance']),
+      noShowAt: JsonHelpers.parseDateTime(json['noShowAt']),
     );
   }
 
@@ -162,6 +194,16 @@ class BookingModel {
   final String? appliedLoyaltyTier;
   final int loyaltyDiscountPercent;
   final double loyaltyDiscountAmount;
+  final String? cancellationPolicyCode;
+  final String? lateArrivalNote;
+  final int rescheduleCount;
+  final String? previousCheckIn;
+  final String? previousCheckOut;
+  final double cancellationFee;
+  final double refundAmount;
+  final String refundStatus;
+  final double creditBalance;
+  final DateTime? noShowAt;
 
   bool get isHolding => status == BookingStatus.holding;
   bool get isPendingPaymentVerification =>
@@ -171,6 +213,7 @@ class BookingModel {
   bool get isCompleted => status == BookingStatus.completed;
   bool get isExpiredHold => status == BookingStatus.expiredHold;
   bool get isCancelled => status == BookingStatus.cancelled;
+  bool get isNoShow => status == BookingStatus.noShow;
 
   bool get hasCccdImages =>
       (cccdFront != null && cccdFront!.trim().isNotEmpty) ||
@@ -212,6 +255,17 @@ class BookingModel {
         'loyaltyDiscountPercent': loyaltyDiscountPercent,
       if (loyaltyDiscountAmount > 0)
         'loyaltyDiscountAmount': loyaltyDiscountAmount,
+      if (cancellationPolicyCode != null)
+        'cancellationPolicyCode': cancellationPolicyCode,
+      if (lateArrivalNote != null) 'lateArrivalNote': lateArrivalNote,
+      if (rescheduleCount > 0) 'rescheduleCount': rescheduleCount,
+      if (previousCheckIn != null) 'previousCheckIn': previousCheckIn,
+      if (previousCheckOut != null) 'previousCheckOut': previousCheckOut,
+      if (cancellationFee > 0) 'cancellationFee': cancellationFee,
+      if (refundAmount > 0) 'refundAmount': refundAmount,
+      if (refundStatus != 'NONE') 'refundStatus': refundStatus,
+      if (creditBalance > 0) 'creditBalance': creditBalance,
+      if (noShowAt != null) 'noShowAt': noShowAt!.toUtc().toIso8601String(),
     };
   }
 
@@ -256,6 +310,16 @@ class BookingModel {
     String? appliedLoyaltyTier,
     int? loyaltyDiscountPercent,
     double? loyaltyDiscountAmount,
+    String? cancellationPolicyCode,
+    String? lateArrivalNote,
+    int? rescheduleCount,
+    String? previousCheckIn,
+    String? previousCheckOut,
+    double? cancellationFee,
+    double? refundAmount,
+    String? refundStatus,
+    double? creditBalance,
+    DateTime? noShowAt,
   }) {
     return BookingModel(
       id: id ?? this.id,
@@ -300,6 +364,17 @@ class BookingModel {
           loyaltyDiscountPercent ?? this.loyaltyDiscountPercent,
       loyaltyDiscountAmount:
           loyaltyDiscountAmount ?? this.loyaltyDiscountAmount,
+      cancellationPolicyCode:
+          cancellationPolicyCode ?? this.cancellationPolicyCode,
+      lateArrivalNote: lateArrivalNote ?? this.lateArrivalNote,
+      rescheduleCount: rescheduleCount ?? this.rescheduleCount,
+      previousCheckIn: previousCheckIn ?? this.previousCheckIn,
+      previousCheckOut: previousCheckOut ?? this.previousCheckOut,
+      cancellationFee: cancellationFee ?? this.cancellationFee,
+      refundAmount: refundAmount ?? this.refundAmount,
+      refundStatus: refundStatus ?? this.refundStatus,
+      creditBalance: creditBalance ?? this.creditBalance,
+      noShowAt: noShowAt ?? this.noShowAt,
     );
   }
 
@@ -346,7 +421,17 @@ class BookingModel {
         other.guestCount == guestCount &&
         other.appliedLoyaltyTier == appliedLoyaltyTier &&
         other.loyaltyDiscountPercent == loyaltyDiscountPercent &&
-        other.loyaltyDiscountAmount == loyaltyDiscountAmount;
+        other.loyaltyDiscountAmount == loyaltyDiscountAmount &&
+        other.cancellationPolicyCode == cancellationPolicyCode &&
+        other.lateArrivalNote == lateArrivalNote &&
+        other.rescheduleCount == rescheduleCount &&
+        other.previousCheckIn == previousCheckIn &&
+        other.previousCheckOut == previousCheckOut &&
+        other.cancellationFee == cancellationFee &&
+        other.refundAmount == refundAmount &&
+        other.refundStatus == refundStatus &&
+        other.creditBalance == creditBalance &&
+        other.noShowAt == noShowAt;
   }
 
   @override
@@ -391,6 +476,16 @@ class BookingModel {
         appliedLoyaltyTier,
         loyaltyDiscountPercent,
         loyaltyDiscountAmount,
+        cancellationPolicyCode,
+        lateArrivalNote,
+        rescheduleCount,
+        previousCheckIn,
+        previousCheckOut,
+        cancellationFee,
+        refundAmount,
+        refundStatus,
+        creditBalance,
+        noShowAt,
       ]);
 
   @override
