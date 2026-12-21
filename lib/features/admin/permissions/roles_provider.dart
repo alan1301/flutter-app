@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:hotel_mobile_app/core/l10n/app_l10n.dart';
 import 'package:hotel_mobile_app/core/network/api_exception.dart';
 import 'package:hotel_mobile_app/core/rbac/rbac_helper.dart';
 import 'package:hotel_mobile_app/features/admin/permissions/roles_repository.dart';
@@ -186,8 +187,10 @@ class RolesNotifier extends Notifier<RolesState> {
     final normalizedId = RbacHelper.normalizeRoleId(rawId);
     if (normalizedId.isEmpty) {
       state = state.copyWith(
-        errorMessage:
-            'Mã vai trò không hợp lệ. Vui lòng nhập chữ cái hoặc số không dấu.',
+        errorMessage: AppL10n.tr(
+          'Mã vai trò không hợp lệ. Vui lòng nhập chữ cái hoặc số không dấu.',
+          'Invalid role ID. Please enter ASCII letters or numbers.',
+        ),
       );
       return null;
     }
@@ -197,7 +200,10 @@ class RolesNotifier extends Notifier<RolesState> {
     );
     if (duplicate) {
       state = state.copyWith(
-        errorMessage: "Mã vai trò '$normalizedId' đã tồn tại trong hệ thống.",
+        errorMessage: AppL10n.tr(
+          "Mã vai trò '$normalizedId' đã tồn tại trong hệ thống.",
+          "Role ID '$normalizedId' already exists in the system.",
+        ),
       );
       return null;
     }
@@ -245,7 +251,10 @@ class RolesNotifier extends Notifier<RolesState> {
       if (!ref.mounted) return null;
       state = state.copyWith(
         isSaving: false,
-        errorMessage: 'Không thể tạo vai trò mới lúc này.',
+        errorMessage: AppL10n.tr(
+          'Không thể tạo vai trò mới lúc này.',
+          'Unable to create a new role right now.',
+        ),
       );
       return null;
     }
@@ -255,12 +264,20 @@ class RolesNotifier extends Notifier<RolesState> {
   Future<bool> deleteRole(String roleId) async {
     final canonicalId = RbacHelper.normalizeRoleId(roleId);
     if (canonicalId.isEmpty) {
-      state = state.copyWith(errorMessage: 'Mã vai trò không hợp lệ.');
+      state = state.copyWith(
+        errorMessage: AppL10n.tr(
+          'Mã vai trò không hợp lệ.',
+          'Invalid role ID.',
+        ),
+      );
       return false;
     }
     if (protectedSystemRoles.contains(canonicalId)) {
       state = state.copyWith(
-        errorMessage: 'Không thể xóa vai trò hệ thống mặc định: $canonicalId',
+        errorMessage: AppL10n.tr(
+          'Không thể xóa vai trò hệ thống mặc định: $canonicalId',
+          'Cannot delete default system role: $canonicalId',
+        ),
       );
       return false;
     }
@@ -297,7 +314,10 @@ class RolesNotifier extends Notifier<RolesState> {
       if (!ref.mounted) return false;
       state = state.copyWith(
         isSaving: false,
-        errorMessage: 'Không thể xóa vai trò này lúc này.',
+        errorMessage: AppL10n.tr(
+          'Không thể xóa vai trò này lúc này.',
+          'Unable to delete this role right now.',
+        ),
       );
       return false;
     }
@@ -363,7 +383,10 @@ class RolesNotifier extends Notifier<RolesState> {
       if (!ref.mounted) return false;
       state = state.copyWith(
         isSaving: false,
-        errorMessage: 'Không thể lưu cấu hình phân quyền lên máy chủ.',
+        errorMessage: AppL10n.tr(
+          'Không thể lưu cấu hình phân quyền lên máy chủ.',
+          'Unable to save permission configuration to the server.',
+        ),
       );
       return false;
     }
@@ -412,7 +435,10 @@ class RolesNotifier extends Notifier<RolesState> {
         isLoading: false,
         isRefreshing: false,
         hasLoaded: true,
-        errorMessage: 'Không thể tải cấu hình vai trò lúc này.',
+        errorMessage: AppL10n.tr(
+          'Không thể tải cấu hình vai trò lúc này.',
+          'Unable to load role configuration right now.',
+        ),
       );
       return false;
     }
