@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:hotel_mobile_app/core/l10n/app_l10n.dart';
 import 'package:hotel_mobile_app/core/network/api_exception.dart';
 import 'package:hotel_mobile_app/features/admin/shell/admin_context_provider.dart';
 import 'package:hotel_mobile_app/features/admin/staff/staff_repository.dart';
@@ -175,7 +176,10 @@ class StaffNotifier extends Notifier<StaffState> {
       if (!ref.mounted) return null;
       state = state.copyWith(
         isSubmitting: false,
-        errorMessage: 'Không thể lưu thông tin nhân sự lúc này.',
+        errorMessage: AppL10n.tr(
+          'Không thể lưu thông tin nhân sự lúc này.',
+          'Unable to save staff member right now.',
+        ),
       );
       return null;
     }
@@ -185,7 +189,10 @@ class StaffNotifier extends Notifier<StaffState> {
   Future<UserModel?> toggleStaffStatus(UserModel staff) async {
     if (staff.isSysAdmin) {
       state = state.copyWith(
-        errorMessage: 'Không thể tạm khóa tài khoản SysAdmin.',
+        errorMessage: AppL10n.tr(
+          'Không thể tạm khóa tài khoản SysAdmin.',
+          'Cannot lock the SysAdmin account.',
+        ),
       );
       return null;
     }
@@ -221,7 +228,10 @@ class StaffNotifier extends Notifier<StaffState> {
     } catch (_) {
       if (!ref.mounted) return null;
       state = state.copyWith(
-        errorMessage: 'Không thể thay đổi trạng thái tài khoản nhân sự.',
+        errorMessage: AppL10n.tr(
+          'Không thể thay đổi trạng thái tài khoản nhân sự.',
+          'Unable to update staff account status.',
+        ),
       );
       return null;
     } finally {
@@ -236,7 +246,10 @@ class StaffNotifier extends Notifier<StaffState> {
   Future<bool> deleteStaff(UserModel staff) async {
     if (staff.isSysAdmin) {
       state = state.copyWith(
-        errorMessage: 'Không thể xóa tài khoản quản trị cấp cao SysAdmin.',
+        errorMessage: AppL10n.tr(
+          'Không thể xóa tài khoản quản trị cấp cao SysAdmin.',
+          'Cannot delete the SysAdmin account.',
+        ),
       );
       return false;
     }
@@ -272,7 +285,10 @@ class StaffNotifier extends Notifier<StaffState> {
     } catch (_) {
       if (!ref.mounted) return false;
       state = state.copyWith(
-        errorMessage: 'Không thể xóa tài khoản nhân sự lúc này.',
+        errorMessage: AppL10n.tr(
+          'Không thể xóa tài khoản nhân sự lúc này.',
+          'Unable to delete staff account right now.',
+        ),
       );
       return false;
     } finally {
@@ -328,7 +344,10 @@ class StaffNotifier extends Notifier<StaffState> {
         isLoading: false,
         isRefreshing: false,
         hasLoaded: true,
-        errorMessage: 'Không thể tải danh sách nhân sự lúc này.',
+        errorMessage: AppL10n.tr(
+          'Không thể tải danh sách nhân sự lúc này.',
+          'Unable to load staff list right now.',
+        ),
       );
     }
   }
