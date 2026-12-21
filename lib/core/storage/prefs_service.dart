@@ -11,6 +11,7 @@ class PrefsService {
   static const String cachedUserKey = 'cached_user';
   static const String activeStaffIdKey = 'active_staff_id';
   static const String readNotificationIdsKey = 'read_notification_ids';
+  static const String languageCodeKey = 'app_language_code';
   static const int maxReadNotificationIds = 200;
 
   Future<SharedPreferences>? _prefsFuture;
@@ -106,6 +107,19 @@ class PrefsService {
   Future<void> clearReadNotificationIds() async {
     final prefs = await _getPrefs();
     await prefs.remove(readNotificationIdsKey);
+  }
+
+  Future<void> saveLanguageCode(String code) async {
+    final prefs = await _getPrefs();
+    final normalized = code.trim().toLowerCase() == 'en' ? 'en' : 'vi';
+    await prefs.setString(languageCodeKey, normalized);
+  }
+
+  Future<String?> readLanguageCode() async {
+    final prefs = await _getPrefs();
+    final raw = prefs.getString(languageCodeKey);
+    if (raw == null || raw.trim().isEmpty) return null;
+    return raw.trim().toLowerCase();
   }
 
   Future<void> clearSessionData() async {
