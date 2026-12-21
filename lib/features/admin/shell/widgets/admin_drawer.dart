@@ -38,15 +38,17 @@ class AdminDrawer extends StatelessWidget {
   Widget build(BuildContext context) {
     final isEn = context.isEn;
     final user = adminCtx.currentUser;
+    final effectiveUser = adminCtx.effectiveStaff ?? user;
     final rawRoleName = adminCtx.activeRole?.name.isNotEmpty == true
         ? adminCtx.activeRole!.name
-        : (user?.roleName.isNotEmpty == true
-            ? user!.roleName
-            : (user?.normalizedRoleId ?? ''));
+        : (effectiveUser?.roleName.isNotEmpty == true
+            ? effectiveUser!.roleName
+            : (effectiveUser?.normalizedRoleId ?? ''));
     final activeRoleName = rawRoleName.isNotEmpty
         ? DomainL10n.roleName(rawRoleName, isEn: isEn)
         : context.tr('Quản Trị Viên', 'Administrator');
-    final displayName = user?.displayName ?? context.tr('Nhân viên', 'Staff');
+    final displayName =
+        effectiveUser?.displayName ?? context.tr('Nhân viên', 'Staff');
     final avatarChar = AvatarHelper.getAvatarInitial(
       displayName,
       fallback: 'Q',
