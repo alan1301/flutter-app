@@ -130,6 +130,10 @@ class RevenueSummary {
     required this.filtered2026,
     required this.yoyGrowthPercent,
     required this.yoyGrowthText,
+    this.availableYears = const [2024, 2025, 2026],
+    this.focusYear = 2026,
+    this.prevFocusYear = 2025,
+    this.filteredByYear = const {},
   });
 
   final double totalRevenue;
@@ -146,9 +150,23 @@ class RevenueSummary {
   final double filtered2026;
   final double? yoyGrowthPercent;
   final String yoyGrowthText;
+  final List<int> availableYears;
+  final int focusYear;
+  final int prevFocusYear;
+  final Map<int, double> filteredByYear;
+
+  double revenueForYear(int year) {
+    if (filteredByYear.containsKey(year)) return filteredByYear[year]!;
+    return switch (year) {
+      2024 => filtered2024,
+      2025 => filtered2025,
+      2026 => filtered2026,
+      _ => 0.0,
+    };
+  }
 }
 
-/// Single monthly row in the 3-year comparison matrix table.
+/// Single monthly row in the multi-year comparison matrix table.
 @immutable
 class RevenueMatrixRow {
   const RevenueMatrixRow({
@@ -162,6 +180,11 @@ class RevenueMatrixRow {
     required this.occ2026,
     required this.adr2026,
     required this.isIncluded,
+    this.byYear = const {},
+    this.growthFocusVsPrev,
+    this.nightsFocus,
+    this.occFocus,
+    this.adrFocus,
   });
 
   final int month;
@@ -174,9 +197,29 @@ class RevenueMatrixRow {
   final int occ2026;
   final int adr2026;
   final bool isIncluded;
+  final Map<int, double> byYear;
+  final double? growthFocusVsPrev;
+  final int? nightsFocus;
+  final int? occFocus;
+  final int? adrFocus;
+
+  double revenueForYear(int year) {
+    if (byYear.containsKey(year)) return byYear[year]!;
+    return switch (year) {
+      2024 => rev2024,
+      2025 => rev2025,
+      2026 => rev2026,
+      _ => 0.0,
+    };
+  }
+
+  double? get effectiveGrowthFocusVsPrev => growthFocusVsPrev ?? growth26vs25;
+  int get effectiveNightsFocus => nightsFocus ?? nights2026;
+  int get effectiveOccFocus => occFocus ?? occ2026;
+  int get effectiveAdrFocus => adrFocus ?? adr2026;
 }
 
-/// Complete 12-month matrix and grand totals for 2024–2026.
+/// Complete 12-month matrix and grand totals across available years.
 @immutable
 class RevenueMatrixData {
   const RevenueMatrixData({
@@ -189,6 +232,14 @@ class RevenueMatrixData {
     required this.grandNights2026,
     required this.grandOcc2026,
     required this.grandAdr2026,
+    this.availableYears = const [2024, 2025, 2026],
+    this.focusYear = 2026,
+    this.prevFocusYear = 2025,
+    this.grandByYear = const {},
+    this.grandGrowthFocusVsPrev,
+    this.grandNightsFocus,
+    this.grandOccFocus,
+    this.grandAdrFocus,
   });
 
   final List<RevenueMatrixRow> rows;
@@ -200,6 +251,30 @@ class RevenueMatrixData {
   final int grandNights2026;
   final int grandOcc2026;
   final int grandAdr2026;
+  final List<int> availableYears;
+  final int focusYear;
+  final int prevFocusYear;
+  final Map<int, double> grandByYear;
+  final double? grandGrowthFocusVsPrev;
+  final int? grandNightsFocus;
+  final int? grandOccFocus;
+  final int? grandAdrFocus;
+
+  double grandForYear(int year) {
+    if (grandByYear.containsKey(year)) return grandByYear[year]!;
+    return switch (year) {
+      2024 => grand2024,
+      2025 => grand2025,
+      2026 => grand2026,
+      _ => 0.0,
+    };
+  }
+
+  double? get effectiveGrandGrowthFocusVsPrev =>
+      grandGrowthFocusVsPrev ?? grandGrowth26vs25;
+  int get effectiveGrandNightsFocus => grandNightsFocus ?? grandNights2026;
+  int get effectiveGrandOccFocus => grandOccFocus ?? grandOcc2026;
+  int get effectiveGrandAdrFocus => grandAdrFocus ?? grandAdr2026;
 }
 
 /// Single slice for the Dashboard DonutChart.
@@ -228,6 +303,8 @@ class RoomStatusKpiSummary {
     required this.occRate,
     required this.totalCollected,
     required this.totalDepositHolding,
+    this.pendingDepositConfirmationCount = 0,
+    this.pendingTransactionCount = 0,
   });
 
   final int totalRooms;
@@ -238,4 +315,6 @@ class RoomStatusKpiSummary {
   final int occRate;
   final double totalCollected;
   final double totalDepositHolding;
+  final int pendingDepositConfirmationCount;
+  final int pendingTransactionCount;
 }
