@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:hotel_mobile_app/core/l10n/app_l10n.dart';
+import 'package:hotel_mobile_app/core/l10n/domain_l10n.dart';
 import 'package:hotel_mobile_app/core/rbac/permission_groups.dart';
 import 'package:hotel_mobile_app/core/router/app_router.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
@@ -78,13 +80,23 @@ class _AdminRoomsScreenState extends ConsumerState<AdminRoomsScreen> {
     if (ok) {
       ToastHelper.success(
         context,
-        'Đã giao chìa khóa Phòng ${room.id} cho khách nhận phòng.',
-        title: 'Check-in thành công',
+        context.tr(
+          'Đã giao chìa khóa Phòng ${room.id} cho khách nhận phòng.',
+          'Key handed over for Room ${room.id}. Guest checked in.',
+        ),
+        title: context.tr('Check-in thành công', 'Check-in complete'),
       );
     } else {
       final err = ref.read(roomsProvider).errorMessage ??
-          'Không thể xác nhận check-in lúc này.';
-      ToastHelper.error(context, err, title: 'Check-in thất bại');
+          context.tr(
+            'Không thể xác nhận check-in lúc này.',
+            'Unable to confirm check-in right now.',
+          );
+      ToastHelper.error(
+        context,
+        err,
+        title: context.tr('Check-in thất bại', 'Check-in failed'),
+      );
     }
   }
 
@@ -94,13 +106,23 @@ class _AdminRoomsScreenState extends ConsumerState<AdminRoomsScreen> {
     if (saved != null) {
       ToastHelper.info(
         context,
-        'Phòng ${room.id} đã sạch sẽ và sẵn sàng đón khách mới!',
-        title: 'Hoàn tất dọn phòng',
+        context.tr(
+          'Phòng ${room.id} đã sạch sẽ và sẵn sàng đón khách mới!',
+          'Room ${room.id} is clean and ready for the next guest!',
+        ),
+        title: context.tr('Hoàn tất dọn phòng', 'Housekeeping complete'),
       );
     } else {
       final err = ref.read(roomsProvider).errorMessage ??
-          'Không thể cập nhật trạng thái phòng.';
-      ToastHelper.error(context, err, title: 'Cập nhật thất bại');
+          context.tr(
+            'Không thể cập nhật trạng thái phòng.',
+            'Unable to update room status.',
+          );
+      ToastHelper.error(
+        context,
+        err,
+        title: context.tr('Cập nhật thất bại', 'Update failed'),
+      );
     }
   }
 
@@ -111,13 +133,23 @@ class _AdminRoomsScreenState extends ConsumerState<AdminRoomsScreen> {
     if (updated != null) {
       ToastHelper.info(
         context,
-        'Đã hủy đơn ${booking.id} (Phòng ${booking.roomId}).',
-        title: 'Đã hủy đơn',
+        context.tr(
+          'Đã hủy đơn ${booking.id} (Phòng ${booking.roomId}).',
+          'Cancelled booking ${booking.id} (Room ${booking.roomId}).',
+        ),
+        title: context.tr('Đã hủy đơn', 'Booking cancelled'),
       );
     } else {
       final err = ref.read(bookingsProvider).errorMessage ??
-          'Không thể hủy đơn đặt phòng lúc này.';
-      ToastHelper.error(context, err, title: 'Thao tác thất bại');
+          context.tr(
+            'Không thể hủy đơn đặt phòng lúc này.',
+            'Unable to cancel this booking right now.',
+          );
+      ToastHelper.error(
+        context,
+        err,
+        title: context.tr('Thao tác thất bại', 'Action failed'),
+      );
     }
   }
 
@@ -125,27 +157,33 @@ class _AdminRoomsScreenState extends ConsumerState<AdminRoomsScreen> {
     if (room.isOccupied || room.isReserved) {
       ToastHelper.error(
         context,
-        'Không thể xóa Phòng ${room.id} khi đang ở trạng thái "${room.status}".',
-        title: 'Không thể xóa phòng',
+        context.tr(
+          'Không thể xóa Phòng ${room.id} khi đang ở trạng thái "${room.status}".',
+          'Cannot delete Room ${room.id} while status is "${DomainL10n.status(room.status, isEn: true)}".',
+        ),
+        title: context.tr('Không thể xóa phòng', 'Cannot delete room'),
       );
       return;
     }
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogCtx) => AlertDialog(
-        title: const Text('Xác nhận xóa phòng'),
+        title: Text(context.tr('Xác nhận xóa phòng', 'Confirm delete room')),
         content: Text(
-          'Bạn có chắc chắn muốn xóa Phòng ${room.id} (${room.name}) khỏi hệ thống?',
+          context.tr(
+            'Bạn có chắc chắn muốn xóa Phòng ${room.id} (${room.name}) khỏi hệ thống?',
+            'Are you sure you want to delete Room ${room.id} (${room.name})?',
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogCtx).pop(false),
-            child: const Text('Hủy'),
+            child: Text(context.tr('Hủy', 'Cancel')),
           ),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
             onPressed: () => Navigator.of(dialogCtx).pop(true),
-            child: const Text('Xóa phòng'),
+            child: Text(context.tr('Xóa phòng', 'Delete room')),
           ),
         ],
       ),
@@ -157,13 +195,23 @@ class _AdminRoomsScreenState extends ConsumerState<AdminRoomsScreen> {
     if (ok) {
       ToastHelper.info(
         context,
-        'Đã xóa Phòng ${room.id} khỏi hệ thống.',
-        title: 'Đã xóa phòng',
+        context.tr(
+          'Đã xóa Phòng ${room.id} khỏi hệ thống.',
+          'Deleted Room ${room.id}.',
+        ),
+        title: context.tr('Đã xóa phòng', 'Room deleted'),
       );
     } else {
       final err = ref.read(roomsProvider).errorMessage ??
-          'Không thể xóa phòng lúc này.';
-      ToastHelper.error(context, err, title: 'Xóa phòng thất bại');
+          context.tr(
+            'Không thể xóa phòng lúc này.',
+            'Unable to delete this room right now.',
+          );
+      ToastHelper.error(
+        context,
+        err,
+        title: context.tr('Xóa phòng thất bại', 'Delete failed'),
+      );
     }
   }
 
@@ -211,9 +259,9 @@ class _AdminRoomsScreenState extends ConsumerState<AdminRoomsScreen> {
               backgroundColor: AppColors.primary,
               foregroundColor: Colors.white,
               icon: const Icon(Icons.add_rounded),
-              label: const Text(
-                'Thêm Phòng',
-                style: TextStyle(fontWeight: FontWeight.w600),
+              label: Text(
+                context.tr('Thêm Phòng', 'Add Room'),
+                style: const TextStyle(fontWeight: FontWeight.w600),
               ),
               onPressed: () => showCreateRoomSheet(context),
             )
@@ -297,7 +345,10 @@ class _AdminRoomsScreenState extends ConsumerState<AdminRoomsScreen> {
                                     key: const Key('admin_rooms_error'),
                                     buttonKey:
                                         const Key('admin_rooms_retry_btn'),
-                                    title: 'Không thể tải danh sách phòng',
+                                    title: context.tr(
+                                      'Không thể tải danh sách phòng',
+                                      'Unable to load rooms',
+                                    ),
                                     message: roomsState.errorMessage!,
                                     onRetry: () => ref
                                         .read(roomsProvider.notifier)
