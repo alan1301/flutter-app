@@ -36,6 +36,7 @@ class _FakeExcelExportService extends ExcelExportService {
     required List<TransactionModel> transactions,
     String mode = 'summary',
     DateTime? exportedAt,
+    bool? isEn,
   }) async {
     exportedBytes = buildWorkbookBytes(
       historicalRevenue: historicalRevenue,
