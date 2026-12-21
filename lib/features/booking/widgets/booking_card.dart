@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:hotel_mobile_app/core/l10n/app_l10n.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
 import 'package:hotel_mobile_app/core/theme/app_theme.dart';
 import 'package:hotel_mobile_app/core/utils/currency_formatter.dart';
@@ -39,8 +40,11 @@ class BookingCard extends StatelessWidget {
         booking.depositAmount > paidAmount && booking.isPendingCheckIn;
     final roomTitle =
         booking.roomName != null && booking.roomName!.trim().isNotEmpty
-            ? 'Phòng ${booking.roomId} • ${booking.roomName!.trim()}'
-            : 'Phòng ${booking.roomId}';
+            ? context.tr(
+                'Phòng ${booking.roomId} • ${booking.roomName!.trim()}',
+                'Room ${booking.roomId} • ${booking.roomName!.trim()}',
+              )
+            : context.tr('Phòng ${booking.roomId}', 'Room ${booking.roomId}');
 
     return Card(
       key: Key('booking_card_${booking.id}'),
@@ -124,7 +128,10 @@ class BookingCard extends StatelessWidget {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      '${DateFormatter.formatRange(booking.checkIn, booking.checkOut)} (${booking.nights} đêm)',
+                      context.tr(
+                        '${DateFormatter.formatRange(booking.checkIn, booking.checkOut)} (${booking.nights} đêm)',
+                        '${DateFormatter.formatRange(booking.checkIn, booking.checkOut)} (${booking.nights} ${booking.nights == 1 ? 'night' : 'nights'})',
+                      ),
                       style: AppTheme.monoStyle(
                         fontSize: 12.5,
                         color: AppColors.onSurfaceMuted,
@@ -161,8 +168,14 @@ class BookingCard extends StatelessWidget {
                       Expanded(
                         child: Text(
                           booking.holdExpiresAt != null
-                              ? 'Hết hạn giữ chỗ: ${_formatHoldExpiry(booking.holdExpiresAt!)}'
-                              : 'Đang giữ chỗ 10 phút chờ thanh toán VietQR',
+                              ? context.tr(
+                                  'Hết hạn giữ chỗ: ${_formatHoldExpiry(booking.holdExpiresAt!)}',
+                                  'Hold expires: ${_formatHoldExpiry(booking.holdExpiresAt!)}',
+                                )
+                              : context.tr(
+                                  'Đang giữ chỗ 10 phút chờ thanh toán VietQR',
+                                  'Room held for 10 minutes awaiting VietQR payment',
+                                ),
                           style: const TextStyle(
                             color: AppColors.statusInfoText,
                             fontSize: 12,
@@ -206,9 +219,12 @@ class BookingCard extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
-                              'Đang chờ lễ tân xác nhận chuyển khoản VietQR',
-                              style: TextStyle(
+                            Text(
+                              context.tr(
+                                'Đang chờ lễ tân xác nhận chuyển khoản VietQR',
+                                'Awaiting front-desk verification of VietQR transfer',
+                              ),
+                              style: const TextStyle(
                                 color: AppColors.statusPendingText,
                                 fontSize: 12,
                                 fontWeight: FontWeight.w600,
@@ -217,7 +233,10 @@ class BookingCard extends StatelessWidget {
                             if (pendingDeposit > 0) ...[
                               const SizedBox(height: 2),
                               Text(
-                                'Chờ lễ tân duyệt cọc: ${CurrencyFormatter.formatVND(pendingDeposit)}',
+                                context.tr(
+                                  'Chờ lễ tân duyệt cọc: ${CurrencyFormatter.formatVND(pendingDeposit)}',
+                                  'Pending deposit approval: ${CurrencyFormatter.formatVND(pendingDeposit)}',
+                                ),
                                 style: const TextStyle(
                                   color: AppColors.statusPendingText,
                                   fontSize: 11.5,
@@ -244,14 +263,26 @@ class BookingCard extends StatelessWidget {
                 child: Column(
                   children: [
                     _AmountRow(
-                      label: 'Tổng tiền',
+                      label: context.tr('Tổng tiền', 'Total'),
                       value: CurrencyFormatter.formatVND(booking.totalAmount),
                       valueColor: AppColors.onSurface,
                       isBold: true,
                     ),
+                    if (booking.loyaltyDiscountAmount > 0) ...[
+                      const SizedBox(height: 4),
+                      _AmountRow(
+                        label: context.tr(
+                          'Đã giảm (-${booking.loyaltyDiscountPercent}%)',
+                          'Discount (-${booking.loyaltyDiscountPercent}%)',
+                        ),
+                        value:
+                            '- ${CurrencyFormatter.formatVND(booking.loyaltyDiscountAmount)}',
+                        valueColor: AppColors.statusAvailableText,
+                      ),
+                    ],
                     const SizedBox(height: 6),
                     _AmountRow(
-                      label: 'Đã cọc',
+                      label: context.tr('Đã cọc', 'Deposit paid'),
                       value: CurrencyFormatter.formatVND(paidAmount),
                       valueColor: AppColors.statusAvailableText,
                     ),
@@ -260,7 +291,10 @@ class BookingCard extends StatelessWidget {
                       Align(
                         alignment: Alignment.centerRight,
                         child: Text(
-                          'Chờ duyệt: ${CurrencyFormatter.formatVND(pendingDeposit)}',
+                          context.tr(
+                            'Chờ duyệt: ${CurrencyFormatter.formatVND(pendingDeposit)}',
+                            'Pending approval: ${CurrencyFormatter.formatVND(pendingDeposit)}',
+                          ),
                           style: AppTheme.monoStyle(
                             fontSize: 11.5,
                             color: AppColors.statusPendingText,
@@ -270,11 +304,11 @@ class BookingCard extends StatelessWidget {
                       ),
                     ] else if (isNoDeposit) ...[
                       const SizedBox(height: 4),
-                      const Align(
+                      Align(
                         alignment: Alignment.centerRight,
                         child: Text(
-                          'Không cọc',
-                          style: TextStyle(
+                          context.tr('Không cọc', 'No deposit'),
+                          style: const TextStyle(
                             color: AppColors.onSurfaceSubtle,
                             fontSize: 11.5,
                             fontWeight: FontWeight.w500,
@@ -287,7 +321,7 @@ class BookingCard extends StatelessWidget {
                       child: Divider(height: 1),
                     ),
                     _AmountRow(
-                      label: 'Số tiền còn lại',
+                      label: context.tr('Số tiền còn lại', 'Remaining balance'),
                       value:
                           CurrencyFormatter.formatVND(booking.remainingAmount),
                       valueColor: booking.remainingAmount > 0
@@ -324,7 +358,10 @@ class BookingCard extends StatelessWidget {
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          'Chờ lễ tân duyệt cọc: ${CurrencyFormatter.formatVND(pendingDeposit)}',
+                          context.tr(
+                            'Chờ lễ tân duyệt cọc: ${CurrencyFormatter.formatVND(pendingDeposit)}',
+                            'Pending deposit approval: ${CurrencyFormatter.formatVND(pendingDeposit)}',
+                          ),
                           style: const TextStyle(
                             color: AppColors.statusPendingText,
                             fontSize: 12.5,
@@ -345,7 +382,7 @@ class BookingCard extends StatelessWidget {
                       Expanded(
                         child: LuxuryButton(
                           key: Key('booking_resume_qr_btn_${booking.id}'),
-                          label: 'Quét QR ngay',
+                          label: context.tr('Quét QR ngay', 'Scan QR'),
                           icon: Icons.qr_code_2_rounded,
                           variant: LuxuryButtonVariant.gold,
                           isSmall: true,
@@ -360,7 +397,7 @@ class BookingCard extends StatelessWidget {
                       Expanded(
                         child: LuxuryButton(
                           key: Key('booking_cancel_hold_btn_${booking.id}'),
-                          label: 'Hủy giữ chỗ',
+                          label: context.tr('Hủy giữ chỗ', 'Cancel hold'),
                           icon: Icons.cancel_outlined,
                           variant: LuxuryButtonVariant.danger,
                           isSmall: true,
@@ -372,19 +409,19 @@ class BookingCard extends StatelessWidget {
                 ),
               ],
               const SizedBox(height: 10),
-              const Row(
+              Row(
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
                   Text(
-                    'Xem chi tiết',
-                    style: TextStyle(
+                    context.tr('Xem chi tiết', 'View details'),
+                    style: const TextStyle(
                       color: AppColors.primary,
                       fontSize: 12.5,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
-                  SizedBox(width: 4),
-                  Icon(
+                  const SizedBox(width: 4),
+                  const Icon(
                     Icons.chevron_right_rounded,
                     size: 18,
                     color: AppColors.primary,
