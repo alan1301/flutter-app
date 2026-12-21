@@ -30,8 +30,11 @@ abstract final class ApiConstants {
       '/public/bookings/${Uri.encodeComponent(id)}/confirm-payment';
   static String publicBookingStatus(String id) =>
       '/public/bookings/${Uri.encodeComponent(id)}/status';
+  static String publicBookingChangeRoom(String id) =>
+      '/public/bookings/${Uri.encodeComponent(id)}/change-room';
 
   static const String publicSagas = '/public/sagas';
+  static const String publicAuditLogs = '/public/audit-logs';
 
   static const String publicTransactions = '/public/transactions';
   static const String publicTransactionsSummary = '/public/transactions/summary';
