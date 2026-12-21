@@ -48,7 +48,8 @@ class _AdminRoomsScreenState extends ConsumerState<AdminRoomsScreen> {
       final matchesSearch = q.isEmpty ||
           room.id.toLowerCase().contains(q) ||
           room.name.toLowerCase().contains(q) ||
-          room.type.toLowerCase().contains(q);
+          room.type.toLowerCase().contains(q) ||
+          (room.currentGuest?.toLowerCase().contains(q) ?? false);
       final matchesStatus =
           _statusFilter == 'ALL' || room.status == _statusFilter;
       final matchesType = _typeFilter == 'ALL' ||
@@ -104,14 +105,28 @@ class _AdminRoomsScreenState extends ConsumerState<AdminRoomsScreen> {
     final saved = await ref.read(roomsProvider.notifier).completeCleaning(room);
     if (!mounted) return;
     if (saved != null) {
-      ToastHelper.info(
-        context,
-        context.tr(
-          'Phòng ${room.id} đã sạch sẽ và sẵn sàng đón khách mới!',
-          'Room ${room.id} is clean and ready for the next guest!',
-        ),
-        title: context.tr('Hoàn tất dọn phòng', 'Housekeeping complete'),
-      );
+      if (saved.status == RoomStatus.reserved) {
+        final guestSuffix = saved.currentGuest?.trim().isNotEmpty == true
+            ? ' (${saved.currentGuest!.trim()})'
+            : '';
+        ToastHelper.info(
+          context,
+          context.tr(
+            'Phòng ${room.id} đã dọn xong và tự động chuyển sang "Đã đặt" cho khách nhận phòng hôm nay$guestSuffix.',
+            'Room ${room.id} is clean and automatically assigned to "Reserved" for today\'s arriving guest$guestSuffix.',
+          ),
+          title: context.tr('Hoàn tất dọn phòng', 'Housekeeping complete'),
+        );
+      } else {
+        ToastHelper.info(
+          context,
+          context.tr(
+            'Phòng ${room.id} đã sạch sẽ và sẵn sàng đón khách mới!',
+            'Room ${room.id} is clean and ready for the next guest!',
+          ),
+          title: context.tr('Hoàn tất dọn phòng', 'Housekeeping complete'),
+        );
+      }
     } else {
       final err = ref.read(roomsProvider).errorMessage ??
           context.tr(
@@ -153,14 +168,22 @@ class _AdminRoomsScreenState extends ConsumerState<AdminRoomsScreen> {
     }
   }
 
-  Future<void> _confirmDeleteRoom(RoomModel room) async {
-    if (room.isOccupied || room.isReserved) {
+  Future<void> _confirmDeleteRoom(
+    RoomModel room, {
+    bool hasActiveBooking = false,
+  }) async {
+    if (room.isOccupied || room.isReserved || hasActiveBooking) {
       ToastHelper.error(
         context,
-        context.tr(
-          'Không thể xóa Phòng ${room.id} khi đang ở trạng thái "${room.status}".',
-          'Cannot delete Room ${room.id} while status is "${DomainL10n.status(room.status, isEn: true)}".',
-        ),
+        hasActiveBooking && !room.isOccupied && !room.isReserved
+            ? context.tr(
+                'Không thể xóa Phòng ${room.id} vì đang có đơn đặt phòng còn hiệu lực.',
+                'Cannot delete Room ${room.id} because it has active bookings.',
+              )
+            : context.tr(
+                'Không thể xóa Phòng ${room.id} khi đang ở trạng thái "${room.status}".',
+                'Cannot delete Room ${room.id} while status is "${DomainL10n.status(room.status, isEn: true)}".',
+              ),
         title: context.tr('Không thể xóa phòng', 'Cannot delete room'),
       );
       return;
@@ -250,6 +273,14 @@ class _AdminRoomsScreenState extends ConsumerState<AdminRoomsScreen> {
 
     final filteredRooms = _applyFilters(roomsState.rooms);
     final upcomingCountByRoom = _computeUpcomingCounts(bookings);
+    final activeBookingRoomIds = <String>{
+      for (final b in bookings)
+        if (b.status == BookingStatus.checkedIn ||
+            b.status == BookingStatus.pendingCheckIn ||
+            b.status == BookingStatus.holding ||
+            b.status == BookingStatus.pendingPaymentVerification)
+          b.roomId,
+    };
 
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -391,6 +422,12 @@ class _AdminRoomsScreenState extends ConsumerState<AdminRoomsScreen> {
                                       final room = filteredRooms[index];
                                       final isRoomBusy = roomsState.isMutating &&
                                           roomsState.busyRoomId == room.id;
+                                      final hasActiveBooking =
+                                          activeBookingRoomIds
+                                              .contains(room.id);
+                                      final isProtected = room.isOccupied ||
+                                          room.isReserved ||
+                                          hasActiveBooking;
                                       return AdminRoomCard(
                                         room: room,
                                         upcomingCount:
@@ -401,6 +438,7 @@ class _AdminRoomsScreenState extends ConsumerState<AdminRoomsScreen> {
                                         canClean: canClean,
                                         isBusy: isRoomBusy,
                                         isAnyMutating: roomsState.isMutating,
+                                        isProtectedFromDelete: isProtected,
                                         onTapUpcoming: () => setState(
                                           () => _viewMode = 'timeline',
                                         ),
@@ -421,8 +459,10 @@ class _AdminRoomsScreenState extends ConsumerState<AdminRoomsScreen> {
                                           context,
                                           roomToEdit: room,
                                         ),
-                                        onDelete: () =>
-                                            _confirmDeleteRoom(room),
+                                        onDelete: () => _confirmDeleteRoom(
+                                          room,
+                                          hasActiveBooking: hasActiveBooking,
+                                        ),
                                       );
                                     },
                                   ),
