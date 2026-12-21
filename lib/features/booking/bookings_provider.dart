@@ -202,6 +202,67 @@ class BookingsNotifier extends Notifier<BookingsState> {
   Future<BookingModel?> cancelHeldBooking(String bookingId) =>
       cancelMyBooking(bookingId);
 
+  /// Changes the room assigned to [bookingId] via `PUT /public/bookings/{id}/change-room`,
+  /// then refreshes bookings, rooms, and (for staff) transactions.
+  Future<BookingModel?> changeBookingRoom(
+    String bookingId,
+    String targetRoomId,
+  ) async {
+    state = state.copyWith(isUpdating: true, clearError: true);
+
+    try {
+      final updated = await ref
+          .read(bookingsRepositoryProvider)
+          .changeBookingRoom(bookingId, targetRoomId);
+      if (!ref.mounted) return updated;
+
+      final existingIndex =
+          state.bookings.indexWhere((item) => item.id == updated.id);
+      final replaced = existingIndex >= 0
+          ? [
+              for (final item in state.bookings)
+                if (item.id == updated.id) updated else item,
+            ]
+          : [updated, ...state.bookings];
+      state = state.copyWith(
+        bookings: List<BookingModel>.unmodifiable(replaced),
+        clearError: true,
+      );
+
+      final hasAdminAccess = ref.read(authProvider).hasAdminAccess;
+      await Future.wait([
+        refresh().catchError((_) {}),
+        ref.read(roomsProvider.notifier).refresh().catchError((_) {}),
+        if (hasAdminAccess)
+          ref
+              .read(transactionsProvider.notifier)
+              .refresh()
+              .catchError((_) {}),
+      ]);
+
+      if (!ref.mounted) return updated;
+      state = state.copyWith(isUpdating: false, clearError: true);
+      return updated;
+    } on ApiException catch (e) {
+      if (!ref.mounted) return null;
+      state = state.copyWith(
+        isUpdating: false,
+        errorMessage: e.message,
+      );
+      return null;
+    } catch (_) {
+      if (!ref.mounted) return null;
+      state = state.copyWith(
+        isUpdating: false,
+        errorMessage: AppL10n.tr(
+          'Không thể đổi phòng cho đơn đặt phòng lúc này. Vui lòng thử lại.',
+          'Unable to change room for this booking right now. Please try again.',
+        ),
+      );
+      return null;
+    }
+  }
+
   /// Confirms customer VietQR payment for a held booking via `POST /public/bookings/{id}/confirm-payment`.
   Future<({BookingModel booking, TransactionModel? transaction})?>
       confirmVietQrPayment(
