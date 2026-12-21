@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:hotel_mobile_app/core/constants/bank_config.dart';
+import 'package:hotel_mobile_app/core/l10n/app_l10n.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
 import 'package:hotel_mobile_app/core/theme/app_theme.dart';
 import 'package:hotel_mobile_app/core/widgets/luxury_button.dart';
@@ -54,8 +55,14 @@ class VietQrHoldBanner extends StatelessWidget {
               Expanded(
                 child: Text(
                   isExpired
-                      ? 'Đã hết thời gian giữ chỗ — phòng đã tự động mở lại cho khách khác.'
-                      : 'Đang giữ chỗ phòng cho bạn · Hoàn tất trong:',
+                      ? context.tr(
+                          'Đã hết thời gian giữ chỗ — phòng đã tự động mở lại cho khách khác.',
+                          'Hold expired — this room has been released automatically.',
+                        )
+                      : context.tr(
+                          'Đang giữ chỗ phòng cho bạn · Hoàn tất trong:',
+                          'Room held for you · Complete payment within:',
+                        ),
                   style: TextStyle(
                     color: textColor,
                     fontSize: 12.5,
@@ -119,21 +126,22 @@ class VietQrBankDetailsSection extends StatelessWidget {
             borderRadius: BorderRadius.circular(AppColors.radiusControl),
             border: Border.all(color: AppColors.hairline),
           ),
-          child: const Column(
+          child: Column(
             children: [
               VietQrBankDetailRow(
-                label: 'Ngân hàng thụ hưởng',
+                label: context.tr('Ngân hàng thụ hưởng', 'Beneficiary bank'),
                 value: 'MB BANK (Quân Đội)',
               ),
-              SizedBox(height: 10),
+              const SizedBox(height: 10),
               VietQrBankDetailRow(
-                label: 'Số tài khoản khách sạn',
+                label:
+                    context.tr('Số tài khoản khách sạn', 'Hotel account no.'),
                 value: BankConfig.accountNo,
                 highlightValue: true,
               ),
-              SizedBox(height: 10),
+              const SizedBox(height: 10),
               VietQrBankDetailRow(
-                label: 'Tên người thụ hưởng',
+                label: context.tr('Tên người thụ hưởng', 'Beneficiary name'),
                 value: BankConfig.accountName,
               ),
             ],
@@ -149,7 +157,7 @@ class VietQrBankDetailsSection extends StatelessWidget {
             border: Border.all(color: AppColors.primaryBorder),
           ),
           child: VietQrBankDetailRow(
-            label: 'Cú pháp chuyển khoản',
+            label: context.tr('Cú pháp chuyển khoản', 'Transfer memo'),
             value: transferContent,
             highlightValue: true,
           ),
@@ -160,7 +168,7 @@ class VietQrBankDetailsSection extends StatelessWidget {
             Expanded(
               child: LuxuryButton(
                 key: const Key('vietqr_copy_account_btn'),
-                label: 'Sao Chép STK',
+                label: context.tr('Sao Chép STK', 'Copy Account'),
                 icon: Icons.copy_rounded,
                 variant: LuxuryButtonVariant.outlineGold,
                 isSmall: true,
@@ -172,7 +180,7 @@ class VietQrBankDetailsSection extends StatelessWidget {
             Expanded(
               child: LuxuryButton(
                 key: const Key('vietqr_copy_content_btn'),
-                label: 'Sao Chép Nội Dung',
+                label: context.tr('Sao Chép Nội Dung', 'Copy Memo'),
                 icon: Icons.content_copy_rounded,
                 variant: LuxuryButtonVariant.outlineGold,
                 isSmall: true,
