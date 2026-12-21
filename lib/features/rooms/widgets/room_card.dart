@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:hotel_mobile_app/core/l10n/app_l10n.dart';
+import 'package:hotel_mobile_app/core/l10n/domain_l10n.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
 import 'package:hotel_mobile_app/core/theme/app_theme.dart';
 import 'package:hotel_mobile_app/core/utils/currency_formatter.dart';
@@ -29,15 +31,16 @@ class RoomCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isEn = context.isEn;
     final bedsText = (room.beds != null && room.beds!.trim().isNotEmpty)
-        ? room.beds!.trim()
-        : 'Giường King Luxury';
+        ? DomainL10n.roomMeta(room.beds!.trim(), isEn: isEn)
+        : context.tr('Giường King Luxury', 'Luxury King Bed');
     final sizeText = (room.size != null && room.size!.trim().isNotEmpty)
         ? room.size!.trim()
         : '38 m²';
     final viewText = (room.view != null && room.view!.trim().isNotEmpty)
-        ? room.view!.trim()
-        : 'Hướng biển & thành phố';
+        ? DomainL10n.roomMeta(room.view!.trim(), isEn: isEn)
+        : context.tr('Hướng biển & thành phố', 'Ocean & city view');
 
     final rawAvail = room.availabilityState?.trim().toUpperCase();
     final hasRangeData = rawAvail != null && rawAvail.isNotEmpty;
@@ -101,7 +104,7 @@ class RoomCard extends StatelessWidget {
                           ),
                           const SizedBox(width: 6),
                           Text(
-                            'PHÒNG ${room.id}',
+                            context.tr('PHÒNG ${room.id}', 'ROOM ${room.id}'),
                             style: AppTheme.monoStyle(
                               fontSize: 11,
                               color: AppColors.onSurface,
@@ -122,7 +125,7 @@ class RoomCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    room.type.toUpperCase(),
+                    DomainL10n.roomType(room.type, isEn: isEn).toUpperCase(),
                     style: AppTheme.monoStyle(
                       fontSize: 11,
                       color: AppColors.primary,
@@ -164,7 +167,10 @@ class RoomCard extends StatelessWidget {
                       Expanded(
                         child: _AmenityLine(
                           icon: Icons.group_rounded,
-                          label: 'Tối đa ${room.maxGuests} khách',
+                          label: context.tr(
+                            'Tối đa ${room.maxGuests} khách',
+                            'Up to ${room.maxGuests} guests',
+                          ),
                         ),
                       ),
                       const SizedBox(width: 10),
@@ -188,9 +194,12 @@ class RoomCard extends StatelessWidget {
                         color: AppColors.statusPendingBg,
                         borderRadius: BorderRadius.circular(8),
                       ),
-                      child: const Text(
-                        'Có khách đang chờ thanh toán VietQR',
-                        style: TextStyle(
+                      child: Text(
+                        context.tr(
+                          'Có khách đang chờ thanh toán VietQR',
+                          'Another guest is completing VietQR payment',
+                        ),
+                        style: const TextStyle(
                           color: AppColors.statusPendingText,
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
@@ -220,7 +229,10 @@ class RoomCard extends StatelessWidget {
                           const SizedBox(width: 6),
                           Expanded(
                             child: Text(
-                              'Trống lại từ ${DateFormatter.formatDate(room.nextAvailableDate)}',
+                              context.tr(
+                                'Trống lại từ ${DateFormatter.formatDate(room.nextAvailableDate)}',
+                                'Available from ${DateFormatter.formatDate(room.nextAvailableDate)}',
+                              ),
                               style: AppTheme.monoStyle(
                                 fontSize: 12,
                                 color: AppColors.onSurface,
@@ -252,8 +264,14 @@ class RoomCard extends StatelessWidget {
                             const SizedBox(height: 2),
                             Text(
                               hasRangeData && room.estimatedTotal != null
-                                  ? 'Tổng dự kiến ($nights đêm): ${CurrencyFormatter.formatVND(room.estimatedTotal!)}'
-                                  : 'mỗi đêm (chưa VAT)',
+                                  ? context.tr(
+                                      'Tổng dự kiến ($nights đêm): ${CurrencyFormatter.formatVND(room.estimatedTotal!)}',
+                                      'Est. total ($nights nights): ${CurrencyFormatter.formatVND(room.estimatedTotal!)}',
+                                    )
+                                  : context.tr(
+                                      'mỗi đêm (chưa VAT)',
+                                      'per night (excl. VAT)',
+                                    ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
@@ -268,7 +286,7 @@ class RoomCard extends StatelessWidget {
                       if (canBook)
                         LuxuryButton(
                           key: Key('room_book_btn_${room.id}'),
-                          label: 'Đặt Ngay',
+                          label: context.tr('Đặt Ngay', 'Book Now'),
                           icon: Icons.calendar_month_rounded,
                           variant: LuxuryButtonVariant.gold,
                           isSmall: true,
@@ -277,7 +295,10 @@ class RoomCard extends StatelessWidget {
                       else if (isHeld)
                         LuxuryButton(
                           key: Key('room_calendar_btn_${room.id}'),
-                          label: 'Xem lịch ngày khác',
+                          label: context.tr(
+                            'Xem lịch ngày khác',
+                            'Other dates',
+                          ),
                           icon: Icons.calendar_today_rounded,
                           variant: LuxuryButtonVariant.outlineGold,
                           isSmall: true,
@@ -291,7 +312,10 @@ class RoomCard extends StatelessWidget {
                           children: [
                             LuxuryButton(
                               key: Key('room_suggest_date_btn_${room.id}'),
-                              label: 'Đổi ${DateFormatter.formatShortDayMonth(room.nextAvailableDate)}',
+                              label: context.tr(
+                                'Đổi ${DateFormatter.formatShortDayMonth(room.nextAvailableDate)}',
+                                'Try ${DateFormatter.formatShortDayMonth(room.nextAvailableDate)}',
+                              ),
                               icon: Icons.event_repeat_rounded,
                               variant: LuxuryButtonVariant.gold,
                               isSmall: true,
@@ -303,7 +327,7 @@ class RoomCard extends StatelessWidget {
                             const SizedBox(width: 6),
                             LuxuryButton(
                               key: Key('room_calendar_btn_${room.id}'),
-                              label: 'Lịch',
+                              label: context.tr('Lịch', 'Calendar'),
                               variant: LuxuryButtonVariant.outlineGold,
                               isSmall: true,
                               onPressed: onViewCalendarPressed ?? onBookPressed,
@@ -313,7 +337,7 @@ class RoomCard extends StatelessWidget {
                       else if (isDateBlocked)
                         LuxuryButton(
                           key: Key('room_calendar_btn_${room.id}'),
-                          label: 'Xem lịch',
+                          label: context.tr('Xem lịch', 'Calendar'),
                           icon: Icons.calendar_today_rounded,
                           variant: LuxuryButtonVariant.outlineGold,
                           isSmall: true,
@@ -322,7 +346,9 @@ class RoomCard extends StatelessWidget {
                       else
                         LuxuryButton(
                           key: Key('room_unavailable_btn_${room.id}'),
-                          label: isMaintenance ? 'Bảo trì' : 'Hết phòng',
+                          label: isMaintenance
+                              ? context.tr('Bảo trì', 'Maintenance')
+                              : context.tr('Hết phòng', 'Sold out'),
                           icon: Icons.lock_outline_rounded,
                           variant: LuxuryButtonVariant.dark,
                           isSmall: true,
