@@ -5,6 +5,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hotel_mobile_app/core/constants/bank_config.dart';
+import 'package:hotel_mobile_app/core/l10n/app_l10n.dart';
+import 'package:hotel_mobile_app/core/l10n/domain_l10n.dart';
 import 'package:hotel_mobile_app/core/router/app_router.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
 import 'package:hotel_mobile_app/core/utils/vietqr_helper.dart';
@@ -77,8 +79,8 @@ class _CheckoutBillingScreenState extends ConsumerState<CheckoutBillingScreen> {
     if (!mounted) return;
     ToastHelper.success(
       context,
-      'Đã sao chép $label: $text',
-      title: 'Đã sao chép',
+      context.tr('Đã sao chép $label: $text', 'Copied $label: $text'),
+      title: context.tr('Đã sao chép', 'Copied'),
     );
   }
 
@@ -118,8 +120,11 @@ class _CheckoutBillingScreenState extends ConsumerState<CheckoutBillingScreen> {
     if (ok) {
       ToastHelper.success(
         context,
-        'Phòng ${room.id} đã thu đủ tiền qua $_selectedMethod và chuyển sang buồng phòng dọn dẹp.',
-        title: 'Quyết toán hoàn tất!',
+        context.tr(
+          'Phòng ${room.id} đã thu đủ tiền qua $_selectedMethod và chuyển sang buồng phòng dọn dẹp.',
+          'Room ${room.id} settled via ${DomainL10n.paymentMethod(_selectedMethod, isEn: true)} and queued for housekeeping.',
+        ),
+        title: context.tr('Quyết toán hoàn tất!', 'Checkout Complete!'),
       );
       final router = GoRouter.maybeOf(context);
       if (router != null) {
@@ -133,8 +138,15 @@ class _CheckoutBillingScreenState extends ConsumerState<CheckoutBillingScreen> {
       }
     } else {
       final err = ref.read(bookingsProvider).errorMessage ??
-          'Không thể hoàn tất trả phòng lúc này.';
-      ToastHelper.error(context, err, title: 'Quyết toán thất bại');
+          context.tr(
+            'Không thể hoàn tất trả phòng lúc này.',
+            'Unable to complete checkout right now.',
+          );
+      ToastHelper.error(
+        context,
+        err,
+        title: context.tr('Quyết toán thất bại', 'Checkout failed'),
+      );
     }
   }
 
@@ -165,7 +177,14 @@ class _CheckoutBillingScreenState extends ConsumerState<CheckoutBillingScreen> {
 
     return Scaffold(
       backgroundColor: AppColors.backgroundLight,
-      appBar: AppBar(title: const Text('PHIẾU QUYẾT TOÁN TRẢ PHÒNG')),
+      appBar: AppBar(
+        title: Text(
+          context.tr(
+            'PHIẾU QUYẾT TOÁN TRẢ PHÒNG',
+            'CHECKOUT & SETTLEMENT',
+          ),
+        ),
+      ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
         child: Column(
@@ -195,13 +214,18 @@ class _CheckoutBillingScreenState extends ConsumerState<CheckoutBillingScreen> {
               cashShortage: cashShortage,
               onSelectMethod: (method) => _selectMethod(method, bill),
               onCashGivenChanged: (_) => setState(() {}),
-              onCopyAccountNo: () =>
-                  _copyText(BankConfig.accountNo, 'số tài khoản'),
+              onCopyAccountNo: () => _copyText(
+                BankConfig.accountNo,
+                context.tr('số tài khoản', 'account number'),
+              ),
             ),
             const SizedBox(height: 20),
             LuxuryButton(
               key: const Key('checkout_confirm_btn'),
-              label: 'Xác Nhận Thu Đủ & Hoàn Tất Trả Phòng',
+              label: context.tr(
+                'Xác Nhận Thu Đủ & Hoàn Tất Trả Phòng',
+                'Confirm Payment & Complete Checkout',
+              ),
               icon: Icons.done_all_rounded,
               variant: LuxuryButtonVariant.gold,
               isLoading: _isSubmitting,
