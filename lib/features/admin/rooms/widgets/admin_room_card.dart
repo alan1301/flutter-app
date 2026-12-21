@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:hotel_mobile_app/core/l10n/app_l10n.dart';
+import 'package:hotel_mobile_app/core/l10n/domain_l10n.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
 import 'package:hotel_mobile_app/core/theme/app_theme.dart';
 import 'package:hotel_mobile_app/core/utils/currency_formatter.dart';
@@ -44,11 +46,11 @@ class AdminRoomCard extends StatelessWidget {
   final VoidCallback onEdit;
   final VoidCallback onDelete;
 
-  Widget? _buildOneTapActionButton() {
+  Widget? _buildOneTapActionButton(BuildContext context) {
     if (room.isAvailable && canCheckInOut && canCreateBooking) {
       return LuxuryButton(
         key: Key('room_action_checkin_${room.id}'),
-        label: 'Check-in Walk-in',
+        label: context.tr('Check-in Walk-in', 'Walk-in Check-in'),
         icon: Icons.person_add_alt_1_rounded,
         variant: LuxuryButtonVariant.emerald,
         isSmall: true,
@@ -59,7 +61,7 @@ class AdminRoomCard extends StatelessWidget {
     if (room.isReserved && canCheckInOut) {
       return LuxuryButton(
         key: Key('room_action_confirm_checkin_${room.id}'),
-        label: 'Giao Chìa Khóa',
+        label: context.tr('Giao Chìa Khóa', 'Hand Over Key'),
         icon: Icons.vpn_key_rounded,
         variant: LuxuryButtonVariant.blue,
         isSmall: true,
@@ -71,7 +73,7 @@ class AdminRoomCard extends StatelessWidget {
     if (room.isOccupied && canCheckInOut) {
       return LuxuryButton(
         key: Key('room_action_checkout_${room.id}'),
-        label: 'Trả Phòng & Bill',
+        label: context.tr('Trả Phòng & Bill', 'Checkout & Bill'),
         icon: Icons.receipt_long_rounded,
         variant: LuxuryButtonVariant.gold,
         isSmall: true,
@@ -82,7 +84,7 @@ class AdminRoomCard extends StatelessWidget {
     if (room.isCleaning && canClean) {
       return LuxuryButton(
         key: Key('room_action_clean_${room.id}'),
-        label: 'Đã Dọn Xong',
+        label: context.tr('Đã Dọn Xong', 'Mark Clean'),
         icon: Icons.cleaning_services_rounded,
         variant: LuxuryButtonVariant.dark,
         isSmall: true,
@@ -96,7 +98,7 @@ class AdminRoomCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final actionButton = _buildOneTapActionButton();
+    final actionButton = _buildOneTapActionButton(context);
     final guestName = room.currentGuest?.trim().isNotEmpty == true
         ? room.currentGuest!.trim()
         : '---';
@@ -136,7 +138,7 @@ class AdminRoomCard extends StatelessWidget {
                               border: Border.all(color: AppColors.hairline),
                             ),
                             child: Text(
-                              'Phòng ${room.id}',
+                              context.tr('Phòng ${room.id}', 'Room ${room.id}'),
                               style: AppTheme.monoStyle(
                                 fontSize: 12,
                                 color: AppColors.onSurface,
@@ -160,7 +162,10 @@ class AdminRoomCard extends StatelessWidget {
                                   borderRadius: BorderRadius.circular(99),
                                 ),
                                 child: Text(
-                                  '+$upcomingCount lịch sắp tới',
+                                  context.tr(
+                                    '+$upcomingCount lịch sắp tới',
+                                    '+$upcomingCount upcoming',
+                                  ),
                                   style: const TextStyle(
                                     color: AppColors.statusInfoText,
                                     fontSize: 11,
@@ -184,7 +189,10 @@ class AdminRoomCard extends StatelessWidget {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        '${room.type} • ${CurrencyFormatter.formatVND(room.price)} / đêm',
+                        context.tr(
+                          '${room.type} • ${CurrencyFormatter.formatVND(room.price)} / đêm',
+                          '${DomainL10n.roomType(room.type, isEn: true)} • ${CurrencyFormatter.formatVND(room.price)} / night',
+                        ),
                         style: AppTheme.monoStyle(
                           fontSize: 12.5,
                           color: AppColors.primary,
@@ -200,7 +208,7 @@ class AdminRoomCard extends StatelessWidget {
                     children: [
                       IconButton(
                         key: Key('room_action_edit_${room.id}'),
-                        tooltip: 'Sửa phòng',
+                        tooltip: context.tr('Sửa phòng', 'Edit room'),
                         visualDensity: VisualDensity.compact,
                         icon: const Icon(
                           Icons.edit_outlined,
@@ -211,7 +219,7 @@ class AdminRoomCard extends StatelessWidget {
                       ),
                       IconButton(
                         key: Key('room_action_delete_${room.id}'),
-                        tooltip: 'Xóa phòng',
+                        tooltip: context.tr('Xóa phòng', 'Delete room'),
                         visualDensity: VisualDensity.compact,
                         icon: const Icon(
                           Icons.delete_outline_rounded,
@@ -241,9 +249,9 @@ class AdminRoomCard extends StatelessWidget {
                     color: AppColors.onSurfaceMuted,
                   ),
                   const SizedBox(width: 6),
-                  const Text(
-                    'Khách đang ở: ',
-                    style: TextStyle(
+                  Text(
+                    context.tr('Khách đang ở: ', 'Current guest: '),
+                    style: const TextStyle(
                       color: AppColors.onSurfaceMuted,
                       fontSize: 12.5,
                     ),
@@ -336,10 +344,13 @@ class AdminEmptyRoomsCard extends StatelessWidget {
               color: AppColors.onSurfaceSubtle,
             ),
             const SizedBox(height: 12),
-            const Text(
-              'Không tìm thấy phòng nào phù hợp với bộ lọc hiện tại.',
+            Text(
+              context.tr(
+                'Không tìm thấy phòng nào phù hợp với bộ lọc hiện tại.',
+                'No rooms match your current filters.',
+              ),
               textAlign: TextAlign.center,
-              style: TextStyle(
+              style: const TextStyle(
                 color: AppColors.onSurfaceMuted,
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
@@ -348,7 +359,7 @@ class AdminEmptyRoomsCard extends StatelessWidget {
             if (hasFilters) ...[
               const SizedBox(height: 12),
               LuxuryButton(
-                label: 'Xóa bộ lọc',
+                label: context.tr('Xóa bộ lọc', 'Clear filters'),
                 icon: Icons.filter_alt_off_rounded,
                 variant: LuxuryButtonVariant.outlineGold,
                 isSmall: true,
