@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:hotel_mobile_app/core/l10n/app_l10n.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
 import 'package:hotel_mobile_app/core/utils/currency_formatter.dart';
 import 'package:hotel_mobile_app/features/admin/dashboard/revenue_calculator.dart';
@@ -25,13 +26,17 @@ class RevenueMatrixCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isEn = context.isEn;
     return DashboardSectionCard(
-      title: 'Bảng Ma Trận Doanh Thu 12 Tháng',
+      title: context.tr(
+        'Bảng Ma Trận Doanh Thu 12 Tháng',
+        '12-Month Revenue Matrix',
+      ),
       icon: Icons.table_chart_outlined,
       trailing: TextButton.icon(
         onPressed: isExporting ? null : onExportExcel,
         icon: const Icon(Icons.download_rounded, size: 16),
-        label: const Text('Xuất Excel'),
+        label: Text(context.tr('Xuất Excel', 'Export Excel')),
       ),
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
@@ -42,15 +47,27 @@ class RevenueMatrixCard extends StatelessWidget {
           columnSpacing: 18,
           horizontalMargin: 8,
           headingRowColor: WidgetStateProperty.all(AppColors.backgroundLight),
-          columns: const [
-            DataColumn(label: Text('Tháng', style: _headerStyle)),
-            DataColumn(label: Text('2024 (₫)', style: _headerStyle)),
-            DataColumn(label: Text('2025 (₫)', style: _headerStyle)),
-            DataColumn(label: Text('2026 (₫)', style: _headerStyle)),
-            DataColumn(label: Text('26 vs 25', style: _headerStyle)),
-            DataColumn(label: Text('Đêm (26)', style: _headerStyle)),
-            DataColumn(label: Text('Lấp đầy', style: _headerStyle)),
-            DataColumn(label: Text('ADR (26)', style: _headerStyle)),
+          columns: [
+            DataColumn(
+              label: Text(context.tr('Tháng', 'Month'), style: _headerStyle),
+            ),
+            const DataColumn(label: Text('2024 (₫)', style: _headerStyle)),
+            const DataColumn(label: Text('2025 (₫)', style: _headerStyle)),
+            const DataColumn(label: Text('2026 (₫)', style: _headerStyle)),
+            const DataColumn(label: Text('26 vs 25', style: _headerStyle)),
+            DataColumn(
+              label: Text(
+                context.tr('Đêm (26)', 'Nights (26)'),
+                style: _headerStyle,
+              ),
+            ),
+            DataColumn(
+              label: Text(
+                context.tr('Lấp đầy', 'Occupancy'),
+                style: _headerStyle,
+              ),
+            ),
+            const DataColumn(label: Text('ADR (26)', style: _headerStyle)),
           ],
           rows: [
             for (final row in matrix.rows)
@@ -60,7 +77,9 @@ class RevenueMatrixCard extends StatelessWidget {
                     Opacity(
                       opacity: row.isIncluded ? 1 : 0.45,
                       child: Text(
-                        'Tháng ${row.month.toString().padLeft(2, '0')}',
+                        isEn
+                            ? 'Month ${row.month.toString().padLeft(2, '0')}'
+                            : 'Tháng ${row.month.toString().padLeft(2, '0')}',
                         style: const TextStyle(fontWeight: FontWeight.w700),
                       ),
                     ),
@@ -98,7 +117,11 @@ class RevenueMatrixCard extends StatelessWidget {
                   DataCell(
                     Opacity(
                       opacity: row.isIncluded ? 1 : 0.45,
-                      child: Text('${row.nights2026} đêm'),
+                      child: Text(
+                        isEn
+                            ? '${row.nights2026} nights'
+                            : '${row.nights2026} đêm',
+                      ),
                     ),
                   ),
                   DataCell(
@@ -120,10 +143,10 @@ class RevenueMatrixCard extends StatelessWidget {
                 AppColors.goldLight.withValues(alpha: 0.25),
               ),
               cells: [
-                const DataCell(
+                DataCell(
                   Text(
-                    'TỔNG CỘNG CẢ NĂM',
-                    style: TextStyle(fontWeight: FontWeight.w800),
+                    context.tr('TỔNG CỘNG CẢ NĂM', 'FULL YEAR TOTAL'),
+                    style: const TextStyle(fontWeight: FontWeight.w800),
                   ),
                 ),
                 DataCell(
@@ -150,7 +173,9 @@ class RevenueMatrixCard extends StatelessWidget {
                 DataCell(_GrowthText(growth: matrix.grandGrowth26vs25)),
                 DataCell(
                   Text(
-                    '${CurrencyFormatter.formatNumber(matrix.grandNights2026)} đêm',
+                    isEn
+                        ? '${CurrencyFormatter.formatNumber(matrix.grandNights2026)} nights'
+                        : '${CurrencyFormatter.formatNumber(matrix.grandNights2026)} đêm',
                     style: const TextStyle(fontWeight: FontWeight.w700),
                   ),
                 ),
