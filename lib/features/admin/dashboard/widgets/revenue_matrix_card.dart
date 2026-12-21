@@ -5,7 +5,7 @@ import 'package:hotel_mobile_app/core/utils/currency_formatter.dart';
 import 'package:hotel_mobile_app/features/admin/dashboard/revenue_calculator.dart';
 import 'package:hotel_mobile_app/features/admin/dashboard/widgets/dashboard_toolbar.dart';
 
-/// 12-month comparative revenue matrix table across 2024–2026.
+/// 12-month comparative revenue matrix table across all available years.
 class RevenueMatrixCard extends StatelessWidget {
   const RevenueMatrixCard({
     super.key,
@@ -27,6 +27,14 @@ class RevenueMatrixCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isEn = context.isEn;
+    final years = matrix.availableYears.isNotEmpty
+        ? matrix.availableYears
+        : const [2024, 2025, 2026];
+    final focusYear = matrix.focusYear;
+    final prevYear = matrix.prevFocusYear;
+    final focusShort = (focusYear % 100).toString().padLeft(2, '0');
+    final prevShort = (prevYear % 100).toString().padLeft(2, '0');
+
     return DashboardSectionCard(
       title: context.tr(
         'Bảng Ma Trận Doanh Thu 12 Tháng',
@@ -51,13 +59,14 @@ class RevenueMatrixCard extends StatelessWidget {
             DataColumn(
               label: Text(context.tr('Tháng', 'Month'), style: _headerStyle),
             ),
-            const DataColumn(label: Text('2024 (₫)', style: _headerStyle)),
-            const DataColumn(label: Text('2025 (₫)', style: _headerStyle)),
-            const DataColumn(label: Text('2026 (₫)', style: _headerStyle)),
-            const DataColumn(label: Text('26 vs 25', style: _headerStyle)),
+            for (final y in years)
+              DataColumn(label: Text('$y (₫)', style: _headerStyle)),
+            DataColumn(
+              label: Text('$focusShort vs $prevShort', style: _headerStyle),
+            ),
             DataColumn(
               label: Text(
-                context.tr('Đêm (26)', 'Nights (26)'),
+                context.tr('Đêm ($focusShort)', 'Nights ($focusShort)'),
                 style: _headerStyle,
               ),
             ),
@@ -67,7 +76,7 @@ class RevenueMatrixCard extends StatelessWidget {
                 style: _headerStyle,
               ),
             ),
-            const DataColumn(label: Text('ADR (26)', style: _headerStyle)),
+            DataColumn(label: Text('ADR ($focusShort)', style: _headerStyle)),
           ],
           rows: [
             for (final row in matrix.rows)
@@ -84,34 +93,27 @@ class RevenueMatrixCard extends StatelessWidget {
                       ),
                     ),
                   ),
-                  DataCell(
-                    Opacity(
-                      opacity: row.isIncluded ? 1 : 0.45,
-                      child: Text(CurrencyFormatter.formatVND(row.rev2024)),
-                    ),
-                  ),
-                  DataCell(
-                    Opacity(
-                      opacity: row.isIncluded ? 1 : 0.45,
-                      child: Text(CurrencyFormatter.formatVND(row.rev2025)),
-                    ),
-                  ),
-                  DataCell(
-                    Opacity(
-                      opacity: row.isIncluded ? 1 : 0.45,
-                      child: Text(
-                        CurrencyFormatter.formatVND(row.rev2026),
-                        style: const TextStyle(
-                          color: AppColors.goldDark,
-                          fontWeight: FontWeight.w700,
+                  for (final y in years)
+                    DataCell(
+                      Opacity(
+                        opacity: row.isIncluded ? 1 : 0.45,
+                        child: Text(
+                          CurrencyFormatter.formatVND(row.revenueForYear(y)),
+                          style: y == focusYear
+                              ? const TextStyle(
+                                  color: AppColors.goldDark,
+                                  fontWeight: FontWeight.w700,
+                                )
+                              : null,
                         ),
                       ),
                     ),
-                  ),
                   DataCell(
                     Opacity(
                       opacity: row.isIncluded ? 1 : 0.45,
-                      child: _GrowthText(growth: row.growth26vs25),
+                      child: _GrowthText(
+                        growth: row.effectiveGrowthFocusVsPrev,
+                      ),
                     ),
                   ),
                   DataCell(
@@ -119,21 +121,23 @@ class RevenueMatrixCard extends StatelessWidget {
                       opacity: row.isIncluded ? 1 : 0.45,
                       child: Text(
                         isEn
-                            ? '${row.nights2026} nights'
-                            : '${row.nights2026} đêm',
+                            ? '${row.effectiveNightsFocus} nights'
+                            : '${row.effectiveNightsFocus} đêm',
                       ),
                     ),
                   ),
                   DataCell(
                     Opacity(
                       opacity: row.isIncluded ? 1 : 0.45,
-                      child: Text('${row.occ2026}%'),
+                      child: Text('${row.effectiveOccFocus}%'),
                     ),
                   ),
                   DataCell(
                     Opacity(
                       opacity: row.isIncluded ? 1 : 0.45,
-                      child: Text(CurrencyFormatter.formatVND(row.adr2026)),
+                      child: Text(
+                        CurrencyFormatter.formatVND(row.effectiveAdrFocus),
+                      ),
                     ),
                   ),
                 ],
@@ -149,45 +153,37 @@ class RevenueMatrixCard extends StatelessWidget {
                     style: const TextStyle(fontWeight: FontWeight.w800),
                   ),
                 ),
-                DataCell(
-                  Text(
-                    CurrencyFormatter.formatVND(matrix.grand2024),
-                    style: const TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                ),
-                DataCell(
-                  Text(
-                    CurrencyFormatter.formatVND(matrix.grand2025),
-                    style: const TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                ),
-                DataCell(
-                  Text(
-                    CurrencyFormatter.formatVND(matrix.grand2026),
-                    style: const TextStyle(
-                      color: AppColors.goldDeep,
-                      fontWeight: FontWeight.w800,
+                for (final y in years)
+                  DataCell(
+                    Text(
+                      CurrencyFormatter.formatVND(matrix.grandForYear(y)),
+                      style: TextStyle(
+                        color: y == focusYear ? AppColors.goldDeep : null,
+                        fontWeight:
+                            y == focusYear ? FontWeight.w800 : FontWeight.w700,
+                      ),
                     ),
                   ),
+                DataCell(
+                  _GrowthText(growth: matrix.effectiveGrandGrowthFocusVsPrev),
                 ),
-                DataCell(_GrowthText(growth: matrix.grandGrowth26vs25)),
                 DataCell(
                   Text(
                     isEn
-                        ? '${CurrencyFormatter.formatNumber(matrix.grandNights2026)} nights'
-                        : '${CurrencyFormatter.formatNumber(matrix.grandNights2026)} đêm',
+                        ? '${CurrencyFormatter.formatNumber(matrix.effectiveGrandNightsFocus)} nights'
+                        : '${CurrencyFormatter.formatNumber(matrix.effectiveGrandNightsFocus)} đêm',
                     style: const TextStyle(fontWeight: FontWeight.w700),
                   ),
                 ),
                 DataCell(
                   Text(
-                    '${matrix.grandOcc2026}%',
+                    '${matrix.effectiveGrandOccFocus}%',
                     style: const TextStyle(fontWeight: FontWeight.w700),
                   ),
                 ),
                 DataCell(
                   Text(
-                    CurrencyFormatter.formatVND(matrix.grandAdr2026),
+                    CurrencyFormatter.formatVND(matrix.effectiveGrandAdrFocus),
                     style: const TextStyle(fontWeight: FontWeight.w700),
                   ),
                 ),
