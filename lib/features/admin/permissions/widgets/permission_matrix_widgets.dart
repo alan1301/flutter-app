@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:hotel_mobile_app/core/l10n/app_l10n.dart';
+import 'package:hotel_mobile_app/core/l10n/domain_l10n.dart';
 import 'package:hotel_mobile_app/core/rbac/permission_groups.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
 import 'package:hotel_mobile_app/models/role_model.dart';
@@ -79,7 +81,10 @@ class PermissionRoleChipsBar extends StatelessWidget {
                           ),
                           const SizedBox(width: 7),
                           Text(
-                            role.name.isNotEmpty ? role.name : role.id,
+                            DomainL10n.roleName(
+                              role.name.isNotEmpty ? role.name : role.id,
+                              isEn: context.isEn,
+                            ),
                             style: TextStyle(
                               color: isSelected
                                   ? foreground
@@ -146,6 +151,10 @@ class SelectedRoleSummaryCard extends StatelessWidget {
     final foreground = badgeColor.computeLuminance() > 0.62
         ? AppColors.navyDark
         : Colors.white;
+    final roleLabel = DomainL10n.roleName(
+      role.name.isNotEmpty ? role.name : role.id,
+      isEn: context.isEn,
+    );
 
     return Container(
       key: Key('perm_selected_role_card_${role.id}'),
@@ -175,7 +184,7 @@ class SelectedRoleSummaryCard extends StatelessWidget {
                     borderRadius: BorderRadius.circular(99),
                   ),
                   child: Text(
-                    role.name.isNotEmpty ? role.name : role.id,
+                    roleLabel,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
@@ -188,7 +197,10 @@ class SelectedRoleSummaryCard extends StatelessWidget {
               ),
               const Spacer(),
               Text(
-                '$enabledCount/$totalCount quyền',
+                context.tr(
+                  '$enabledCount/$totalCount quyền',
+                  '$enabledCount/$totalCount permissions',
+                ),
                 style: const TextStyle(
                   color: AppColors.goldLight,
                   fontSize: 12,
@@ -202,9 +214,12 @@ class SelectedRoleSummaryCard extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  role.description.trim().isNotEmpty
+                  role.description.trim().isNotEmpty && !context.isEn
                       ? role.description
-                      : 'Cấu hình quyền truy cập chi tiết cho vai trò ${role.name}.',
+                      : context.tr(
+                          'Cấu hình quyền truy cập chi tiết cho vai trò $roleLabel.',
+                          'Configure detailed access permissions for $roleLabel.',
+                        ),
                   style: const TextStyle(
                     color: Colors.white70,
                     fontSize: 12.5,
@@ -215,7 +230,10 @@ class SelectedRoleSummaryCard extends StatelessWidget {
                 const SizedBox(width: 8),
                 IconButton(
                   key: Key('delete_role_btn_${role.id}'),
-                  tooltip: 'Xóa vai trò tùy chỉnh',
+                  tooltip: context.tr(
+                    'Xóa vai trò tùy chỉnh',
+                    'Delete custom role',
+                  ),
                   onPressed: isSaving ? null : onDelete,
                   icon: const Icon(
                     Icons.delete_outline_rounded,
