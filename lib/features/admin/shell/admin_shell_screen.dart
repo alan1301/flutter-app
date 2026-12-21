@@ -3,11 +3,15 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:hotel_mobile_app/core/l10n/app_l10n.dart';
 import 'package:hotel_mobile_app/core/rbac/permission_groups.dart';
 import 'package:hotel_mobile_app/core/router/app_router.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
+import 'package:hotel_mobile_app/core/widgets/language_switcher.dart';
 import 'package:hotel_mobile_app/core/widgets/toast_helper.dart';
 import 'package:hotel_mobile_app/features/admin/bookings/admin_bookings_screen.dart';
+import 'package:hotel_mobile_app/features/admin/customers/admin_customers_screen.dart';
+import 'package:hotel_mobile_app/features/admin/customers/customers_provider.dart';
 import 'package:hotel_mobile_app/features/admin/dashboard/admin_dashboard_screen.dart';
 import 'package:hotel_mobile_app/features/admin/ledger/admin_ledger_screen.dart';
 import 'package:hotel_mobile_app/features/admin/ledger/transactions_provider.dart';
@@ -113,6 +117,11 @@ class _AdminShellScreenState extends ConsumerState<AdminShellScreen> {
       if (!sagasState.hasLoaded && !sagasState.isLoading) {
         unawaited(ref.read(sagasProvider.notifier).loadSagas());
       }
+    } else if (tabId == AdminTabIds.customersManagement) {
+      final customersState = ref.read(customersProvider);
+      if (!customersState.hasLoaded && !customersState.isLoading) {
+        unawaited(ref.read(customersProvider.notifier).loadCustomers());
+      }
     }
   }
 
@@ -120,19 +129,22 @@ class _AdminShellScreenState extends ConsumerState<AdminShellScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogCtx) => AlertDialog(
-        title: const Text('Xác nhận đăng xuất'),
-        content: const Text(
-          'Bạn có chắc muốn đăng xuất khỏi trung tâm quản trị?',
+        title: Text(context.tr('Xác nhận đăng xuất', 'Confirm sign out')),
+        content: Text(
+          context.tr(
+            'Bạn có chắc muốn đăng xuất khỏi trung tâm quản trị?',
+            'Are you sure you want to sign out of the admin console?',
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogCtx).pop(false),
-            child: const Text('Hủy'),
+            child: Text(context.tr('Hủy', 'Cancel')),
           ),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
             onPressed: () => Navigator.of(dialogCtx).pop(true),
-            child: const Text('Đăng xuất'),
+            child: Text(context.tr('Đăng xuất', 'Sign out')),
           ),
         ],
       ),
@@ -144,8 +156,11 @@ class _AdminShellScreenState extends ConsumerState<AdminShellScreen> {
     if (!mounted) return;
     ToastHelper.info(
       context,
-      'Đã đăng xuất khỏi khu vực quản trị.',
-      title: 'Đã đăng xuất',
+      context.tr(
+        'Đã đăng xuất khỏi khu vực quản trị.',
+        'Signed out of the admin console.',
+      ),
+      title: context.tr('Đã đăng xuất', 'Signed out'),
     );
     context.go(AppRoutes.explore);
   }
@@ -189,7 +204,9 @@ class _AdminShellScreenState extends ConsumerState<AdminShellScreen> {
         .length;
 
     final bottomTabs = adminCtx.bottomNavTabs;
-    final activeTabTitle = adminCtx.currentTab?.title ?? 'Quản Trị';
+    final isEn = context.isEn;
+    final activeTabTitle = adminCtx.currentTab?.localizedTitle(isEn: isEn) ??
+        context.tr('Quản Trị', 'Admin');
 
     return Scaffold(
       key: _scaffoldKey,
@@ -197,7 +214,7 @@ class _AdminShellScreenState extends ConsumerState<AdminShellScreen> {
       appBar: AppBar(
         leading: IconButton(
           key: const Key('admin_drawer_btn'),
-          tooltip: 'Mở menu quản trị',
+          tooltip: context.tr('Mở menu quản trị', 'Open admin menu'),
           icon: const Icon(Icons.menu_rounded),
           onPressed: () => _scaffoldKey.currentState?.openDrawer(),
         ),
@@ -220,7 +237,10 @@ class _AdminShellScreenState extends ConsumerState<AdminShellScreen> {
                     borderRadius: BorderRadius.circular(AppColors.radiusFull),
                   ),
                   child: Text(
-                    'Giả lập: ${adminCtx.effectiveStaff?.displayName ?? ''}',
+                    context.tr(
+                      'Giả lập: ${adminCtx.effectiveStaff?.displayName ?? ''}',
+                      'Preview: ${adminCtx.effectiveStaff?.displayName ?? ''}',
+                    ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
@@ -235,6 +255,13 @@ class _AdminShellScreenState extends ConsumerState<AdminShellScreen> {
           ],
         ),
         actions: [
+          const Padding(
+            padding: EdgeInsets.only(right: 4),
+            child: LanguageSwitcher(
+              variant: LanguageSwitcherVariant.compactPill,
+              dense: true,
+            ),
+          ),
           AdminRealtimeStatusChip(
             key: const Key('admin_realtime_badge'),
             isConnected: notifState.isRealtimeConnected,
@@ -303,6 +330,7 @@ class _AdminShellScreenState extends ConsumerState<AdminShellScreen> {
         ),
       AdminTabIds.roomsManagement => const AdminRoomsScreen(),
       AdminTabIds.bookingsManagement => const AdminBookingsScreen(),
+      AdminTabIds.customersManagement => const AdminCustomersScreen(),
       AdminTabIds.financialLedger => const AdminLedgerScreen(),
       AdminTabIds.usersManagement => const AdminStaffScreen(),
       AdminTabIds.permissionsConfig => const AdminPermissionsScreen(),
