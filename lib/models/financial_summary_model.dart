@@ -113,6 +113,11 @@ class MonthlyRevenueSummaryModel {
 class FinancialSummaryModel {
   const FinancialSummaryModel({
     this.totalCollected = 0.0,
+    this.totalGrossCollected = 0.0,
+    this.totalRefunded = 0.0,
+    this.pendingRefundAmount = 0.0,
+    this.pendingRefundCount = 0,
+    this.totalPenaltyRevenue = 0.0,
     this.totalRoomRevenue = 0.0,
     this.totalServiceRevenue = 0.0,
     this.totalDepositCollected = 0.0,
@@ -176,6 +181,11 @@ class FinancialSummaryModel {
 
     return FinancialSummaryModel(
       totalCollected: JsonHelpers.parseDouble(json['totalCollected']),
+      totalGrossCollected: JsonHelpers.parseDouble(json['totalGrossCollected']),
+      totalRefunded: JsonHelpers.parseDouble(json['totalRefunded']),
+      pendingRefundAmount: JsonHelpers.parseDouble(json['pendingRefundAmount']),
+      pendingRefundCount: JsonHelpers.parseInt(json['pendingRefundCount']),
+      totalPenaltyRevenue: JsonHelpers.parseDouble(json['totalPenaltyRevenue']),
       totalRoomRevenue: JsonHelpers.parseDouble(json['totalRoomRevenue']),
       totalServiceRevenue: JsonHelpers.parseDouble(json['totalServiceRevenue']),
       totalDepositCollected:
@@ -205,6 +215,11 @@ class FinancialSummaryModel {
   }
 
   final double totalCollected;
+  final double totalGrossCollected;
+  final double totalRefunded;
+  final double pendingRefundAmount;
+  final int pendingRefundCount;
+  final double totalPenaltyRevenue;
   final double totalRoomRevenue;
   final double totalServiceRevenue;
   final double totalDepositCollected;
