@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:hotel_mobile_app/core/l10n/app_l10n.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
 import 'package:hotel_mobile_app/core/widgets/luxury_button.dart';
 import 'package:shimmer/shimmer.dart';
@@ -315,7 +316,7 @@ class LuxuryErrorRetryCard extends StatelessWidget {
           const SizedBox(height: 16),
           LuxuryButton(
             key: buttonKey,
-            label: 'Thử lại',
+            label: context.tr('Thử lại', 'Retry'),
             icon: Icons.refresh_rounded,
             variant: LuxuryButtonVariant.gold,
             isSmall: true,
