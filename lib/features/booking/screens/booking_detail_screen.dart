@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:hotel_mobile_app/core/l10n/app_l10n.dart';
 import 'package:hotel_mobile_app/core/router/app_router.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
 import 'package:hotel_mobile_app/core/widgets/luxury_button.dart';
@@ -40,8 +41,8 @@ class _BookingDetailScreenState extends ConsumerState<BookingDetailScreen> {
     if (!mounted) return;
     ToastHelper.success(
       context,
-      'Đã sao chép $label: $text',
-      title: 'Đã sao chép',
+      context.tr('Đã sao chép $label: $text', 'Copied $label: $text'),
+      title: context.tr('Đã sao chép', 'Copied'),
     );
   }
 
@@ -91,15 +92,22 @@ class _BookingDetailScreenState extends ConsumerState<BookingDetailScreen> {
       builder: (dialogContext) {
         return AlertDialog(
           key: const Key('cancel_booking_confirm_dialog'),
-          title: Text(isHold ? 'Xác Nhận Hủy Giữ Chỗ' : 'Xác Nhận Hủy Đơn'),
+          title: Text(
+            isHold
+                ? context.tr('Xác Nhận Hủy Giữ Chỗ', 'Confirm Hold Cancellation')
+                : context.tr('Xác Nhận Hủy Đơn', 'Confirm Cancellation'),
+          ),
           content: Text(
-            'Quý khách có chắc chắn muốn hủy đơn đặt phòng ${booking.id} (Phòng ${booking.roomId})? Thao tác này không thể hoàn tác.',
+            context.tr(
+              'Quý khách có chắc chắn muốn hủy đơn đặt phòng ${booking.id} (Phòng ${booking.roomId})? Thao tác này không thể hoàn tác.',
+              'Are you sure you want to cancel booking ${booking.id} (Room ${booking.roomId})? This action cannot be undone.',
+            ),
           ),
           actions: [
             TextButton(
               key: const Key('cancel_dialog_dismiss_btn'),
               onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: const Text('Quay lại'),
+              child: Text(context.tr('Quay lại', 'Back')),
             ),
             ElevatedButton(
               key: const Key('cancel_dialog_confirm_btn'),
@@ -108,7 +116,7 @@ class _BookingDetailScreenState extends ConsumerState<BookingDetailScreen> {
                 foregroundColor: Colors.white,
               ),
               onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: const Text('Xác nhận hủy'),
+              child: Text(context.tr('Xác nhận hủy', 'Confirm cancel')),
             ),
           ],
         );
@@ -125,16 +133,22 @@ class _BookingDetailScreenState extends ConsumerState<BookingDetailScreen> {
     if (updated != null) {
       ToastHelper.success(
         context,
-        'Đã hủy đơn đặt phòng ${booking.id} thành công.',
-        title: 'Đã hủy đơn',
+        context.tr(
+          'Đã hủy đơn đặt phòng ${booking.id} thành công.',
+          'Booking ${booking.id} has been cancelled.',
+        ),
+        title: context.tr('Đã hủy đơn', 'Booking cancelled'),
       );
     } else {
       final errMsg = ref.read(bookingsProvider).errorMessage ??
-          'Không thể hủy đơn đặt phòng lúc này.';
+          context.tr(
+            'Không thể hủy đơn đặt phòng lúc này.',
+            'Unable to cancel this booking right now.',
+          );
       ToastHelper.error(
         context,
         errMsg,
-        title: 'Hủy đơn thất bại',
+        title: context.tr('Hủy đơn thất bại', 'Cancellation failed'),
       );
     }
   }
@@ -148,7 +162,11 @@ class _BookingDetailScreenState extends ConsumerState<BookingDetailScreen> {
     if (booking == null) {
       return Scaffold(
         backgroundColor: AppColors.canvas,
-        appBar: AppBar(title: const Text('CHI TIẾT ĐƠN ĐẶT PHÒNG')),
+        appBar: AppBar(
+          title: Text(
+            context.tr('CHI TIẾT ĐƠN ĐẶT PHÒNG', 'BOOKING DETAILS'),
+          ),
+        ),
         body: Center(
           child: bookingsState.isLoading
               ? const CircularProgressIndicator(color: AppColors.primary)
@@ -167,7 +185,10 @@ class _BookingDetailScreenState extends ConsumerState<BookingDetailScreen> {
                           ),
                           const SizedBox(height: 12),
                           Text(
-                            'Không tìm thấy thông tin đơn đặt phòng',
+                            context.tr(
+                              'Không tìm thấy thông tin đơn đặt phòng',
+                              'Booking not found',
+                            ),
                             textAlign: TextAlign.center,
                             style: Theme.of(context)
                                 .textTheme
@@ -176,7 +197,7 @@ class _BookingDetailScreenState extends ConsumerState<BookingDetailScreen> {
                           ),
                           const SizedBox(height: 16),
                           LuxuryButton(
-                            label: 'Quay lại',
+                            label: context.tr('Quay lại', 'Back'),
                             variant: LuxuryButtonVariant.outlineGold,
                             isSmall: true,
                             onPressed: () => context.pop(),
@@ -210,7 +231,9 @@ class _BookingDetailScreenState extends ConsumerState<BookingDetailScreen> {
 
     return Scaffold(
       backgroundColor: AppColors.canvas,
-      appBar: AppBar(title: const Text('CHI TIẾT ĐƠN ĐẶT PHÒNG')),
+      appBar: AppBar(
+        title: Text(context.tr('CHI TIẾT ĐƠN ĐẶT PHÒNG', 'BOOKING DETAILS')),
+      ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
         children: [
@@ -230,7 +253,10 @@ class _BookingDetailScreenState extends ConsumerState<BookingDetailScreen> {
             const SizedBox(height: 22),
             LuxuryButton(
               key: const Key('booking_detail_resume_qr_btn'),
-              label: 'Quét QR ngay để giữ phòng',
+              label: context.tr(
+                'Quét QR ngay để giữ phòng',
+                'Scan QR now to keep room',
+              ),
               icon: Icons.qr_code_2_rounded,
               variant: LuxuryButtonVariant.gold,
               fullWidth: true,
@@ -241,7 +267,7 @@ class _BookingDetailScreenState extends ConsumerState<BookingDetailScreen> {
             const SizedBox(height: 22),
             LuxuryButton(
               key: const Key('booking_detail_view_vietqr_btn'),
-              label: 'Xem lại mã VietQR',
+              label: context.tr('Xem lại mã VietQR', 'View VietQR code'),
               icon: Icons.qr_code_2_rounded,
               variant: LuxuryButtonVariant.gold,
               fullWidth: true,
@@ -256,7 +282,9 @@ class _BookingDetailScreenState extends ConsumerState<BookingDetailScreen> {
           if (canCancel)
             LuxuryButton(
               key: const Key('booking_detail_cancel_btn'),
-              label: booking.isHolding ? 'Hủy Giữ Chỗ' : 'Hủy Đơn Đặt Phòng',
+              label: booking.isHolding
+                  ? context.tr('Hủy Giữ Chỗ', 'Cancel Hold')
+                  : context.tr('Hủy Đơn Đặt Phòng', 'Cancel Booking'),
               icon: Icons.cancel_outlined,
               variant: LuxuryButtonVariant.danger,
               isLoading: isCancelling,
