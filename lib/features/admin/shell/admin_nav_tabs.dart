@@ -68,15 +68,6 @@ const List<AdminNavTab> kAdminNavTabs = [
     inBottomNav: false,
   ),
   AdminNavTab(
-    id: AdminTabIds.sagaMonitor,
-    label: 'Giám Sát Saga',
-    shortLabel: 'Saga',
-    title: 'Giám Sát Saga & Giao Dịch Phân Tán',
-    icon: Icons.account_tree_outlined,
-    activeIcon: Icons.account_tree_rounded,
-    inBottomNav: false,
-  ),
-  AdminNavTab(
     id: AdminTabIds.financialLedger,
     label: 'Sổ Quỹ & Thu Chi',
     shortLabel: 'Sổ quỹ',
@@ -101,6 +92,15 @@ const List<AdminNavTab> kAdminNavTabs = [
     title: 'Cấu Hình Phân Quyền',
     icon: Icons.admin_panel_settings_outlined,
     activeIcon: Icons.admin_panel_settings_rounded,
+    inBottomNav: false,
+  ),
+  AdminNavTab(
+    id: AdminTabIds.auditLogs,
+    label: 'Nhật Ký Hoạt Động',
+    shortLabel: 'Nhật ký',
+    title: 'Nhật Ký Hoạt Động Hệ Thống',
+    icon: Icons.history_outlined,
+    activeIcon: Icons.history_rounded,
     inBottomNav: false,
   ),
 ];
