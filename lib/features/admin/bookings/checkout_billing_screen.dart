@@ -15,6 +15,7 @@ import 'package:hotel_mobile_app/core/widgets/toast_helper.dart';
 import 'package:hotel_mobile_app/features/admin/bookings/utils/checkout_bill_calculator.dart';
 import 'package:hotel_mobile_app/features/admin/bookings/widgets/checkout_invoice_card.dart';
 import 'package:hotel_mobile_app/features/admin/bookings/widgets/checkout_payment_section.dart';
+import 'package:hotel_mobile_app/features/admin/ledger/transactions_provider.dart';
 import 'package:hotel_mobile_app/features/admin/shell/admin_context_provider.dart';
 import 'package:hotel_mobile_app/features/auth/auth_provider.dart';
 import 'package:hotel_mobile_app/features/booking/booking_args.dart';
@@ -105,12 +106,18 @@ class _CheckoutBillingScreenState extends ConsumerState<CheckoutBillingScreen> {
         'Lễ tân';
 
     setState(() => _isSubmitting = true);
+    final isFullyPaid = bill.remaining <= 0;
+    final settledMethod = isFullyPaid
+        ? (booking?.depositMethod?.trim().isNotEmpty == true
+            ? booking!.depositMethod!.trim()
+            : 'thanh toán trước')
+        : _selectedMethod;
     final ok = await ref.read(bookingsProvider.notifier).finalizeCheckout(
           room: room,
           booking: booking,
           totalAmount: bill.grandTotal,
           remaining: bill.remaining,
-          method: _selectedMethod,
+          method: settledMethod,
           staffName: staffName,
           minibar: bill.minibar,
         );
@@ -121,8 +128,8 @@ class _CheckoutBillingScreenState extends ConsumerState<CheckoutBillingScreen> {
       ToastHelper.success(
         context,
         context.tr(
-          'Phòng ${room.id} đã thu đủ tiền qua $_selectedMethod và chuyển sang buồng phòng dọn dẹp.',
-          'Room ${room.id} settled via ${DomainL10n.paymentMethod(_selectedMethod, isEn: true)} and queued for housekeeping.',
+          'Phòng ${room.id} đã thu đủ tiền qua $settledMethod và chuyển sang buồng phòng dọn dẹp.',
+          'Room ${room.id} settled via ${DomainL10n.paymentMethod(settledMethod, isEn: true)} and queued for housekeeping.',
         ),
         title: context.tr('Quyết toán hoàn tất!', 'Checkout Complete!'),
       );
@@ -163,10 +170,28 @@ class _CheckoutBillingScreenState extends ConsumerState<CheckoutBillingScreen> {
             ? room.currentGuest!.trim()
             : 'Khách Lưu Trú');
 
+    final transactions =
+        ref.watch(transactionsProvider.select((s) => s.transactions));
+    final pendingVietQrAmount = booking == null
+        ? 0.0
+        : transactions
+            .where(
+              (tx) =>
+                  tx.bookingId == booking.id &&
+                  tx.status == TransactionStatus.pendingConfirmation &&
+                  tx.method.trim().toLowerCase() == 'vietqr',
+            )
+            .fold<double>(0.0, (sum, tx) => sum + tx.amount);
+
+    final isFullyPaid = bill.remaining <= 0;
     final cashGiven =
         double.tryParse(_cashGivenController.text.trim()) ?? 0.0;
     final cashChange = math.max(0.0, cashGiven - bill.remaining);
     final cashShortage = math.max(0.0, bill.remaining - cashGiven);
+    final hasCashShortfall = !isFullyPaid &&
+        _selectedMethod == PaymentMethod.cash &&
+        _cashGivenController.text.trim().isNotEmpty &&
+        cashGiven < bill.remaining;
 
     final transferContent =
         VietQrHelper.normalizeContent('QUYET TOAN $invoiceId');
@@ -199,38 +224,77 @@ class _CheckoutBillingScreenState extends ConsumerState<CheckoutBillingScreen> {
               guestName: guestName,
               minibarController: _minibarController,
               isSubmitting: _isSubmitting,
+              pendingVietQrAmount: pendingVietQrAmount,
               onMinibarChanged: (_) => setState(() {}),
             ),
             const SizedBox(height: 16),
-            CheckoutPaymentSection(
-              bill: bill,
-              selectedMethod: _selectedMethod,
-              isSubmitting: _isSubmitting,
-              transferContent: transferContent,
-              qrUrl: qrUrl,
-              cashGivenController: _cashGivenController,
-              cashGiven: cashGiven,
-              cashChange: cashChange,
-              cashShortage: cashShortage,
-              onSelectMethod: (method) => _selectMethod(method, bill),
-              onCashGivenChanged: (_) => setState(() {}),
-              onCopyAccountNo: () => _copyText(
-                BankConfig.accountNo,
-                context.tr('số tài khoản', 'account number'),
+            if (isFullyPaid)
+              Container(
+                key: const Key('checkout_fully_paid_notice'),
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: AppColors.successLight,
+                  borderRadius: BorderRadius.circular(AppColors.radiusMd),
+                  border: Border.all(
+                    color: AppColors.success.withValues(alpha: 0.5),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.verified_rounded,
+                      color: AppColors.successDark,
+                      size: 22,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        context.tr(
+                          'Đơn đã thanh toán đủ. Bạn có thể hoàn tất trả phòng và chuyển phòng sang trạng thái đang dọn.',
+                          'Booking is fully paid. You may complete check-out and queue the room for housekeeping.',
+                        ),
+                        style: const TextStyle(
+                          color: AppColors.successDark,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              )
+            else
+              CheckoutPaymentSection(
+                bill: bill,
+                selectedMethod: _selectedMethod,
+                isSubmitting: _isSubmitting,
+                transferContent: transferContent,
+                qrUrl: qrUrl,
+                cashGivenController: _cashGivenController,
+                cashGiven: cashGiven,
+                cashChange: cashChange,
+                cashShortage: cashShortage,
+                onSelectMethod: (method) => _selectMethod(method, bill),
+                onCashGivenChanged: (_) => setState(() {}),
+                onCopyAccountNo: () => _copyText(
+                  BankConfig.accountNo,
+                  context.tr('số tài khoản', 'account number'),
+                ),
               ),
-            ),
             const SizedBox(height: 20),
             LuxuryButton(
               key: const Key('checkout_confirm_btn'),
-              label: context.tr(
-                'Xác Nhận Thu Đủ & Hoàn Tất Trả Phòng',
-                'Confirm Payment & Complete Checkout',
-              ),
+              label: isFullyPaid
+                  ? context.tr('Hoàn tất trả phòng', 'Complete check-out')
+                  : context.tr(
+                      'Xác Nhận Thu Đủ & Hoàn Tất Trả Phòng',
+                      'Confirm Payment & Complete Checkout',
+                    ),
               icon: Icons.done_all_rounded,
               variant: LuxuryButtonVariant.gold,
               isLoading: _isSubmitting,
               fullWidth: true,
-              onPressed: () => _finalizeCheckout(bill),
+              onPressed: hasCashShortfall ? null : () => _finalizeCheckout(bill),
             ),
           ],
         ),
