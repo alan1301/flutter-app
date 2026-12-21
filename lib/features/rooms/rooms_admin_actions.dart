@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:hotel_mobile_app/core/l10n/app_l10n.dart';
 import 'package:hotel_mobile_app/core/network/api_exception.dart';
 import 'package:hotel_mobile_app/features/booking/bookings_provider.dart';
 import 'package:hotel_mobile_app/features/booking/bookings_repository.dart';
@@ -54,7 +55,10 @@ mixin RoomsAdminActionsMixin on Notifier<RoomsState> {
       state = state.copyWith(
         isMutating: false,
         clearBusyRoomId: true,
-        errorMessage: 'Không thể lưu thông tin phòng. Vui lòng thử lại.',
+        errorMessage: AppL10n.tr(
+          'Không thể lưu thông tin phòng. Vui lòng thử lại.',
+          'Unable to save room details. Please try again.',
+        ),
       );
       return null;
     }
@@ -99,7 +103,10 @@ mixin RoomsAdminActionsMixin on Notifier<RoomsState> {
       state = state.copyWith(
         isMutating: false,
         clearBusyRoomId: true,
-        errorMessage: 'Không thể xóa phòng lúc này. Vui lòng thử lại.',
+        errorMessage: AppL10n.tr(
+          'Không thể xóa phòng lúc này. Vui lòng thử lại.',
+          'Unable to delete this room right now. Please try again.',
+        ),
       );
       return false;
     }
@@ -162,7 +169,10 @@ mixin RoomsAdminActionsMixin on Notifier<RoomsState> {
           state = state.copyWith(
             isMutating: false,
             clearBusyRoomId: true,
-            errorMessage: 'Không tìm thấy phòng $roomId để xác nhận check-in.',
+            errorMessage: AppL10n.tr(
+              'Không tìm thấy phòng $roomId để xác nhận check-in.',
+              'Room $roomId was not found for check-in confirmation.',
+            ),
           );
           return false;
         }
@@ -202,7 +212,10 @@ mixin RoomsAdminActionsMixin on Notifier<RoomsState> {
       state = state.copyWith(
         isMutating: false,
         clearBusyRoomId: true,
-        errorMessage: 'Không thể xác nhận check-in lúc này. Vui lòng thử lại.',
+        errorMessage: AppL10n.tr(
+          'Không thể xác nhận check-in lúc này. Vui lòng thử lại.',
+          'Unable to confirm check-in right now. Please try again.',
+        ),
       );
       return false;
     }
@@ -251,8 +264,10 @@ mixin RoomsAdminActionsMixin on Notifier<RoomsState> {
       state = state.copyWith(
         isMutating: false,
         clearBusyRoomId: true,
-        errorMessage:
-            'Không thể cập nhật trạng thái dọn phòng lúc này. Vui lòng thử lại.',
+        errorMessage: AppL10n.tr(
+          'Không thể cập nhật trạng thái dọn phòng lúc này. Vui lòng thử lại.',
+          'Unable to update housekeeping status right now. Please try again.',
+        ),
       );
       return null;
     }
