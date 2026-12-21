@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:hotel_mobile_app/core/l10n/app_l10n.dart';
 import 'package:hotel_mobile_app/core/network/api_exception.dart';
 import 'package:hotel_mobile_app/features/rooms/rooms_admin_actions.dart';
 import 'package:hotel_mobile_app/features/rooms/rooms_repository.dart';
@@ -56,7 +57,10 @@ class RoomsNotifier extends Notifier<RoomsState> with RoomsAdminActionsMixin {
       state = state.copyWith(
         isLoading: false,
         hasLoaded: true,
-        errorMessage: 'Không thể tải danh sách phòng. Vui lòng thử lại.',
+        errorMessage: AppL10n.tr(
+          'Không thể tải danh sách phòng. Vui lòng thử lại.',
+          'Unable to load rooms. Please try again.',
+        ),
       );
     }
   }
@@ -129,7 +133,10 @@ class RoomsNotifier extends Notifier<RoomsState> with RoomsAdminActionsMixin {
         isRefreshing: false,
         isLoading: false,
         hasLoaded: true,
-        errorMessage: 'Không thể làm mới danh sách phòng lúc này.',
+        errorMessage: AppL10n.tr(
+          'Không thể làm mới danh sách phòng lúc này.',
+          'Unable to refresh rooms right now.',
+        ),
       );
     }
   }
@@ -189,7 +196,10 @@ class RoomsNotifier extends Notifier<RoomsState> with RoomsAdminActionsMixin {
     required int guests,
   }) {
     if (!RoomsFilter.isValidDateRange(checkIn, checkOut)) {
-      return 'Ngày trả phòng phải sau ngày nhận phòng.';
+      return AppL10n.tr(
+        'Ngày trả phòng phải sau ngày nhận phòng.',
+        'Check-out date must be after check-in date.',
+      );
     }
     final validGuests = guests > 0 ? guests : 1;
     final cleanIn = checkIn.trim();
