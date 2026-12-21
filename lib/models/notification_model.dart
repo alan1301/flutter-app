@@ -20,6 +20,7 @@ abstract final class NotificationEventType {
   static const String staffUpdated = 'STAFF_UPDATED';
   static const String staffDeleted = 'STAFF_DELETED';
   static const String sagaCompensated = 'SAGA_COMPENSATED';
+  static const String customerUpdated = 'CUSTOMER_UPDATED';
 }
 
 /// Notification model used by the SSE stream and admin notification bell.
@@ -311,6 +312,25 @@ class NotificationModel {
           category: 'system',
           targetTab: AdminTabIds.usersManagement,
           icon: 'bell',
+          timestamp: timestamp,
+          data: data,
+        );
+
+      case NotificationEventType.customerUpdated:
+        final customerName = JsonHelpers.parseString(
+          data['fullName'],
+          fallback: JsonHelpers.parseString(data['customerName'], fallback: 'Khách hàng'),
+        );
+        final suffix = eventId ?? timestamp.millisecondsSinceEpoch.toString();
+        return NotificationModel(
+          id: 'cust-upd-${entityId.isNotEmpty ? entityId : suffix}-$suffix',
+          eventId: eventId,
+          type: type,
+          title: 'Cập nhật thông tin khách hàng',
+          message: 'Hồ sơ CSKH của $customerName vừa được cập nhật.',
+          category: 'customer',
+          targetTab: AdminTabIds.customersManagement,
+          icon: 'contacts',
           timestamp: timestamp,
           data: data,
         );
