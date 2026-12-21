@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:hotel_mobile_app/core/l10n/app_l10n.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
 import 'package:hotel_mobile_app/core/theme/app_theme.dart';
 import 'package:hotel_mobile_app/core/utils/date_formatter.dart';
@@ -105,7 +106,7 @@ class SagaAccordionCard extends StatelessWidget {
                     children: [
                       Expanded(
                         child: Text(
-                          '${DisplayFormatter.friendlyCode(saga.id, prefix: 'GD')} · ${saga.displaySagaType}',
+                          '${DisplayFormatter.friendlyCode(saga.id, prefix: 'GD')} · ${saga.localizedSagaType(isEn: context.isEn)}',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: AppTheme.monoStyle(
@@ -128,7 +129,10 @@ class SagaAccordionCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    'Đơn ${DisplayFormatter.friendlyCode(saga.bookingId, prefix: 'BK')} · Phòng ${saga.roomId} · ${DateFormatter.formatRange(saga.checkIn, saga.checkOut)}',
+                    context.tr(
+                      'Đơn ${DisplayFormatter.friendlyCode(saga.bookingId, prefix: 'BK')} · Phòng ${saga.roomId} · ${DateFormatter.formatRange(saga.checkIn, saga.checkOut)}',
+                      'Booking ${DisplayFormatter.friendlyCode(saga.bookingId, prefix: 'BK')} · Room ${saga.roomId} · ${DateFormatter.formatRange(saga.checkIn, saga.checkOut)}',
+                    ),
                     style: AppTheme.monoStyle(
                       fontSize: 11.5,
                       color: AppColors.onSurfaceMuted,
@@ -136,7 +140,10 @@ class SagaAccordionCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    '${saga.steps.length} bước · $durLabel${saga.createdAt != null ? ' · ${DateFormatter.formatDateTime(saga.createdAt)}' : ''}',
+                    context.tr(
+                      '${saga.steps.length} bước · $durLabel${saga.createdAt != null ? ' · ${DateFormatter.formatDateTime(saga.createdAt)}' : ''}',
+                      '${saga.steps.length} ${saga.steps.length == 1 ? 'step' : 'steps'} · $durLabel${saga.createdAt != null ? ' · ${DateFormatter.formatDateTime(saga.createdAt)}' : ''}',
+                    ),
                     style: AppTheme.monoStyle(
                       fontSize: 11,
                       color: AppColors.onSurfaceSubtle,
@@ -163,7 +170,10 @@ class SagaAccordionCard extends StatelessWidget {
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(
-                        'Nguyên nhân: ${saga.failureReason}',
+                        context.tr(
+                          'Nguyên nhân: ${saga.failureReason}',
+                          'Reason: ${saga.failureReason}',
+                        ),
                         style: const TextStyle(
                           color: AppColors.statusOccupiedText,
                           fontSize: 12,
@@ -174,7 +184,10 @@ class SagaAccordionCard extends StatelessWidget {
                     const SizedBox(height: 10),
                   ],
                   Text(
-                    'Bước hiện tại: ${saga.displayCurrentStep}',
+                    context.tr(
+                      'Bước hiện tại: ${saga.localizedCurrentStep(isEn: false)}',
+                      'Current step: ${saga.localizedCurrentStep(isEn: true)}',
+                    ),
                     style: const TextStyle(
                       fontSize: 12,
                       color: AppColors.onSurfaceMuted,
@@ -239,7 +252,7 @@ class _SagaStepRow extends StatelessWidget {
                   borderRadius: BorderRadius.circular(4),
                 ),
                 child: Text(
-                  step.displayAction,
+                  step.localizedAction(isEn: context.isEn),
                   style: TextStyle(
                     fontSize: 10.5,
                     color: actionText,
@@ -253,7 +266,7 @@ class _SagaStepRow extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           Text(
-            step.displayLabel,
+            step.localizedLabel(isEn: context.isEn),
             style: const TextStyle(
               color: AppColors.onSurface,
               fontSize: 12.5,
