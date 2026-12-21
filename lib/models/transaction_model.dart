@@ -18,6 +18,16 @@ abstract final class PaymentMethod {
   static const List<String> all = [vietQr, cash, creditCard, payAtHotel];
 }
 
+/// Canonical transaction revenue category codes matching Backend `Transaction.category`.
+abstract final class TransactionCategory {
+  static const String room = 'ROOM';
+  static const String service = 'SERVICE';
+  static const String refund = 'REFUND';
+  static const String penalty = 'PENALTY';
+
+  static const List<String> all = [service, room, refund, penalty];
+}
+
 /// Financial transaction entity for deposits, settlements, and manual ledger entries.
 class TransactionModel {
   const TransactionModel({
@@ -32,6 +42,10 @@ class TransactionModel {
     this.month,
     this.staff,
     this.status = TransactionStatus.completed,
+    this.category,
+    this.direction = 'IN',
+    this.refundRequestId,
+    this.referenceCode,
     this.createdAtInstant,
   });
 
@@ -51,6 +65,10 @@ class TransactionModel {
         json['status'],
         fallback: TransactionStatus.completed,
       ),
+      category: JsonHelpers.parseNullableString(json['category']),
+      direction: JsonHelpers.parseString(json['direction'], fallback: 'IN'),
+      refundRequestId: JsonHelpers.parseNullableString(json['refundRequestId']),
+      referenceCode: JsonHelpers.parseNullableString(json['referenceCode']),
       createdAtInstant: JsonHelpers.parseDateTime(json['createdAtInstant']),
     );
   }
@@ -66,7 +84,15 @@ class TransactionModel {
   final int? month;
   final String? staff;
   final String status;
+  final String? category;
+  final String direction;
+  final String? refundRequestId;
+  final String? referenceCode;
   final DateTime? createdAtInstant;
+
+  bool get isOutflow =>
+      direction.toUpperCase() == 'OUT' ||
+      (category ?? '').toUpperCase() == TransactionCategory.refund;
 
   /// Returns `true` when the transaction represents a confirmed or completed payment.
   bool get isConfirmedTransaction =>
@@ -89,6 +115,10 @@ class TransactionModel {
       'month': month,
       'staff': staff,
       'status': status,
+      if (category != null) 'category': category,
+      'direction': direction,
+      if (refundRequestId != null) 'refundRequestId': refundRequestId,
+      if (referenceCode != null) 'referenceCode': referenceCode,
       'createdAtInstant': createdAtInstant?.toUtc().toIso8601String(),
     };
   }
@@ -105,6 +135,10 @@ class TransactionModel {
     int? month,
     String? staff,
     String? status,
+    String? category,
+    String? direction,
+    String? refundRequestId,
+    String? referenceCode,
     DateTime? createdAtInstant,
   }) {
     return TransactionModel(
@@ -119,6 +153,10 @@ class TransactionModel {
       month: month ?? this.month,
       staff: staff ?? this.staff,
       status: status ?? this.status,
+      category: category ?? this.category,
+      direction: direction ?? this.direction,
+      refundRequestId: refundRequestId ?? this.refundRequestId,
+      referenceCode: referenceCode ?? this.referenceCode,
       createdAtInstant: createdAtInstant ?? this.createdAtInstant,
     );
   }
@@ -138,6 +176,10 @@ class TransactionModel {
         other.month == month &&
         other.staff == staff &&
         other.status == status &&
+        other.category == category &&
+        other.direction == direction &&
+        other.refundRequestId == refundRequestId &&
+        other.referenceCode == referenceCode &&
         other.createdAtInstant == createdAtInstant;
   }
 
@@ -154,6 +196,10 @@ class TransactionModel {
         month,
         staff,
         status,
+        category,
+        direction,
+        refundRequestId,
+        referenceCode,
         createdAtInstant,
       );
 
