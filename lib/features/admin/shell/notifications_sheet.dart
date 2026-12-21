@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:hotel_mobile_app/core/l10n/app_l10n.dart';
+import 'package:hotel_mobile_app/core/l10n/domain_l10n.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
+import 'package:hotel_mobile_app/core/utils/currency_formatter.dart';
 import 'package:hotel_mobile_app/core/widgets/luxury_refresh_indicator.dart';
 import 'package:hotel_mobile_app/features/admin/shell/admin_notifications_provider.dart';
 import 'package:hotel_mobile_app/models/notification_model.dart';
@@ -78,10 +81,10 @@ class _AdminNotificationsSheetState
                 size: 22,
               ),
               const SizedBox(width: 8),
-              const Expanded(
+              Expanded(
                 child: Text(
-                  'Thông Báo Realtime',
-                  style: TextStyle(
+                  context.tr('Thông Báo Realtime', 'Live Notifications'),
+                  style: const TextStyle(
                     color: AppColors.navyDark,
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
@@ -111,7 +114,10 @@ class _AdminNotificationsSheetState
                       Expanded(
                         child: _SheetTabButton(
                           key: const Key('notif_tab_all'),
-                          label: 'Tất cả (${state.notifications.length})',
+                          label: context.tr(
+                            'Tất cả (${state.notifications.length})',
+                            'All (${state.notifications.length})',
+                          ),
                           selected: _filter == _NotifFilter.all,
                           onTap: () => setState(() => _filter = _NotifFilter.all),
                         ),
@@ -120,7 +126,10 @@ class _AdminNotificationsSheetState
                       Expanded(
                         child: _SheetTabButton(
                           key: const Key('notif_tab_unread'),
-                          label: 'Chưa đọc ($unreadCount)',
+                          label: context.tr(
+                            'Chưa đọc ($unreadCount)',
+                            'Unread ($unreadCount)',
+                          ),
                           selected: _filter == _NotifFilter.unread,
                           onTap: () =>
                               setState(() => _filter = _NotifFilter.unread),
@@ -139,7 +148,7 @@ class _AdminNotificationsSheetState
                         .markAllAsRead()
                     : null,
                 child: Text(
-                  'Đọc tất cả',
+                  context.tr('Đọc tất cả', 'Mark all read'),
                   style: TextStyle(
                     color: unreadCount > 0
                         ? AppColors.goldDark
@@ -169,18 +178,21 @@ class _AdminNotificationsSheetState
                 ? ListView(
                     physics: const AlwaysScrollableScrollPhysics(),
                     padding: const EdgeInsets.all(24),
-                    children: const [
-                      SizedBox(height: 56),
-                      Center(
+                    children: [
+                      const SizedBox(height: 56),
+                      const Center(
                         child: CircularProgressIndicator(
                           color: AppColors.goldPrimary,
                         ),
                       ),
-                      SizedBox(height: 14),
+                      const SizedBox(height: 14),
                       Text(
-                        'Đang đồng bộ thông báo...',
+                        context.tr(
+                          'Đang đồng bộ thông báo...',
+                          'Syncing notifications...',
+                        ),
                         textAlign: TextAlign.center,
-                        style: TextStyle(
+                        style: const TextStyle(
                           color: AppColors.textSecondary,
                           fontSize: 13.5,
                           fontWeight: FontWeight.w500,
@@ -202,8 +214,14 @@ class _AdminNotificationsSheetState
                       const SizedBox(height: 10),
                       Text(
                         _filter == _NotifFilter.unread
-                            ? 'Không có thông báo chưa đọc.'
-                            : 'Chưa có thông báo mới nào.',
+                            ? context.tr(
+                                'Không có thông báo chưa đọc.',
+                                'No unread notifications.',
+                              )
+                            : context.tr(
+                                'Chưa có thông báo mới nào.',
+                                'No notifications yet.',
+                              ),
                         textAlign: TextAlign.center,
                         style: const TextStyle(
                           color: AppColors.textSecondary,
@@ -254,7 +272,9 @@ class _ConnectionStatusPill extends StatelessWidget {
         isRealtimeConnected ? AppColors.successLight : AppColors.warningLight;
     final fgColor =
         isRealtimeConnected ? AppColors.successDark : AppColors.warningDark;
-    final label = isRealtimeConnected ? '● Trực tuyến' : '● Đồng bộ 8s';
+    final label = isRealtimeConnected
+        ? context.tr('● Trực tuyến', '● Live')
+        : context.tr('● Đồng bộ 8s', '● 8s Sync');
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
@@ -364,7 +384,7 @@ class _NotificationTile extends StatelessWidget {
                       children: [
                         Expanded(
                           child: Text(
-                            notification.title,
+                            _localizedTitle(context, notification),
                             style: TextStyle(
                               color: AppColors.navyDark,
                               fontSize: 13.5,
@@ -388,7 +408,7 @@ class _NotificationTile extends StatelessWidget {
                     ),
                     const SizedBox(height: 3),
                     Text(
-                      notification.message,
+                      _localizedMessage(context, notification),
                       style: const TextStyle(
                         color: AppColors.textSecondary,
                         fontSize: 12.5,
@@ -397,7 +417,7 @@ class _NotificationTile extends StatelessWidget {
                     ),
                     const SizedBox(height: 5),
                     Text(
-                      _formatNotificationTime(notification.timestamp),
+                      _formatNotificationTime(context, notification.timestamp),
                       style: const TextStyle(
                         color: AppColors.textMuted,
                         fontSize: 11.5,
@@ -429,19 +449,92 @@ class _NotificationTile extends StatelessWidget {
     };
   }
 
-  String _formatNotificationTime(DateTime timestamp) {
+  String _formatNotificationTime(BuildContext context, DateTime timestamp) {
     final local = timestamp.toLocal();
     final diff = DateTime.now().difference(local);
     if (!diff.isNegative && diff.inSeconds < 60) {
-      return 'Vừa xong';
+      return context.tr('Vừa xong', 'Just now');
     }
     if (!diff.isNegative && diff.inMinutes < 60) {
-      return '${diff.inMinutes} phút trước';
+      return context.tr(
+        '${diff.inMinutes} phút trước',
+        '${diff.inMinutes}m ago',
+      );
     }
     final hh = local.hour.toString().padLeft(2, '0');
     final mm = local.minute.toString().padLeft(2, '0');
     final dd = local.day.toString().padLeft(2, '0');
     final mo = local.month.toString().padLeft(2, '0');
     return '$hh:$mm $dd/$mo';
+  }
+
+  String _localizedTitle(BuildContext context, NotificationModel n) {
+    if (!context.isEn) return n.title;
+    return switch (n.type) {
+      NotificationEventType.bookingCreated => 'New booking',
+      NotificationEventType.bookingHeld => 'VietQR hold active',
+      NotificationEventType.bookingExpired => 'VietQR hold expired',
+      NotificationEventType.sagaCompensated => 'Saga compensation triggered',
+      NotificationEventType.transactionCreated =>
+        (n.data['status']?.toString() == 'Chờ xác nhận' ||
+                n.data['status']?.toString() == 'Chờ xác nhận thanh toán')
+            ? 'VietQR transfer awaiting approval'
+            : 'New payment transaction',
+      NotificationEventType.bookingUpdated => 'Booking status updated',
+      NotificationEventType.transactionConfirmed => 'Deposit payment confirmed',
+      NotificationEventType.roomUpdated => 'Room status updated',
+      NotificationEventType.roomDeleted => 'Room deleted',
+      NotificationEventType.bookingDeleted => 'Booking deleted',
+      NotificationEventType.rolesUpdated => 'Permissions matrix updated',
+      NotificationEventType.staffUpdated => 'Staff member updated',
+      NotificationEventType.staffDeleted => 'Staff member removed',
+      NotificationEventType.customerUpdated => 'Customer profile updated',
+      _ => n.title == 'Thông báo hệ thống' ? 'System notification' : n.title,
+    };
+  }
+
+  String _localizedMessage(BuildContext context, NotificationModel n) {
+    if (!context.isEn || n.data.isEmpty) return n.message;
+    final d = n.data;
+    final id = d['id']?.toString() ?? '';
+    final customerName = d['customerName']?.toString() ??
+        d['fullName']?.toString() ??
+        'Guest';
+    final roomId = d['roomId']?.toString() ?? '';
+    final amountRaw = d['amount'] ?? d['totalAmount'];
+    final amount = amountRaw is num
+        ? amountRaw.toDouble()
+        : double.tryParse(amountRaw?.toString() ?? '') ?? 0.0;
+    final status = d['status']?.toString() ?? '';
+    final method = d['method']?.toString() ?? 'VietQR';
+
+    return switch (n.type) {
+      NotificationEventType.bookingCreated =>
+        '$customerName booked Room $roomId ($id) • ${CurrencyFormatter.formatVND(amount)}',
+      NotificationEventType.bookingHeld =>
+        '$customerName is holding Room $roomId ($id) • ${CurrencyFormatter.formatVND(amount)}',
+      NotificationEventType.bookingExpired =>
+        'Booking $id (Room $roomId - $customerName) expired and the room was reopened.',
+      NotificationEventType.sagaCompensated =>
+        'Booking ${d['bookingId'] ?? ''} (Room $roomId): ${d['failureReason'] ?? 'Business rule error'}',
+      NotificationEventType.transactionCreated =>
+        '$customerName • ${CurrencyFormatter.formatVND(amount)} (${DomainL10n.paymentMethod(method, isEn: true)})',
+      NotificationEventType.bookingUpdated =>
+        'Booking $id (Room $roomId - $customerName) → ${DomainL10n.status(status, isEn: true)}',
+      NotificationEventType.transactionConfirmed =>
+        'Transaction $id ($customerName • ${CurrencyFormatter.formatVND(amount)}) completed.',
+      NotificationEventType.roomUpdated =>
+        '${d['name']?.toString().isNotEmpty == true ? 'Room $id (${d['name']})' : 'Room $id'} → ${DomainL10n.status(status, isEn: true)}',
+      NotificationEventType.roomDeleted => 'Room $id has been deleted.',
+      NotificationEventType.bookingDeleted => 'Booking $id has been deleted.',
+      NotificationEventType.rolesUpdated =>
+        'Role ${DomainL10n.roleName(d['name']?.toString() ?? id, isEn: true)} permissions were updated.',
+      NotificationEventType.staffUpdated =>
+        'Staff profile ${d['name'] ?? id} was updated.',
+      NotificationEventType.staffDeleted => 'Staff account $id was deleted.',
+      NotificationEventType.customerUpdated =>
+        'CRM profile for $customerName was updated.',
+      _ => n.message,
+    };
   }
 }
