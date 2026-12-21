@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:hotel_mobile_app/core/l10n/app_l10n.dart';
+import 'package:hotel_mobile_app/core/l10n/domain_l10n.dart';
 import 'package:hotel_mobile_app/core/rbac/permission_groups.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
 import 'package:hotel_mobile_app/core/theme/app_theme.dart';
 import 'package:hotel_mobile_app/core/utils/avatar_helper.dart';
 import 'package:hotel_mobile_app/core/widgets/brand_logo.dart';
+import 'package:hotel_mobile_app/core/widgets/language_switcher.dart';
 import 'package:hotel_mobile_app/core/widgets/luxury_button.dart';
 import 'package:hotel_mobile_app/features/admin/shell/admin_context_provider.dart';
 import 'package:hotel_mobile_app/models/user_model.dart';
@@ -33,13 +36,17 @@ class AdminDrawer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isEn = context.isEn;
     final user = adminCtx.currentUser;
-    final activeRoleName = adminCtx.activeRole?.name.isNotEmpty == true
+    final rawRoleName = adminCtx.activeRole?.name.isNotEmpty == true
         ? adminCtx.activeRole!.name
         : (user?.roleName.isNotEmpty == true
             ? user!.roleName
-            : (user?.normalizedRoleId ?? 'Quản Trị Viên'));
-    final displayName = user?.displayName ?? 'Nhân viên';
+            : (user?.normalizedRoleId ?? ''));
+    final activeRoleName = rawRoleName.isNotEmpty
+        ? DomainL10n.roleName(rawRoleName, isEn: isEn)
+        : context.tr('Quản Trị Viên', 'Administrator');
+    final displayName = user?.displayName ?? context.tr('Nhân viên', 'Staff');
     final avatarChar = AvatarHelper.getAvatarInitial(
       displayName,
       fallback: 'Q',
@@ -83,9 +90,9 @@ class AdminDrawer extends StatelessWidget {
                             color: AppColors.primary,
                           ),
                         ),
-                        const Text(
-                          'Quản Trị Khách Sạn',
-                          style: TextStyle(
+                        Text(
+                          context.tr('Quản Trị Khách Sạn', 'Hotel Operations'),
+                          style: const TextStyle(
                             color: AppColors.onSurfaceMuted,
                             fontSize: 11.5,
                           ),
@@ -174,20 +181,23 @@ class AdminDrawer extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Row(
+                      Row(
                         children: [
-                          Icon(
+                          const Icon(
                             Icons.verified_user_outlined,
                             size: 14,
                             color: AppColors.primary,
                           ),
-                          SizedBox(width: 6),
+                          const SizedBox(width: 6),
                           Expanded(
                             child: Text(
-                              'Giả lập nhân sự (SysAdmin)',
+                              context.tr(
+                                'Giả lập nhân sự (SysAdmin)',
+                                'Impersonate staff (SysAdmin)',
+                              ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
+                              style: const TextStyle(
                                 color: AppColors.primary,
                                 fontSize: 11,
                                 fontWeight: FontWeight.w700,
@@ -212,9 +222,12 @@ class AdminDrawer extends StatelessWidget {
                             fontWeight: FontWeight.w600,
                           ),
                           items: simulatorChoices.map((staff) {
-                            final rName = staff.roleName.isNotEmpty
-                                ? staff.roleName
-                                : staff.normalizedRoleId;
+                            final rName = DomainL10n.roleName(
+                              staff.roleName.isNotEmpty
+                                  ? staff.roleName
+                                  : staff.normalizedRoleId,
+                              isEn: isEn,
+                            );
                             return DropdownMenuItem<String>(
                               value: staff.id,
                               child: Text(
@@ -274,7 +287,7 @@ class AdminDrawer extends StatelessWidget {
                         size: 20,
                       ),
                       title: Text(
-                        tab.label,
+                        tab.localizedLabel(isEn: isEn),
                         style: TextStyle(
                           color: isSelected
                               ? AppColors.primary
@@ -312,6 +325,30 @@ class AdminDrawer extends StatelessWidget {
             ),
             const Divider(color: AppColors.hairline, height: 1),
             Padding(
+              padding: const EdgeInsets.fromLTRB(14, 10, 14, 4),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.language_rounded,
+                    size: 18,
+                    color: AppColors.primary,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      context.tr('Ngôn ngữ', 'Language'),
+                      style: const TextStyle(
+                        color: AppColors.onSurface,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  const LanguageSwitcher(dense: true),
+                ],
+              ),
+            ),
+            Padding(
               padding: const EdgeInsets.fromLTRB(14, 10, 14, 14),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -329,15 +366,15 @@ class AdminDrawer extends StatelessWidget {
                       ),
                     ),
                     icon: const Icon(Icons.storefront_outlined, size: 18),
-                    label: const Text(
-                      'Xem Trang Khách',
-                      style: TextStyle(fontWeight: FontWeight.w700),
+                    label: Text(
+                      context.tr('Xem Trang Khách', 'Customer View'),
+                      style: const TextStyle(fontWeight: FontWeight.w700),
                     ),
                   ),
                   const SizedBox(height: 8),
                   LuxuryButton(
                     key: const Key('admin_logout_btn'),
-                    label: 'Đăng xuất',
+                    label: context.tr('Đăng xuất', 'Sign out'),
                     icon: Icons.logout_rounded,
                     variant: LuxuryButtonVariant.danger,
                     fullWidth: true,
