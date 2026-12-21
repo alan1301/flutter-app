@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:hotel_mobile_app/core/l10n/app_l10n.dart';
+import 'package:hotel_mobile_app/core/l10n/domain_l10n.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
 import 'package:hotel_mobile_app/core/utils/currency_formatter.dart';
 import 'package:hotel_mobile_app/core/utils/date_formatter.dart';
@@ -32,15 +34,16 @@ class LedgerTransactionCard extends StatelessWidget {
         ? AppColors.warningDark
         : (isCancelled ? AppColors.textMuted : AppColors.success);
 
+    final isEn = context.isEn;
     final methodStyle = switch (tx.method) {
       PaymentMethod.cash => (
-          label: 'Tiền mặt',
+          label: context.tr('Tiền mặt', 'Cash'),
           bg: AppColors.warningLight,
           fg: AppColors.goldDark,
           icon: Icons.payments_outlined,
         ),
       PaymentMethod.creditCard => (
-          label: 'Thẻ tín dụng',
+          label: context.tr('Thẻ tín dụng', 'Credit Card'),
           bg: AppColors.purpleLight,
           fg: AppColors.purpleDark,
           icon: Icons.credit_card_rounded,
@@ -137,7 +140,7 @@ class LedgerTransactionCard extends StatelessWidget {
                     Text(
                       tx.customerName.isNotEmpty
                           ? tx.customerName
-                          : 'Khách hàng',
+                          : context.tr('Khách hàng', 'Guest'),
                       style: const TextStyle(
                         color: AppColors.navyDark,
                         fontSize: 14.5,
@@ -146,7 +149,7 @@ class LedgerTransactionCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      tx.type,
+                      DomainL10n.transactionType(tx.type, isEn: isEn),
                       style: const TextStyle(
                         color: AppColors.textSecondary,
                         fontSize: 12.5,
@@ -217,7 +220,7 @@ class LedgerTransactionCard extends StatelessWidget {
             const SizedBox(height: 12),
             LuxuryButton(
               key: Key('confirm_tx_btn_${tx.id}'),
-              label: 'Xác Nhận Đã Thu',
+              label: context.tr('Xác Nhận Đã Thu', 'Confirm Received'),
               icon: Icons.done_all_rounded,
               variant: LuxuryButtonVariant.emerald,
               isSmall: true,
@@ -262,8 +265,14 @@ class EmptyLedgerCard extends StatelessWidget {
           const SizedBox(height: 10),
           Text(
             hasFilters
-                ? 'Không có giao dịch khớp bộ lọc'
-                : 'Chưa có giao dịch thu chi nào',
+                ? context.tr(
+                    'Không có giao dịch khớp bộ lọc',
+                    'No transactions match your filters',
+                  )
+                : context.tr(
+                    'Chưa có giao dịch thu chi nào',
+                    'No transactions yet',
+                  ),
             style: const TextStyle(
               color: AppColors.navyDark,
               fontSize: 15,
@@ -273,8 +282,14 @@ class EmptyLedgerCard extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             hasFilters
-                ? 'Thử thay đổi từ khóa tìm kiếm, phương thức hoặc trạng thái duyệt.'
-                : 'Các giao dịch VietQR, tiền mặt và thẻ POS sẽ xuất hiện tại đây.',
+                ? context.tr(
+                    'Thử thay đổi từ khóa tìm kiếm, phương thức hoặc trạng thái duyệt.',
+                    'Try changing your search keyword, payment method, or status.',
+                  )
+                : context.tr(
+                    'Các giao dịch VietQR, tiền mặt và thẻ POS sẽ xuất hiện tại đây.',
+                    'VietQR, cash, and POS card payments will appear here.',
+                  ),
             textAlign: TextAlign.center,
             style: const TextStyle(
               color: AppColors.textSecondary,
@@ -286,7 +301,7 @@ class EmptyLedgerCard extends StatelessWidget {
             OutlinedButton.icon(
               onPressed: onClearFilters,
               icon: const Icon(Icons.filter_alt_off_rounded, size: 17),
-              label: const Text('Xóa bộ lọc'),
+              label: Text(context.tr('Xóa bộ lọc', 'Clear filters')),
             ),
           ],
         ],
