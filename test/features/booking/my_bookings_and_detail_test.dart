@@ -632,7 +632,7 @@ void main() {
           findsOneWidget,
         );
 
-        await tester.pageBack();
+        await tester.tap(find.byType(BackButton));
         await tester.pumpAndSettle();
 
         // 2. Open BK-IN03 (Đã check-in) -> neither VietQR nor Cancel button
