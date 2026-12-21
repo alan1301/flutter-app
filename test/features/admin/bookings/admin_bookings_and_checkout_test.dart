@@ -17,6 +17,7 @@ import 'package:hotel_mobile_app/core/storage/prefs_service.dart';
 import 'package:hotel_mobile_app/core/storage/secure_storage_service.dart';
 import 'package:hotel_mobile_app/features/admin/bookings/admin_bookings_screen.dart';
 import 'package:hotel_mobile_app/features/admin/bookings/cccd_viewer_sheet.dart';
+import 'package:hotel_mobile_app/features/admin/bookings/change_room_sheet.dart';
 import 'package:hotel_mobile_app/features/admin/bookings/checkout_billing_screen.dart';
 import 'package:hotel_mobile_app/features/auth/auth_provider.dart';
 import 'package:hotel_mobile_app/features/booking/booking_args.dart';
@@ -469,7 +470,13 @@ void main() {
       await tester.pumpAndSettle();
 
       // Cancel BK-101 via dialog
-      await tester.tap(find.byKey(const Key('booking_cancel_btn_BK-101')));
+      final cancelBtn = find.byKey(const Key('booking_cancel_btn_BK-101'));
+      await Scrollable.ensureVisible(
+        tester.element(cancelBtn),
+        alignment: 0.25,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(cancelBtn);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Hủy đơn').last);
       await tester.pumpAndSettle();
@@ -772,6 +779,156 @@ void main() {
       await tester.tap(find.byKey(const Key('checkout_confirm_btn')));
       await tester.pumpAndSettle();
       expect(zeroRemTxCalls, isEmpty);
+    });
+
+    testWidgets('supports pendingPaymentVerification chip, ChangeRoomSheet, and cash shortfall guard', (
+      WidgetTester tester,
+    ) async {
+      final storage = _FakeSecureStorage(token: 'sys-jwt');
+      final prefs = PrefsService();
+      final roomsDb = _sampleRooms();
+      final bookingsDb = [
+        ..._sampleBookings(),
+        {
+          'id': 'BK-PV-1',
+          'customerName': 'ĐẶNG THANH TÂM',
+          'phone': '0912000111',
+          'cccd': '079099009999',
+          'roomId': '101',
+          'roomName': 'Deluxe Ocean',
+          'checkIn': '2026-12-05',
+          'checkOut': '2026-12-07',
+          'nights': 2,
+          'totalAmount': 3000000,
+          'depositAmount': 1500000,
+          'paidAmount': 0,
+          'remainingAmount': 3000000,
+          'status': BookingStatus.pendingPaymentVerification,
+        },
+      ];
+      String? changedRoomTarget;
+
+      await tester.pumpWidget(
+        ProviderScope(
+          key: UniqueKey(),
+          overrides: [
+            secureStorageServiceProvider.overrideWithValue(storage),
+            prefsServiceProvider.overrideWithValue(prefs),
+            sseClientFactoryProvider.overrideWithValue(() => _FakeSseClient()),
+            dioClientProvider.overrideWith((ref) {
+              return DioClient(
+                secureStorage: storage,
+                onUnauthorized: () {},
+                httpClientAdapter: _StubAdapter((options) async {
+                  if (options.path == ApiConstants.authMe) {
+                    return _json({
+                      'success': true,
+                      'data': {
+                        'id': 'NV-SYS',
+                        'username': 'sysadmin',
+                        'fullName': 'SysAdmin',
+                        'roleId': 'ROLE_SYSADMIN',
+                        'roles': ['ROLE_SYSADMIN'],
+                      },
+                    });
+                  }
+                  if (options.path == ApiConstants.publicRoles) {
+                    return _json({'success': true, 'data': _sampleRoles()});
+                  }
+                  if (options.path == ApiConstants.publicStaff) {
+                    return _json({'success': true, 'data': const []});
+                  }
+                  if (options.path == ApiConstants.publicRooms) {
+                    return _json({'success': true, 'data': roomsDb});
+                  }
+                  if (options.path == ApiConstants.publicBookings &&
+                      options.method == 'GET') {
+                    return _json({'success': true, 'data': bookingsDb});
+                  }
+                  if (options.path ==
+                          ApiConstants.publicBookingChangeRoom('BK-PV-1') &&
+                      options.method == 'PUT') {
+                    changedRoomTarget =
+                        options.queryParameters['targetRoomId']?.toString();
+                    bookingsDb.last['roomId'] = changedRoomTarget;
+                    return _json({'success': true, 'data': bookingsDb.last});
+                  }
+                  return _json({'success': true, 'data': const []});
+                }),
+              );
+            }),
+          ],
+          child: const GrandHotelApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('bottom_nav_bookings-management')));
+      await tester.pumpAndSettle();
+
+      final pendingChip = find.byKey(
+        const Key('admin_bookings_filter_${BookingStatus.pendingPaymentVerification}'),
+      );
+      expect(find.byKey(const Key('admin_bookings_pending_deposit_banner')), findsOneWidget);
+      await tester.ensureVisible(pendingChip);
+      await tester.tap(pendingChip);
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('admin_booking_card_BK-PV-1')), findsOneWidget);
+      expect(find.byKey(const Key('booking_pending_verify_pill_BK-PV-1')), findsOneWidget);
+      expect(find.byKey(const Key('booking_checkin_btn_BK-PV-1')), findsOneWidget);
+      expect(find.byKey(const Key('booking_cancel_btn_BK-PV-1')), findsOneWidget);
+
+      final changeRoomBtn =
+          find.byKey(const Key('booking_change_room_btn_BK-PV-1'));
+      await Scrollable.ensureVisible(
+        tester.element(changeRoomBtn),
+        alignment: 0.25,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(changeRoomBtn);
+      await tester.pumpAndSettle();
+      expect(find.byType(ChangeRoomSheet), findsOneWidget);
+      await tester.tap(find.byKey(const Key('change_room_submit_btn')));
+      await tester.pumpAndSettle();
+      expect(changedRoomTarget, '102');
+
+      // Cash shortfall disables confirm button on CheckoutBillingScreen
+      await tester.pumpWidget(
+        ProviderScope(
+          key: UniqueKey(),
+          overrides: [
+            secureStorageServiceProvider.overrideWithValue(storage),
+            prefsServiceProvider.overrideWithValue(prefs),
+            dioClientProvider.overrideWith((ref) {
+              return DioClient(
+                secureStorage: storage,
+                onUnauthorized: () {},
+                httpClientAdapter: _StubAdapter((options) async =>
+                    _json({'success': true, 'data': const []})),
+              );
+            }),
+          ],
+          child: MaterialApp(
+            home: CheckoutBillingScreen(
+              args: CheckoutBillingArgs(
+                room: RoomModel.fromJson(roomsDb[2]),
+                booking: BookingModel.fromJson(bookingsDb[1]),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const Key('checkout_method_cash')));
+      await tester.tap(find.byKey(const Key('checkout_method_cash')));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const Key('checkout_cash_given_field')),
+        '1000',
+      );
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Khách đưa còn thiếu'), findsOneWidget);
     });
   });
 }
