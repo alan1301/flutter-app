@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:hotel_mobile_app/core/l10n/app_l10n.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
 import 'package:hotel_mobile_app/core/theme/app_theme.dart';
 import 'package:hotel_mobile_app/core/utils/currency_formatter.dart';
@@ -68,7 +69,10 @@ Future<void> showTimelineBookingSheet(
               ),
               const SizedBox(height: 4),
               Text(
-                'Phòng ${booking.roomId} • ${DateFormatter.formatRange(booking.checkIn, booking.checkOut)} (${booking.nights} đêm)',
+                sheetCtx.tr(
+                  'Phòng ${booking.roomId} • ${DateFormatter.formatRange(booking.checkIn, booking.checkOut)} (${booking.nights} đêm)',
+                  'Room ${booking.roomId} • ${DateFormatter.formatRange(booking.checkIn, booking.checkOut)} (${booking.nights} ${booking.nights == 1 ? 'night' : 'nights'})',
+                ),
                 style: AppTheme.monoStyle(
                   fontSize: 12.5,
                   color: AppColors.onSurfaceMuted,
@@ -78,7 +82,10 @@ Future<void> showTimelineBookingSheet(
                 Padding(
                   padding: const EdgeInsets.only(top: 4),
                   child: Text(
-                    'SĐT: ${booking.phone} · CCCD: ${booking.cccd ?? '---'}',
+                    sheetCtx.tr(
+                      'SĐT: ${booking.phone} · CCCD: ${booking.cccd ?? '---'}',
+                      'Phone: ${booking.phone} · ID: ${booking.cccd ?? '---'}',
+                    ),
                     style: const TextStyle(
                       color: AppColors.onSurfaceMuted,
                       fontSize: 12.5,
@@ -95,7 +102,10 @@ Future<void> showTimelineBookingSheet(
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(
-                    'Giữ đến: ${DateFormatter.formatDateTime(booking.holdExpiresAt)}',
+                    sheetCtx.tr(
+                      'Giữ đến: ${DateFormatter.formatDateTime(booking.holdExpiresAt)}',
+                      'Held until: ${DateFormatter.formatDateTime(booking.holdExpiresAt)}',
+                    ),
                     style: const TextStyle(
                       color: AppColors.statusInfoText,
                       fontSize: 12.5,
@@ -116,17 +126,17 @@ Future<void> showTimelineBookingSheet(
                 child: Column(
                   children: [
                     _TimelineMoneyRow(
-                      label: 'Tổng tiền',
+                      label: sheetCtx.tr('Tổng tiền', 'Total'),
                       value: CurrencyFormatter.formatVND(booking.totalAmount),
                     ),
                     const SizedBox(height: 4),
                     _TimelineMoneyRow(
-                      label: 'Đã thanh toán',
+                      label: sheetCtx.tr('Đã thanh toán', 'Paid'),
                       value: CurrencyFormatter.formatVND(booking.paidAmount),
                     ),
                     const SizedBox(height: 4),
                     _TimelineMoneyRow(
-                      label: 'Còn lại',
+                      label: sheetCtx.tr('Còn lại', 'Remaining'),
                       value:
                           CurrencyFormatter.formatVND(booking.remainingAmount),
                     ),
@@ -152,7 +162,9 @@ Future<void> showTimelineBookingSheet(
                   if ((booking.isPendingCheckIn || booking.isHolding) &&
                       canCancel)
                     LuxuryButton(
-                      label: booking.isHolding ? 'Hủy giữ chỗ' : 'Hủy đơn',
+                      label: booking.isHolding
+                          ? sheetCtx.tr('Hủy giữ chỗ', 'Cancel hold')
+                          : sheetCtx.tr('Hủy đơn', 'Cancel'),
                       icon: Icons.close_rounded,
                       variant: LuxuryButtonVariant.danger,
                       isSmall: true,
@@ -163,7 +175,7 @@ Future<void> showTimelineBookingSheet(
                     ),
                   if (booking.isCheckedIn && canCheckInOut)
                     LuxuryButton(
-                      label: 'Trả phòng & Bill',
+                      label: sheetCtx.tr('Trả phòng & Bill', 'Checkout & Bill'),
                       icon: Icons.receipt_long_rounded,
                       variant: LuxuryButtonVariant.gold,
                       isSmall: true,
