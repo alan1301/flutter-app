@@ -20,6 +20,7 @@ class LedgerKpiGrid extends StatelessWidget {
     required this.cardTotal,
     required this.cardCount,
     required this.depositHolding,
+    this.onTapPending,
   });
 
   final double totalCollected;
@@ -32,6 +33,7 @@ class LedgerKpiGrid extends StatelessWidget {
   final double cardTotal;
   final int cardCount;
   final double depositHolding;
+  final VoidCallback? onTapPending;
 
   @override
   Widget build(BuildContext context) {
@@ -73,6 +75,7 @@ class LedgerKpiGrid extends StatelessWidget {
                 icon: Icons.qr_code_2_rounded,
                 accentColor: kLedgerVietQrBlue,
                 badgeBackground: kLedgerVietQrBlueLight,
+                onTap: pendingCount > 0 ? onTapPending : null,
               ),
             ),
           ],
@@ -174,6 +177,7 @@ class _LedgerKpiCard extends StatelessWidget {
     required this.icon,
     required this.accentColor,
     required this.badgeBackground,
+    this.onTap,
   });
 
   final String title;
@@ -182,10 +186,11 @@ class _LedgerKpiCard extends StatelessWidget {
   final IconData icon;
   final Color accentColor;
   final Color badgeBackground;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    final content = Container(
       padding: const EdgeInsets.all(13),
       decoration: BoxDecoration(
         color: AppColors.surfaceWhite,
@@ -246,6 +251,16 @@ class _LedgerKpiCard extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+    if (onTap == null) return content;
+    return Material(
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: onTap,
+        child: content,
       ),
     );
   }
