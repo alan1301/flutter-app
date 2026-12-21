@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:hotel_mobile_app/core/l10n/app_l10n.dart';
+import 'package:hotel_mobile_app/core/l10n/domain_l10n.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
 import 'package:hotel_mobile_app/features/rooms/rooms_provider.dart';
 import 'package:hotel_mobile_app/models/room_model.dart';
@@ -82,7 +84,7 @@ class AdminRoomsFilterBar extends StatelessWidget {
                   label: SizedBox(
                     width: double.infinity,
                     child: Text(
-                      'Danh sách phòng',
+                      context.tr('Danh sách phòng', 'Room list'),
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         color: viewMode == 'list'
@@ -112,7 +114,7 @@ class AdminRoomsFilterBar extends StatelessWidget {
                   label: SizedBox(
                     width: double.infinity,
                     child: Text(
-                      'Lịch 14 ngày',
+                      context.tr('Lịch 14 ngày', '14-day timeline'),
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         color: viewMode == 'timeline'
@@ -134,14 +136,17 @@ class AdminRoomsFilterBar extends StatelessWidget {
             controller: searchController,
             onChanged: onSearchChanged,
             decoration: InputDecoration(
-              hintText: 'Tìm số phòng, tên phòng hoặc hạng phòng...',
+              hintText: context.tr(
+                'Tìm số phòng, tên phòng hoặc hạng phòng...',
+                'Search room number, name, or category...',
+              ),
               prefixIcon: const Icon(
                 Icons.search_rounded,
                 color: AppColors.primary,
               ),
               suffixIcon: searchQuery.isNotEmpty
                   ? IconButton(
-                      tooltip: 'Xóa từ khóa',
+                      tooltip: context.tr('Xóa từ khóa', 'Clear search'),
                       icon: const Icon(Icons.clear_rounded),
                       onPressed: onClearSearch,
                     )
@@ -169,7 +174,7 @@ class AdminRoomsFilterBar extends StatelessWidget {
                       ),
                       showCheckmark: false,
                       label: Text(
-                        '${chip.label} (${_countForStatus(chip.value)})',
+                        '${context.isEn ? DomainL10n.status(chip.label, isEn: true) : chip.label} (${_countForStatus(chip.value)})',
                         style: TextStyle(
                           color: statusFilter == chip.value
                               ? Colors.white
@@ -205,7 +210,12 @@ class AdminRoomsFilterBar extends StatelessWidget {
                       ),
                       showCheckmark: false,
                       label: Text(
-                        chip.label,
+                        chip.value == 'ALL'
+                            ? context.tr('Tất cả hạng', 'All types')
+                            : DomainL10n.roomType(
+                                chip.label,
+                                isEn: context.isEn,
+                              ),
                         style: TextStyle(
                           color: typeFilter == chip.value
                               ? AppColors.textOnGold
