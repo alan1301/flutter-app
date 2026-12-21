@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:hotel_mobile_app/core/constants/addon_prices.dart';
+import 'package:hotel_mobile_app/core/l10n/app_l10n.dart';
+import 'package:hotel_mobile_app/core/l10n/domain_l10n.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
 import 'package:hotel_mobile_app/core/utils/currency_formatter.dart';
 import 'package:hotel_mobile_app/core/utils/date_formatter.dart';
@@ -21,11 +23,15 @@ class BookingDetailSections extends StatelessWidget {
   final double pendingDeposit;
   final bool hasPendingDeposit;
 
-  String _formatPaymentPlan(String raw) {
+  String _formatPaymentPlan(BuildContext context, String raw) {
     return switch (raw.trim().toUpperCase()) {
-      'PAY_AT_HOTEL' => 'Không đặt cọc (Thanh toán tại khách sạn)',
-      'DEPOSIT_50' => 'Đặt cọc 50%',
-      'PREPAID_100' => 'Thanh toán trước 100%',
+      'PAY_AT_HOTEL' => context.tr(
+          'Không đặt cọc (Thanh toán tại khách sạn)',
+          'No deposit (Pay at hotel)',
+        ),
+      'DEPOSIT_50' => context.tr('Đặt cọc 50%', '50% Deposit'),
+      'PREPAID_100' =>
+        context.tr('Thanh toán trước 100%', '100% Prepaid'),
       _ => raw.trim(),
     };
   }
@@ -43,42 +49,48 @@ class BookingDetailSections extends StatelessWidget {
     return Column(
       children: [
         BookingDetailSectionCard(
-          title: '1. Thông Tin Khách Hàng & CCCD',
+          title: context.tr(
+            '1. Thông Tin Khách Hàng & CCCD',
+            '1. Guest Details & ID',
+          ),
           icon: Icons.badge_rounded,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _InfoRow(label: 'Khách hàng', value: booking.customerName),
               _InfoRow(
-                label: 'Số điện thoại',
+                label: context.tr('Khách hàng', 'Guest'),
+                value: booking.customerName,
+              ),
+              _InfoRow(
+                label: context.tr('Số điện thoại', 'Phone'),
                 value: _valueOrDash(booking.phone),
               ),
               if (booking.dob != null && booking.dob!.trim().isNotEmpty)
                 _InfoRow(
-                  label: 'Ngày sinh',
+                  label: context.tr('Ngày sinh', 'Date of birth'),
                   value: DateFormatter.formatDate(booking.dob),
                 ),
               _InfoRow(
-                label: 'Số CCCD / Hộ chiếu',
+                label: context.tr('Số CCCD / Hộ chiếu', 'ID / Passport No.'),
                 value: _valueOrDash(booking.cccd),
               ),
               if (booking.cccdDate != null &&
                   booking.cccdDate!.trim().isNotEmpty)
                 _InfoRow(
-                  label: 'Ngày cấp CCCD',
+                  label: context.tr('Ngày cấp CCCD', 'Issue date'),
                   value: DateFormatter.formatDate(booking.cccdDate),
                 ),
               if (booking.cccdPlace != null &&
                   booking.cccdPlace!.trim().isNotEmpty)
                 _InfoRow(
-                  label: 'Nơi cấp CCCD',
+                  label: context.tr('Nơi cấp CCCD', 'Issuing authority'),
                   value: booking.cccdPlace!.trim(),
                 ),
               if (booking.hasCccdImages) ...[
                 const SizedBox(height: 12),
-                const Text(
-                  'Ảnh CCCD đã đính kèm',
-                  style: TextStyle(
+                Text(
+                  context.tr('Ảnh CCCD đã đính kèm', 'Attached ID Photos'),
+                  style: const TextStyle(
                     color: AppColors.onSurfaceMuted,
                     fontSize: 12.5,
                     fontWeight: FontWeight.w600,
@@ -91,7 +103,7 @@ class BookingDetailSections extends StatelessWidget {
                         booking.cccdFront!.trim().isNotEmpty)
                       Expanded(
                         child: _CccdThumbnail(
-                          label: 'Mặt trước',
+                          label: context.tr('Mặt trước', 'Front'),
                           imageSource: booking.cccdFront!,
                         ),
                       ),
@@ -104,7 +116,7 @@ class BookingDetailSections extends StatelessWidget {
                         booking.cccdBack!.trim().isNotEmpty)
                       Expanded(
                         child: _CccdThumbnail(
-                          label: 'Mặt sau',
+                          label: context.tr('Mặt sau', 'Back'),
                           imageSource: booking.cccdBack!,
                         ),
                       ),
@@ -116,48 +128,69 @@ class BookingDetailSections extends StatelessWidget {
         ),
         const SizedBox(height: 16),
         BookingDetailSectionCard(
-          title: '2. Phòng & Thời Gian Lưu Trú',
+          title: context.tr(
+            '2. Phòng & Thời Gian Lưu Trú',
+            '2. Room & Stay Dates',
+          ),
           icon: Icons.king_bed_rounded,
           child: Column(
             children: [
               _InfoRow(
-                label: 'Phòng đặt',
+                label: context.tr('Phòng đặt', 'Room'),
                 value: booking.roomName != null &&
                         booking.roomName!.trim().isNotEmpty
-                    ? 'Phòng ${booking.roomId} - ${booking.roomName!.trim()}'
-                    : 'Phòng ${booking.roomId}',
+                    ? context.tr(
+                        'Phòng ${booking.roomId} - ${booking.roomName!.trim()}',
+                        'Room ${booking.roomId} - ${booking.roomName!.trim()}',
+                      )
+                    : context.tr(
+                        'Phòng ${booking.roomId}',
+                        'Room ${booking.roomId}',
+                      ),
               ),
               _InfoRow(
-                label: 'Ngày nhận phòng',
+                label: context.tr('Ngày nhận phòng', 'Check-in'),
                 value: DateFormatter.formatDate(booking.checkIn),
               ),
               _InfoRow(
-                label: 'Ngày trả phòng',
+                label: context.tr('Ngày trả phòng', 'Check-out'),
                 value: DateFormatter.formatDate(booking.checkOut),
               ),
               _InfoRow(
-                label: 'Số đêm lưu trú',
-                value: '${booking.nights} đêm',
+                label: context.tr('Số đêm lưu trú', 'Length of stay'),
+                value: context.tr(
+                  '${booking.nights} đêm',
+                  '${booking.nights} ${booking.nights == 1 ? 'night' : 'nights'}',
+                ),
               ),
               if (booking.guestCount != null)
                 _InfoRow(
-                  label: 'Số khách lưu trú',
-                  value: '${booking.guestCount} khách',
+                  label: context.tr('Số khách lưu trú', 'Guests'),
+                  value: context.tr(
+                    '${booking.guestCount} khách',
+                    '${booking.guestCount} ${booking.guestCount == 1 ? 'guest' : 'guests'}',
+                  ),
                 ),
             ],
           ),
         ),
         const SizedBox(height: 16),
         BookingDetailSectionCard(
-          title: '3. Dịch Vụ Bổ Sung (Add-ons)',
+          title: context.tr(
+            '3. Dịch Vụ Bổ Sung (Add-ons)',
+            '3. Add-on Services',
+          ),
           icon: Icons.room_service_rounded,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               if (booking.addons.isEmpty && booking.minibar <= 0)
-                const Text(
-                  'Không đăng ký dịch vụ bổ sung.',
-                  style: TextStyle(
+                Text(
+                  context.tr(
+                    'Không đăng ký dịch vụ bổ sung.',
+                    'No add-on services selected.',
+                  ),
+                  style: const TextStyle(
                     color: AppColors.onSurfaceMuted,
                     fontSize: 13.5,
                   ),
@@ -166,15 +199,21 @@ class BookingDetailSections extends StatelessWidget {
                 for (final addon in booking.addons)
                   _InfoRow(
                     label: AddonPrices.isPerNight(addon)
-                        ? '$addon (${booking.nights} đêm)'
-                        : addon,
+                        ? context.tr(
+                            '$addon (${booking.nights} đêm)',
+                            '${DomainL10n.addon(addon, isEn: true)} (${booking.nights} ${booking.nights == 1 ? 'night' : 'nights'})',
+                          )
+                        : DomainL10n.addon(addon, isEn: context.isEn),
                     value: CurrencyFormatter.formatVND(
                       AddonPrices.priceFor(addon, nights: booking.nights),
                     ),
                   ),
                 if (booking.minibar > 0)
                   _InfoRow(
-                    label: 'Minibar / Phụ thu khác',
+                    label: context.tr(
+                      'Minibar / Phụ thu khác',
+                      'Minibar / Extra charges',
+                    ),
                     value: CurrencyFormatter.formatVND(booking.minibar),
                   ),
               ],
@@ -183,22 +222,30 @@ class BookingDetailSections extends StatelessWidget {
         ),
         const SizedBox(height: 16),
         BookingDetailSectionCard(
-          title: '4. Tổng Kết Thanh Toán',
+          title: context.tr(
+            '4. Tổng Kết Thanh Toán',
+            '4. Payment Summary',
+          ),
           icon: Icons.receipt_long_rounded,
           child: Column(
             children: [
               if (booking.paymentPlan != null &&
                   booking.paymentPlan!.trim().isNotEmpty)
                 _InfoRow(
-                  label: 'Gói thanh toán',
-                  value: _formatPaymentPlan(booking.paymentPlan!),
+                  label: context.tr('Gói thanh toán', 'Payment plan'),
+                  value: _formatPaymentPlan(context, booking.paymentPlan!),
                 ),
               _InfoRow(
-                label: 'Hình thức đặt cọc',
-                value: _valueOrDash(booking.depositMethod),
+                label: context.tr('Hình thức đặt cọc', 'Deposit method'),
+                value: booking.depositMethod?.trim().isNotEmpty == true
+                    ? DomainL10n.paymentMethod(
+                        booking.depositMethod!,
+                        isEn: context.isEn,
+                      )
+                    : '---',
               ),
               _InfoRow(
-                label: 'Tiền cọc đăng ký',
+                label: context.tr('Tiền cọc đăng ký', 'Required deposit'),
                 value: CurrencyFormatter.formatVND(booking.depositAmount),
               ),
               const Padding(
@@ -206,20 +253,26 @@ class BookingDetailSections extends StatelessWidget {
                 child: Divider(height: 1),
               ),
               _InfoRow(
-                label: 'Tổng tiền đơn',
+                label: context.tr('Tổng tiền đơn', 'Booking total'),
                 value: CurrencyFormatter.formatVND(booking.totalAmount),
                 valueColor: AppColors.onSurface,
                 isBold: true,
               ),
               _InfoRow(
-                label: 'Đã cọc (đã xác nhận)',
+                label: context.tr(
+                  'Đã cọc (đã xác nhận)',
+                  'Paid deposit (verified)',
+                ),
                 value: CurrencyFormatter.formatVND(paidAmount),
                 valueColor: AppColors.statusAvailableText,
                 isBold: true,
               ),
               if (hasPendingDeposit)
                 _InfoRow(
-                  label: 'Chờ lễ tân duyệt cọc',
+                  label: context.tr(
+                    'Chờ lễ tân duyệt cọc',
+                    'Pending deposit approval',
+                  ),
                   value: CurrencyFormatter.formatVND(pendingDeposit),
                   valueColor: AppColors.statusPendingText,
                   isBold: true,
@@ -229,7 +282,10 @@ class BookingDetailSections extends StatelessWidget {
                 child: Divider(height: 1),
               ),
               _InfoRow(
-                label: 'Còn lại phải thanh toán',
+                label: context.tr(
+                  'Còn lại phải thanh toán',
+                  'Remaining balance due',
+                ),
                 value: CurrencyFormatter.formatVND(booking.remainingAmount),
                 valueColor: booking.remainingAmount > 0
                     ? AppColors.statusOccupiedText
