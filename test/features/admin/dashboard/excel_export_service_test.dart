@@ -151,6 +151,28 @@ void main() {
       expect(capturedShareParams, isNotNull);
       expect(capturedShareParams!.files?.length, 1);
       expect(capturedShareParams!.files!.first.path, filePath);
+
+      final detailedPath = await service.exportAndShare(
+        historicalRevenue: historical,
+        bookings: bookings,
+        transactions: transactions,
+        mode: 'detailed',
+      );
+      expect(
+        detailedPath,
+        endsWith('Grand_Hotel_Chi_Tiet_Giao_Dich_3_Nam_2024_2026.xlsx'),
+      );
+
+      final multiYearPath = await service.exportAndShare(
+        historicalRevenue: historical,
+        bookings: bookings,
+        transactions: transactions,
+        availableYears: const [2024, 2025, 2026, 2027],
+      );
+      expect(
+        multiYearPath,
+        endsWith('Grand_Hotel_Bao_Cao_Doanh_Thu_4_Nam_2024_2027.xlsx'),
+      );
     });
   });
 }
