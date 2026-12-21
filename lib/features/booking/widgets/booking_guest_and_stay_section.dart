@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:hotel_mobile_app/core/l10n/app_l10n.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
 import 'package:hotel_mobile_app/core/theme/app_theme.dart';
 import 'package:hotel_mobile_app/core/utils/date_formatter.dart';
@@ -39,7 +40,10 @@ class BookingGuestInfoSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BookingSectionCard(
-      title: '1. Thông Tin Khách Hàng & Định Danh CCCD',
+      title: context.tr(
+        '1. Thông Tin Khách Hàng & Định Danh CCCD',
+        '1. Guest Details & ID Verification',
+      ),
       icon: Icons.badge_rounded,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -49,15 +53,21 @@ class BookingGuestInfoSection extends StatelessWidget {
             controller: customerNameController,
             enabled: !isSubmitting,
             inputFormatters: [UpperCaseTextFormatter()],
-            decoration: const InputDecoration(
-              labelText: 'Tên quý khách (In hoa như CCCD) *',
-              prefixIcon: Icon(
+            decoration: InputDecoration(
+              labelText: context.tr(
+                'Tên quý khách (In hoa như CCCD) *',
+                'Full name (as on ID) *',
+              ),
+              prefixIcon: const Icon(
                 Icons.person_rounded,
                 color: AppColors.primary,
               ),
             ),
             validator: (v) => (v == null || v.trim().isEmpty)
-                ? 'Vui lòng nhập họ tên khách hàng.'
+                ? context.tr(
+                    'Vui lòng nhập họ tên khách hàng.',
+                    'Please enter the guest full name.',
+                  )
                 : null,
           ),
           const SizedBox(height: 12),
@@ -66,14 +76,21 @@ class BookingGuestInfoSection extends StatelessWidget {
             controller: phoneController,
             enabled: !isSubmitting,
             keyboardType: TextInputType.phone,
-            decoration: const InputDecoration(
-              labelText: 'Số điện thoại liên hệ *',
-              prefixIcon: Icon(
+            decoration: InputDecoration(
+              labelText: context.tr(
+                'Số điện thoại liên hệ *',
+                'Contact phone number *',
+              ),
+              prefixIcon: const Icon(
                 Icons.phone_rounded,
                 color: AppColors.primary,
               ),
             ),
-            validator: (v) => FormValidators.validateVnPhone(v, required: true),
+            validator: (v) => FormValidators.validateVnPhone(
+              v,
+              required: true,
+              isEn: context.isEn,
+            ),
           ),
           const SizedBox(height: 12),
           Row(
@@ -83,15 +100,21 @@ class BookingGuestInfoSection extends StatelessWidget {
                   key: const Key('booking_cccd_field'),
                   controller: cccdController,
                   enabled: !isSubmitting,
-                  decoration: const InputDecoration(
-                    labelText: 'Số CCCD / Hộ chiếu *',
-                    prefixIcon: Icon(
+                  decoration: InputDecoration(
+                    labelText: context.tr(
+                      'Số CCCD / Hộ chiếu *',
+                      'ID / Passport No. *',
+                    ),
+                    prefixIcon: const Icon(
                       Icons.credit_card_rounded,
                       color: AppColors.primary,
                     ),
                   ),
-                  validator: (v) =>
-                      FormValidators.validateCccd(v, required: true),
+                  validator: (v) => FormValidators.validateCccd(
+                    v,
+                    required: true,
+                    isEn: context.isEn,
+                  ),
                 ),
               ),
               const SizedBox(width: 10),
@@ -102,10 +125,10 @@ class BookingGuestInfoSection extends StatelessWidget {
                   readOnly: true,
                   enabled: !isSubmitting,
                   onTap: onPickDob,
-                  decoration: const InputDecoration(
-                    labelText: 'Ngày sinh',
+                  decoration: InputDecoration(
+                    labelText: context.tr('Ngày sinh', 'Date of birth'),
                     hintText: 'dd/MM/yyyy',
-                    prefixIcon: Icon(
+                    prefixIcon: const Icon(
                       Icons.cake_outlined,
                       color: AppColors.primary,
                     ),
@@ -117,8 +140,14 @@ class BookingGuestInfoSection extends StatelessWidget {
           const SizedBox(height: 14),
           Text(
             isWalkIn
-                ? 'Ảnh chụp CCCD đối chiếu (tùy chọn khi nhận phòng trực tiếp):'
-                : 'Ảnh chụp CCCD đối chiếu (tự động đồng bộ từ hồ sơ):',
+                ? context.tr(
+                    'Ảnh chụp CCCD đối chiếu (tùy chọn khi nhận phòng trực tiếp):',
+                    'ID photos for verification (optional for walk-in check-in):',
+                  )
+                : context.tr(
+                    'Ảnh chụp CCCD đối chiếu (tự động đồng bộ từ hồ sơ):',
+                    'ID photos for verification (synced from your profile):',
+                  ),
             style: const TextStyle(
               color: AppColors.onSurfaceMuted,
               fontSize: 12.5,
@@ -131,7 +160,7 @@ class BookingGuestInfoSection extends StatelessWidget {
               Expanded(
                 child: CccdUploadPicker(
                   key: const Key('booking_cccd_front_picker'),
-                  label: 'CCCD Mặt Trước',
+                  label: context.tr('CCCD Mặt Trước', 'ID Front'),
                   imageBase64: cccdFrontBase64,
                   enabled: !isSubmitting,
                   onImageChanged: onCccdFrontChanged,
@@ -141,7 +170,7 @@ class BookingGuestInfoSection extends StatelessWidget {
               Expanded(
                 child: CccdUploadPicker(
                   key: const Key('booking_cccd_back_picker'),
-                  label: 'CCCD Mặt Sau',
+                  label: context.tr('CCCD Mặt Sau', 'ID Back'),
                   imageBase64: cccdBackBase64,
                   enabled: !isSubmitting,
                   onImageChanged: onCccdBackChanged,
@@ -192,7 +221,10 @@ class BookingStayAndCalendarSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BookingSectionCard(
-      title: '2. Thời Gian Lưu Trú & Lịch Phòng Trống',
+      title: context.tr(
+        '2. Thời Gian Lưu Trú & Lịch Phòng Trống',
+        '2. Stay Dates & Availability Calendar',
+      ),
       icon: Icons.calendar_month_rounded,
       trailing: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
@@ -202,7 +234,10 @@ class BookingStayAndCalendarSection extends StatelessWidget {
           border: Border.all(color: AppColors.primaryBorder),
         ),
         child: Text(
-          '$nights đêm',
+          context.tr(
+            '$nights đêm',
+            '$nights ${nights == 1 ? 'night' : 'nights'}',
+          ),
           style: AppTheme.monoStyle(
             fontSize: 12,
             color: AppColors.primary,
@@ -218,7 +253,7 @@ class BookingStayAndCalendarSection extends StatelessWidget {
               Expanded(
                 child: _StayDateTile(
                   key: const Key('booking_checkin_field'),
-                  label: 'Ngày nhận phòng',
+                  label: context.tr('Ngày nhận phòng', 'Check-in'),
                   value: DateFormatter.formatDate(checkIn),
                   icon: Icons.event_available_rounded,
                   onTap: isSubmitting ? null : onPickCheckIn,
@@ -228,7 +263,7 @@ class BookingStayAndCalendarSection extends StatelessWidget {
               Expanded(
                 child: _StayDateTile(
                   key: const Key('booking_checkout_field'),
-                  label: 'Ngày trả phòng',
+                  label: context.tr('Ngày trả phòng', 'Check-out'),
                   value: DateFormatter.formatDate(checkOut),
                   icon: Icons.event_busy_rounded,
                   onTap: isSubmitting ? null : onPickCheckOut,
@@ -242,7 +277,10 @@ class BookingStayAndCalendarSection extends StatelessWidget {
             initialValue: guestCount,
             isExpanded: true,
             decoration: InputDecoration(
-              labelText: 'Số khách lưu trú (tối đa $maxGuests khách)',
+              labelText: context.tr(
+                'Số khách lưu trú (tối đa $maxGuests khách)',
+                'Guests (max $maxGuests)',
+              ),
               prefixIcon: const Icon(
                 Icons.group_rounded,
                 color: AppColors.primary,
@@ -253,7 +291,10 @@ class BookingStayAndCalendarSection extends StatelessWidget {
                   (count) => DropdownMenuItem<int>(
                     value: count,
                     child: Text(
-                      '$count khách',
+                      context.tr(
+                        '$count khách',
+                        '$count ${count == 1 ? 'guest' : 'guests'}',
+                      ),
                       style: const TextStyle(fontSize: 13.5),
                     ),
                   ),
