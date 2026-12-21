@@ -5,7 +5,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hotel_mobile_app/core/l10n/app_l10n.dart';
 import 'package:hotel_mobile_app/core/network/sse_client.dart';
 import 'package:hotel_mobile_app/core/providers/core_providers.dart';
+import 'package:hotel_mobile_app/core/rbac/permission_groups.dart';
 import 'package:hotel_mobile_app/core/widgets/toast_helper.dart';
+import 'package:hotel_mobile_app/features/admin/customers/customers_provider.dart';
 import 'package:hotel_mobile_app/features/admin/ledger/transactions_provider.dart';
 import 'package:hotel_mobile_app/features/admin/permissions/roles_provider.dart';
 import 'package:hotel_mobile_app/features/admin/saga/sagas_provider.dart';
@@ -287,7 +289,9 @@ class AdminNotificationsNotifier extends Notifier<AdminNotificationsState>
       _knownTxIds.add(mapped.knownTxId!);
     }
 
-    _pushNotification(mapped.notification);
+    if (mapped.notification != null) {
+      _pushNotification(mapped.notification!);
+    }
 
     final toast = mapped.toast;
     if (toast != null) {
@@ -306,6 +310,7 @@ class AdminNotificationsNotifier extends Notifier<AdminNotificationsState>
           transactions: mapped.syncTransactions,
           sagas: mapped.syncSagas,
           staffAndRoles: mapped.syncStaffAndRoles,
+          customers: mapped.syncCustomers,
         ),
       );
     }
@@ -317,12 +322,18 @@ class AdminNotificationsNotifier extends Notifier<AdminNotificationsState>
     bool transactions = false,
     bool sagas = false,
     bool staffAndRoles = false,
+    bool customers = false,
   }) async {
     if (!ref.mounted) return;
     if (_isSyncInFlight) {
       _pendingSyncAfterFlight = true;
       return;
     }
+
+    final shouldSyncCustomers = customers &&
+        (ref.read(customersProvider).hasLoaded ||
+            ref.read(adminContextProvider).activeTabId ==
+                AdminTabIds.customersManagement);
 
     _isSyncInFlight = true;
     try {
@@ -336,6 +347,11 @@ class AdminNotificationsNotifier extends Notifier<AdminNotificationsState>
               .refresh()
               .catchError((_) {}),
         if (sagas) ref.read(sagasProvider.notifier).refresh().catchError((_) {}),
+        if (shouldSyncCustomers)
+          ref
+              .read(customersProvider.notifier)
+              .loadCustomers(silent: true)
+              .catchError((_) {}),
         if (staffAndRoles) ...[
           ref
               .read(adminContextProvider.notifier)
