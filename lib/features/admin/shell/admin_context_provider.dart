@@ -110,7 +110,11 @@ class AdminContextState {
 
   /// Checks whether the current RBAC context can access [tabId].
   bool canAccessAdminTab(String tabId) {
-    return RbacHelper.canAccessAdminTab(tabId, checkPermission);
+    return RbacHelper.canAccessAdminTab(
+      tabId,
+      checkPermission,
+      isSysAdmin: isSysAdminUser,
+    );
   }
 
   /// All admin tabs accessible to the effective RBAC context.
@@ -364,6 +368,11 @@ class AdminContextNotifier extends Notifier<AdminContextState> {
   }
 
   String _resolveValidTabId(AdminContextState target) {
+    if (!target.hasLoadedMeta &&
+        target.rolesConfig.isEmpty &&
+        (target.currentUser?.effectivePermissions.isEmpty ?? true)) {
+      return target.activeTabId;
+    }
     if (target.canAccessAdminTab(target.activeTabId)) {
       return target.activeTabId;
     }
