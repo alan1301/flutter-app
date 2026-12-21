@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:hotel_mobile_app/core/l10n/app_l10n.dart';
 import 'package:hotel_mobile_app/core/rbac/rbac_helper.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
 import 'package:hotel_mobile_app/core/widgets/luxury_button.dart';
@@ -143,15 +144,30 @@ class _StaffFormSheetState extends ConsumerState<StaffFormSheet> {
       ToastHelper.success(
         context,
         _isEditing
-            ? 'Đã cập nhật thông tin cho ${saved.displayName}.'
-            : 'Đã cấp tài khoản cho ${saved.displayName}.',
-        title: _isEditing ? 'Cập nhật nhân sự' : 'Thêm nhân sự thành công',
+            ? context.tr(
+                'Đã cập nhật thông tin cho ${saved.displayName}.',
+                'Updated account for ${saved.displayName}.',
+              )
+            : context.tr(
+                'Đã cấp tài khoản cho ${saved.displayName}.',
+                'Created account for ${saved.displayName}.',
+              ),
+        title: _isEditing
+            ? context.tr('Cập nhật nhân sự', 'Staff updated')
+            : context.tr('Thêm nhân sự thành công', 'Staff added'),
       );
       Navigator.of(context).pop(saved);
     } else {
       final err = ref.read(staffProvider).errorMessage ??
-          'Không thể lưu thông tin nhân sự lên máy chủ.';
-      ToastHelper.error(context, err, title: 'Lỗi lưu nhân sự');
+          context.tr(
+            'Không thể lưu thông tin nhân sự lên máy chủ.',
+            'Unable to save staff member.',
+          );
+      ToastHelper.error(
+        context,
+        err,
+        title: context.tr('Lỗi lưu nhân sự', 'Save failed'),
+      );
     }
   }
 
@@ -197,17 +213,23 @@ class _StaffFormSheetState extends ConsumerState<StaffFormSheet> {
                 key: const Key('staff_form_name_field'),
                 controller: _nameController,
                 enabled: !_isSubmitting,
-                decoration: const InputDecoration(
-                  labelText: 'Họ và Tên Nhân Viên *',
-                  hintText: 'VD: Vũ Hoàng Long',
-                  prefixIcon: Icon(
+                decoration: InputDecoration(
+                  labelText: context.tr(
+                    'Họ và Tên Nhân Viên *',
+                    'Full Name *',
+                  ),
+                  hintText: context.tr('VD: Vũ Hoàng Long', 'e.g. Jane Smith'),
+                  prefixIcon: const Icon(
                     Icons.badge_outlined,
                     color: AppColors.goldDark,
                   ),
                 ),
                 validator: (value) {
                   if (value == null || value.trim().isEmpty) {
-                    return 'Vui lòng nhập họ và tên nhân viên.';
+                    return context.tr(
+                      'Vui lòng nhập họ và tên nhân viên.',
+                      'Please enter full name.',
+                    );
                   }
                   return null;
                 },
@@ -217,17 +239,20 @@ class _StaffFormSheetState extends ConsumerState<StaffFormSheet> {
                 key: const Key('staff_form_username_field'),
                 controller: _usernameController,
                 enabled: !_isSubmitting,
-                decoration: const InputDecoration(
-                  labelText: 'Tên Đăng Nhập *',
-                  hintText: 'VD: long.vu',
-                  prefixIcon: Icon(
+                decoration: InputDecoration(
+                  labelText: context.tr('Tên Đăng Nhập *', 'Username *'),
+                  hintText: context.tr('VD: long.vu', 'e.g. jane.smith'),
+                  prefixIcon: const Icon(
                     Icons.alternate_email_rounded,
                     color: AppColors.goldDark,
                   ),
                 ),
                 validator: (value) {
                   if (value == null || value.trim().isEmpty) {
-                    return 'Vui lòng nhập tên đăng nhập.';
+                    return context.tr(
+                      'Vui lòng nhập tên đăng nhập.',
+                      'Please enter a username.',
+                    );
                   }
                   return null;
                 },
@@ -240,17 +265,25 @@ class _StaffFormSheetState extends ConsumerState<StaffFormSheet> {
                 obscureText: _obscurePassword,
                 decoration: InputDecoration(
                   labelText: _isEditing
-                      ? 'Mật Khẩu (Để trống nếu không đổi)'
-                      : 'Mật Khẩu *',
+                      ? context.tr(
+                          'Mật Khẩu (Để trống nếu không đổi)',
+                          'Password (leave blank to keep)',
+                        )
+                      : context.tr('Mật Khẩu *', 'Password *'),
                   hintText: _isEditing
-                      ? 'Nhập mật khẩu mới nếu muốn đổi'
-                      : 'Tối thiểu 6 ký tự',
+                      ? context.tr(
+                          'Nhập mật khẩu mới nếu muốn đổi',
+                          'Enter a new password if changing',
+                        )
+                      : context.tr('Tối thiểu 6 ký tự', 'Minimum 6 characters'),
                   prefixIcon: const Icon(
                     Icons.lock_outline_rounded,
                     color: AppColors.goldDark,
                   ),
                   suffixIcon: IconButton(
-                    tooltip: _obscurePassword ? 'Hiện mật khẩu' : 'Ẩn mật khẩu',
+                    tooltip: _obscurePassword
+                        ? context.tr('Hiện mật khẩu', 'Show password')
+                        : context.tr('Ẩn mật khẩu', 'Hide password'),
                     icon: Icon(
                       _obscurePassword
                           ? Icons.visibility_outlined
@@ -263,10 +296,16 @@ class _StaffFormSheetState extends ConsumerState<StaffFormSheet> {
                 validator: (value) {
                   final raw = value ?? '';
                   if (!_isEditing && raw.trim().isEmpty) {
-                    return 'Vui lòng nhập mật khẩu (tối thiểu 6 ký tự).';
+                    return context.tr(
+                      'Vui lòng nhập mật khẩu (tối thiểu 6 ký tự).',
+                      'Please enter a password (min 6 chars).',
+                    );
                   }
                   if (raw.isNotEmpty && raw.length < 6) {
-                    return 'Mật khẩu phải có ít nhất 6 ký tự.';
+                    return context.tr(
+                      'Mật khẩu phải có ít nhất 6 ký tự.',
+                      'Password must be at least 6 characters.',
+                    );
                   }
                   return null;
                 },
@@ -277,10 +316,10 @@ class _StaffFormSheetState extends ConsumerState<StaffFormSheet> {
                 controller: _emailController,
                 enabled: !_isSubmitting,
                 keyboardType: TextInputType.emailAddress,
-                decoration: const InputDecoration(
-                  labelText: 'Email Nội Bộ *',
+                decoration: InputDecoration(
+                  labelText: context.tr('Email Nội Bộ *', 'Staff Email *'),
                   hintText: 'long.vu@grandhotel.vn',
-                  prefixIcon: Icon(
+                  prefixIcon: const Icon(
                     Icons.email_outlined,
                     color: AppColors.goldDark,
                   ),
@@ -288,10 +327,16 @@ class _StaffFormSheetState extends ConsumerState<StaffFormSheet> {
                 validator: (value) {
                   final trimmed = value?.trim() ?? '';
                   if (trimmed.isEmpty) {
-                    return 'Vui lòng nhập email nội bộ.';
+                    return context.tr(
+                      'Vui lòng nhập email nội bộ.',
+                      'Please enter a staff email.',
+                    );
                   }
                   if (!_emailRegex.hasMatch(trimmed)) {
-                    return 'Email không đúng định dạng.';
+                    return context.tr(
+                      'Email không đúng định dạng.',
+                      'Invalid email format.',
+                    );
                   }
                   return null;
                 },
@@ -302,17 +347,20 @@ class _StaffFormSheetState extends ConsumerState<StaffFormSheet> {
                 controller: _phoneController,
                 enabled: !_isSubmitting,
                 keyboardType: TextInputType.phone,
-                decoration: const InputDecoration(
-                  labelText: 'Số Điện Thoại *',
+                decoration: InputDecoration(
+                  labelText: context.tr('Số Điện Thoại *', 'Phone Number *'),
                   hintText: '0912345678',
-                  prefixIcon: Icon(
+                  prefixIcon: const Icon(
                     Icons.phone_outlined,
                     color: AppColors.goldDark,
                   ),
                 ),
                 validator: (value) {
                   if (value == null || value.trim().isEmpty) {
-                    return 'Vui lòng nhập số điện thoại.';
+                    return context.tr(
+                      'Vui lòng nhập số điện thoại.',
+                      'Please enter a phone number.',
+                    );
                   }
                   return null;
                 },
@@ -330,7 +378,10 @@ class _StaffFormSheetState extends ConsumerState<StaffFormSheet> {
               const SizedBox(height: 18),
               LuxuryButton(
                 key: const Key('staff_form_submit_btn'),
-                label: 'Lưu Thông Tin Nhân Sự',
+                label: context.tr(
+                  'Lưu Thông Tin Nhân Sự',
+                  'Save Staff Member',
+                ),
                 icon: Icons.how_to_reg_rounded,
                 variant: LuxuryButtonVariant.gold,
                 isLoading: _isSubmitting,
