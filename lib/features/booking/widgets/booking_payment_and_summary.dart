@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:hotel_mobile_app/core/constants/addon_prices.dart';
+import 'package:hotel_mobile_app/core/l10n/app_l10n.dart';
+import 'package:hotel_mobile_app/core/l10n/domain_l10n.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
 import 'package:hotel_mobile_app/core/theme/app_theme.dart';
 import 'package:hotel_mobile_app/core/utils/booking_price_calculator.dart';
 import 'package:hotel_mobile_app/core/utils/currency_formatter.dart';
+import 'package:hotel_mobile_app/core/utils/loyalty_utils.dart';
+import 'package:hotel_mobile_app/core/widgets/loyalty_tier_badge.dart';
 import 'package:hotel_mobile_app/features/booking/widgets/booking_room_header_and_selector.dart';
 import 'package:hotel_mobile_app/models/transaction_model.dart';
 
@@ -31,14 +35,17 @@ class BookingAddonsSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BookingSectionCard(
-      title: '3. Dịch Vụ Gia Tăng 5 Sao',
+      title: context.tr('3. Dịch Vụ Gia Tăng 5 Sao', '3. 5-Star Add-ons'),
       icon: Icons.room_service_rounded,
       child: Column(
         children: [
           _AddonCheckboxTile(
             key: const Key('booking_addon_breakfast'),
-            title: AddonPrices.breakfastMichelin,
-            subtitle: '+200.000 ₫ / đêm',
+            title: DomainL10n.addon(
+              AddonPrices.breakfastMichelin,
+              isEn: context.isEn,
+            ),
+            subtitle: context.tr('+200.000 ₫ / đêm', '+200.000 ₫ / night'),
             value: breakfast,
             onChanged: isSubmitting
                 ? null
@@ -47,16 +54,28 @@ class BookingAddonsSection extends StatelessWidget {
           const Divider(),
           _AddonCheckboxTile(
             key: const Key('booking_addon_pickup'),
-            title: AddonPrices.airportPickup,
-            subtitle: '+450.000 ₫ (trọn gói)',
+            title: DomainL10n.addon(
+              AddonPrices.airportPickup,
+              isEn: context.isEn,
+            ),
+            subtitle: context.tr(
+              '+450.000 ₫ (trọn gói)',
+              '+450.000 ₫ (flat fee)',
+            ),
             value: pickup,
             onChanged: isSubmitting ? null : (v) => onPickupChanged(v ?? false),
           ),
           const Divider(),
           _AddonCheckboxTile(
             key: const Key('booking_addon_spa'),
-            title: AddonPrices.lotusSpa,
-            subtitle: '+600.000 ₫ (trọn gói)',
+            title: DomainL10n.addon(
+              AddonPrices.lotusSpa,
+              isEn: context.isEn,
+            ),
+            subtitle: context.tr(
+              '+600.000 ₫ (trọn gói)',
+              '+600.000 ₫ (flat fee)',
+            ),
             value: spa,
             onChanged: isSubmitting ? null : (v) => onSpaChanged(v ?? false),
           ),
@@ -104,6 +123,30 @@ class BookingPaymentPlanSection extends StatelessWidget {
   final ValueChanged<int> onDepositPercentChanged;
   final ValueChanged<String> onPaymentMethodChanged;
 
+  String _depositLabel(BuildContext context, int val) => switch (val) {
+        50 => context.tr(
+            'Đặt Cọc 50% (Đảm bảo giữ phòng 5 sao)',
+            '50% Deposit (Guaranteed reservation)',
+          ),
+        100 => context.tr('Thanh Toán Toàn Bộ 100%', 'Full Payment (100%)'),
+        _ => context.tr(
+            'Không Đặt Cọc – Thanh Toán Khi Trả Phòng (0%)',
+            'No Deposit – Pay at Checkout (0%)',
+          ),
+      };
+
+  String _paymentLabel(BuildContext context, String method) => switch (method) {
+        PaymentMethod.vietQr => context.tr(
+            'Chuyển Khoản VietQR (Quét mã)',
+            'VietQR Bank Transfer (Scan QR)',
+          ),
+        PaymentMethod.creditCard => context.tr(
+            'Thẻ Tín Dụng (Visa / Mastercard)',
+            'Credit Card (Visa / Mastercard)',
+          ),
+        _ => context.tr('Tiền Mặt Khi Check-in', 'Cash at Check-in'),
+      };
+
   @override
   Widget build(BuildContext context) {
     final availablePaymentOptions =
@@ -114,7 +157,10 @@ class BookingPaymentPlanSection extends StatelessWidget {
             : availablePaymentOptions.first.value;
 
     return BookingSectionCard(
-      title: '4. Mức Cọc & Phương Thức Thanh Toán',
+      title: context.tr(
+        '4. Mức Cọc & Phương Thức Thanh Toán',
+        '4. Deposit & Payment Method',
+      ),
       icon: Icons.payments_rounded,
       borderColor: AppColors.primaryBorder,
       child: Column(
@@ -123,9 +169,9 @@ class BookingPaymentPlanSection extends StatelessWidget {
             key: const Key('booking_deposit_selector'),
             initialValue: depositPercent,
             isExpanded: true,
-            decoration: const InputDecoration(
-              labelText: 'Mức đặt cọc',
-              prefixIcon: Icon(
+            decoration: InputDecoration(
+              labelText: context.tr('Mức đặt cọc', 'Deposit option'),
+              prefixIcon: const Icon(
                 Icons.percent_rounded,
                 color: AppColors.primary,
               ),
@@ -135,7 +181,7 @@ class BookingPaymentPlanSection extends StatelessWidget {
                   (opt) => DropdownMenuItem<int>(
                     value: opt.value,
                     child: Text(
-                      opt.label,
+                      _depositLabel(context, opt.value),
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(fontSize: 13.5),
                     ),
@@ -161,18 +207,21 @@ class BookingPaymentPlanSection extends StatelessWidget {
                 borderRadius: BorderRadius.circular(AppColors.radiusControl),
                 border: Border.all(color: AppColors.primaryBorder),
               ),
-              child: const Row(
+              child: Row(
                 children: [
-                  Icon(
+                  const Icon(
                     Icons.info_outline_rounded,
                     size: 18,
                     color: AppColors.primary,
                   ),
-                  SizedBox(width: 10),
+                  const SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      'Thanh toán 0 ₫ hôm nay — thanh toán toàn bộ khi trả phòng tại khách sạn',
-                      style: TextStyle(
+                      context.tr(
+                        'Thanh toán 0 ₫ hôm nay — thanh toán toàn bộ khi trả phòng tại khách sạn',
+                        'Pay 0 ₫ today — settle the full balance at checkout',
+                      ),
+                      style: const TextStyle(
                         color: AppColors.onSurface,
                         fontSize: 13,
                         fontWeight: FontWeight.w500,
@@ -188,9 +237,12 @@ class BookingPaymentPlanSection extends StatelessWidget {
               key: const Key('booking_payment_method_selector'),
               initialValue: dropdownPaymentMethod,
               isExpanded: true,
-              decoration: const InputDecoration(
-                labelText: 'Phương thức thanh toán cọc',
-                prefixIcon: Icon(
+              decoration: InputDecoration(
+                labelText: context.tr(
+                  'Phương thức thanh toán cọc',
+                  'Deposit payment method',
+                ),
+                prefixIcon: const Icon(
                   Icons.account_balance_wallet_rounded,
                   color: AppColors.primary,
                 ),
@@ -200,7 +252,7 @@ class BookingPaymentPlanSection extends StatelessWidget {
                     (opt) => DropdownMenuItem<String>(
                       value: opt.value,
                       child: Text(
-                        opt.label,
+                        _paymentLabel(context, opt.value),
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(fontSize: 13.5),
                       ),
@@ -238,17 +290,20 @@ class BookingCostSummaryCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Row(
+            Row(
               children: [
-                Icon(
+                const Icon(
                   Icons.receipt_long_rounded,
                   size: 19,
                   color: AppColors.primary,
                 ),
-                SizedBox(width: 8),
+                const SizedBox(width: 8),
                 Text(
-                  'Tóm Tắt Chi Phí Dự Kiến',
-                  style: TextStyle(
+                  context.tr(
+                    'Tóm Tắt Chi Phí Dự Kiến',
+                    'Estimated Cost Summary',
+                  ),
+                  style: const TextStyle(
                     color: AppColors.onSurface,
                     fontSize: 14.5,
                     fontWeight: FontWeight.w600,
@@ -258,18 +313,33 @@ class BookingCostSummaryCard extends StatelessWidget {
             ),
             const SizedBox(height: 14),
             _SummaryRow(
-              label: 'Thời gian lưu trú',
-              value: '${breakdown.nights} đêm',
+              label: context.tr('Thời gian lưu trú', 'Length of stay'),
+              value: context.tr(
+                '${breakdown.nights} đêm',
+                '${breakdown.nights} ${breakdown.nights == 1 ? 'night' : 'nights'}',
+              ),
               isStrong: true,
             ),
             const SizedBox(height: 8),
             _SummaryRow(
-              label: 'Tiền phòng gốc',
+              label: context.tr('Tiền phòng gốc', 'Room charges'),
               value: CurrencyFormatter.formatVND(breakdown.roomPriceTotal),
             ),
+            if (breakdown.loyaltyDiscountAmount > 0) ...[
+              const SizedBox(height: 8),
+              _SummaryRow(
+                label: context.tr(
+                  'Ưu đãi thành viên (-${breakdown.loyaltyDiscountPercent}%)',
+                  'Member discount (-${breakdown.loyaltyDiscountPercent}%)',
+                ),
+                value:
+                    '- ${CurrencyFormatter.formatVND(breakdown.loyaltyDiscountAmount)}',
+                valueColor: AppColors.successDark,
+              ),
+            ],
             const SizedBox(height: 8),
             _SummaryRow(
-              label: 'Phí dịch vụ gia tăng',
+              label: context.tr('Phí dịch vụ gia tăng', 'Add-on services'),
               value: CurrencyFormatter.formatVND(breakdown.addonTotal),
             ),
             const Padding(
@@ -277,7 +347,7 @@ class BookingCostSummaryCard extends StatelessWidget {
               child: Divider(),
             ),
             _SummaryRow(
-              label: 'Tổng giá trị đơn phòng',
+              label: context.tr('Tổng giá trị đơn phòng', 'Total amount'),
               value: CurrencyFormatter.formatVND(breakdown.grandTotal),
               isStrong: true,
               valueColor: AppColors.onSurface,
@@ -293,10 +363,13 @@ class BookingCostSummaryCard extends StatelessWidget {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Expanded(
+                  Expanded(
                     child: Text(
-                      'Số Tiền Cần Đặt Cọc Ngay:',
-                      style: TextStyle(
+                      context.tr(
+                        'Số Tiền Cần Đặt Cọc Ngay:',
+                        'Deposit Due Now:',
+                      ),
+                      style: const TextStyle(
                         color: AppColors.primary,
                         fontSize: 13.5,
                         fontWeight: FontWeight.w600,
@@ -317,7 +390,10 @@ class BookingCostSummaryCard extends StatelessWidget {
             ),
             const SizedBox(height: 10),
             _SummaryRow(
-              label: 'Còn lại thanh toán khi trả phòng',
+              label: context.tr(
+                'Còn lại thanh toán khi trả phòng',
+                'Remaining balance at checkout',
+              ),
               value: CurrencyFormatter.formatVND(breakdown.remainingAmount),
             ),
           ],
@@ -403,6 +479,69 @@ class _SummaryRow extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Customer-facing loyalty tier recognition banner displayed on the booking screen.
+class BookingLoyaltyRecognitionBanner extends StatelessWidget {
+  const BookingLoyaltyRecognitionBanner({
+    super.key,
+    required this.tier,
+    required this.discountPercent,
+    required this.discountAmount,
+  });
+
+  final String tier;
+  final int discountPercent;
+  final double discountAmount;
+
+  @override
+  Widget build(BuildContext context) {
+    final meta = getLoyaltyTierMeta(tier, isEn: context.isEn);
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: meta.backgroundColor,
+        borderRadius: BorderRadius.circular(AppColors.radiusControl),
+        border: Border.all(color: meta.borderColor),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(
+            Icons.workspace_premium_rounded,
+            size: 20,
+            color: meta.foregroundColor,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                LoyaltyTierBadge(tier: tier, compact: true),
+                const SizedBox(height: 4),
+                Text(
+                  discountAmount > 0
+                      ? context.tr(
+                          'Tự động chiết khấu $discountPercent% tiền phòng: giảm ${CurrencyFormatter.formatVND(discountAmount)} cho đơn này.',
+                          'Automatic $discountPercent% room discount: save ${CurrencyFormatter.formatVND(discountAmount)} on this stay.',
+                        )
+                      : context.tr(
+                          'Hệ thống nhận diện bạn là khách hàng ${meta.label}. Lượt ở này sẽ được tích lũy để nâng hạng.',
+                          'Recognized as ${meta.label}. This stay counts toward your next tier.',
+                        ),
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: meta.foregroundColor,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
