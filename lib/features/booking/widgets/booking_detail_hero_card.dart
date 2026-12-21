@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:hotel_mobile_app/core/l10n/app_l10n.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
 import 'package:hotel_mobile_app/core/theme/app_theme.dart';
 import 'package:hotel_mobile_app/core/utils/currency_formatter.dart';
@@ -39,7 +40,7 @@ class BookingDetailHeroCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'MÃ ĐƠN ĐẶT PHÒNG',
+                      context.tr('MÃ ĐƠN ĐẶT PHÒNG', 'BOOKING ID'),
                       style: AppTheme.monoStyle(
                         fontSize: 10.5,
                         color: AppColors.primary,
@@ -72,7 +73,10 @@ class BookingDetailHeroCard extends StatelessWidget {
               booking.createdAt!.trim().isNotEmpty) ...[
             const SizedBox(height: 8),
             Text(
-              'Ngày tạo đơn: ${DateFormatter.formatDateTimeString(booking.createdAt)}',
+              context.tr(
+                'Ngày tạo đơn: ${DateFormatter.formatDateTimeString(booking.createdAt)}',
+                'Created on: ${DateFormatter.formatDateTimeString(booking.createdAt)}',
+              ),
               style: const TextStyle(
                 color: AppColors.onSurfaceMuted,
                 fontSize: 12.5,
@@ -98,7 +102,10 @@ class BookingDetailHeroCard extends StatelessWidget {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      'Giữ chỗ đến ${DateFormatter.formatDateTime(booking.holdExpiresAt)}. Vui lòng hoàn tất chuyển khoản VietQR.',
+                      context.tr(
+                        'Giữ chỗ đến ${DateFormatter.formatDateTime(booking.holdExpiresAt)}. Vui lòng hoàn tất chuyển khoản VietQR.',
+                        'Held until ${DateFormatter.formatDateTime(booking.holdExpiresAt)}. Please complete your VietQR transfer.',
+                      ),
                       style: const TextStyle(
                         color: AppColors.statusInfoText,
                         fontSize: 12.5,
@@ -122,7 +129,10 @@ class BookingDetailHeroCard extends StatelessWidget {
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Text(
-                'Lý do: ${booking.cancelReason!.trim()}',
+                context.tr(
+                  'Lý do: ${booking.cancelReason!.trim()}',
+                  'Reason: ${booking.cancelReason!.trim()}',
+                ),
                 style: const TextStyle(
                   color: AppColors.onSurfaceMuted,
                   fontSize: 12.5,
@@ -159,9 +169,12 @@ class BookingDetailHeroCard extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
-                          'Đang chờ lễ tân xác nhận chuyển khoản VietQR.',
-                          style: TextStyle(
+                        Text(
+                          context.tr(
+                            'Đang chờ lễ tân xác nhận chuyển khoản VietQR.',
+                            'Awaiting front-desk verification of VietQR transfer.',
+                          ),
+                          style: const TextStyle(
                             color: AppColors.statusPendingText,
                             fontSize: 12.5,
                             fontWeight: FontWeight.w600,
@@ -170,7 +183,10 @@ class BookingDetailHeroCard extends StatelessWidget {
                         if (pendingDeposit > 0) ...[
                           const SizedBox(height: 3),
                           Text(
-                            'Chờ lễ tân duyệt cọc: ${CurrencyFormatter.formatVND(pendingDeposit)}',
+                            context.tr(
+                              'Chờ lễ tân duyệt cọc: ${CurrencyFormatter.formatVND(pendingDeposit)}',
+                              'Pending deposit approval: ${CurrencyFormatter.formatVND(pendingDeposit)}',
+                            ),
                             style: const TextStyle(
                               color: AppColors.statusPendingText,
                               fontSize: 12,
@@ -204,7 +220,10 @@ class BookingDetailHeroCard extends StatelessWidget {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      'Chờ lễ tân duyệt cọc: ${CurrencyFormatter.formatVND(pendingDeposit)}',
+                      context.tr(
+                        'Chờ lễ tân duyệt cọc: ${CurrencyFormatter.formatVND(pendingDeposit)}',
+                        'Pending deposit approval: ${CurrencyFormatter.formatVND(pendingDeposit)}',
+                      ),
                       style: const TextStyle(
                         color: AppColors.statusPendingText,
                         fontSize: 12.5,
