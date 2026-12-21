@@ -31,6 +31,13 @@ class UserModel {
     this.cccdFront,
     this.cccdBack,
     this.lastLogin,
+    this.loginCount = 0,
+    this.isReturningLogin = false,
+    this.customerProfileId,
+    this.loyaltyTier = 'NEW',
+    this.loyaltyDiscountPercent = 0,
+    this.completedStays = 0,
+    this.totalSpent = 0.0,
     this.roles = const [],
     this.customPermissions = const {},
     this.effectivePermissions = const {},
@@ -49,6 +56,12 @@ class UserModel {
     final resolvedStatus = (rawStatus != null && rawStatus.trim().isNotEmpty)
         ? rawStatus
         : (resolvedActive ? 'active' : 'locked');
+    final parsedLoginCount = JsonHelpers.parseInt(json['loginCount'], fallback: 0);
+    final hasReturningField =
+        json.containsKey('returningLogin') && json['returningLogin'] != null;
+    final parsedReturningLogin = hasReturningField
+        ? JsonHelpers.parseBool(json['returningLogin'], fallback: false)
+        : parsedLoginCount > 1;
 
     return UserModel(
       id: JsonHelpers.parseString(json['id']),
@@ -77,6 +90,21 @@ class UserModel {
       cccdFront: JsonHelpers.parseNullableString(json['cccdFront']),
       cccdBack: JsonHelpers.parseNullableString(json['cccdBack']),
       lastLogin: JsonHelpers.parseNullableString(json['lastLogin']),
+      loginCount: parsedLoginCount,
+      isReturningLogin: parsedReturningLogin,
+      customerProfileId: JsonHelpers.parseNullableString(
+        json['customerProfileId'],
+      ),
+      loyaltyTier: JsonHelpers.parseString(
+        json['loyaltyTier'],
+        fallback: 'NEW',
+      ),
+      loyaltyDiscountPercent: JsonHelpers.parseInt(
+        json['loyaltyDiscountPercent'],
+        fallback: 0,
+      ),
+      completedStays: JsonHelpers.parseInt(json['completedStays'], fallback: 0),
+      totalSpent: JsonHelpers.parseDouble(json['totalSpent']),
       roles: JsonHelpers.parseStringList(json['roles']),
       customPermissions: JsonHelpers.parseBoolMap(json['customPermissions']),
       effectivePermissions:
@@ -113,6 +141,13 @@ class UserModel {
   final String? cccdFront;
   final String? cccdBack;
   final String? lastLogin;
+  final int loginCount;
+  final bool isReturningLogin;
+  final String? customerProfileId;
+  final String loyaltyTier;
+  final int loyaltyDiscountPercent;
+  final int completedStays;
+  final double totalSpent;
   final List<String> roles;
   final Map<String, bool> customPermissions;
   final Map<String, bool> effectivePermissions;
@@ -126,6 +161,10 @@ class UserModel {
     if (fullName.trim().isNotEmpty) return fullName;
     return username;
   }
+
+  String get customerGreeting => isReturningLogin
+      ? 'Chào mừng trở lại, $displayName'
+      : 'Xin chào, $displayName';
 
   bool get isLocked => !active || status.toLowerCase() == 'locked';
 
@@ -189,6 +228,13 @@ class UserModel {
       'cccdFront': cccdFront,
       'cccdBack': cccdBack,
       'lastLogin': lastLogin,
+      'loginCount': loginCount,
+      'returningLogin': isReturningLogin,
+      if (customerProfileId != null) 'customerProfileId': customerProfileId,
+      'loyaltyTier': loyaltyTier,
+      'loyaltyDiscountPercent': loyaltyDiscountPercent,
+      'completedStays': completedStays,
+      'totalSpent': totalSpent,
       'roles': List<String>.from(roles),
       'customPermissions': Map<String, bool>.from(customPermissions),
       'effectivePermissions': Map<String, bool>.from(effectivePermissions),
@@ -225,6 +271,13 @@ class UserModel {
     String? cccdFront,
     String? cccdBack,
     String? lastLogin,
+    int? loginCount,
+    bool? isReturningLogin,
+    String? customerProfileId,
+    String? loyaltyTier,
+    int? loyaltyDiscountPercent,
+    int? completedStays,
+    double? totalSpent,
     List<String>? roles,
     Map<String, bool>? customPermissions,
     Map<String, bool>? effectivePermissions,
@@ -259,6 +312,14 @@ class UserModel {
       cccdFront: cccdFront ?? this.cccdFront,
       cccdBack: cccdBack ?? this.cccdBack,
       lastLogin: lastLogin ?? this.lastLogin,
+      loginCount: loginCount ?? this.loginCount,
+      isReturningLogin: isReturningLogin ?? this.isReturningLogin,
+      customerProfileId: customerProfileId ?? this.customerProfileId,
+      loyaltyTier: loyaltyTier ?? this.loyaltyTier,
+      loyaltyDiscountPercent:
+          loyaltyDiscountPercent ?? this.loyaltyDiscountPercent,
+      completedStays: completedStays ?? this.completedStays,
+      totalSpent: totalSpent ?? this.totalSpent,
       roles: roles != null ? List<String>.unmodifiable(roles) : this.roles,
       customPermissions: customPermissions != null
           ? Map<String, bool>.unmodifiable(customPermissions)
@@ -302,6 +363,13 @@ class UserModel {
         other.cccdFront == cccdFront &&
         other.cccdBack == cccdBack &&
         other.lastLogin == lastLogin &&
+        other.loginCount == loginCount &&
+        other.isReturningLogin == isReturningLogin &&
+        other.customerProfileId == customerProfileId &&
+        other.loyaltyTier == loyaltyTier &&
+        other.loyaltyDiscountPercent == loyaltyDiscountPercent &&
+        other.completedStays == completedStays &&
+        other.totalSpent == totalSpent &&
         listEquals(other.roles, roles) &&
         mapEquals(other.customPermissions, customPermissions) &&
         mapEquals(other.effectivePermissions, effectivePermissions) &&
@@ -338,6 +406,13 @@ class UserModel {
         cccdFront,
         cccdBack,
         lastLogin,
+        loginCount,
+        isReturningLogin,
+        customerProfileId,
+        loyaltyTier,
+        loyaltyDiscountPercent,
+        completedStays,
+        totalSpent,
         Object.hashAll(roles),
         Object.hashAllUnordered(
           customPermissions.entries.map((e) => Object.hash(e.key, e.value)),
