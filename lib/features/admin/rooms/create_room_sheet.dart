@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:hotel_mobile_app/core/l10n/app_l10n.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
 import 'package:hotel_mobile_app/core/widgets/luxury_button.dart';
 import 'package:hotel_mobile_app/core/widgets/toast_helper.dart';
@@ -125,20 +126,36 @@ class _CreateRoomSheetState extends ConsumerState<CreateRoomSheet> {
       ToastHelper.success(
         context,
         _isEditing
-            ? 'Đã cập nhật Phòng ${saved.id} (${saved.name}).'
-            : 'Đã kích hoạt Phòng ${saved.id} (${saved.name}) trên toàn hệ thống.',
-        title: _isEditing ? 'Cập nhật phòng thành công' : 'Thêm phòng thành công',
+            ? context.tr(
+                'Đã cập nhật Phòng ${saved.id} (${saved.name}).',
+                'Updated Room ${saved.id} (${saved.name}).',
+              )
+            : context.tr(
+                'Đã kích hoạt Phòng ${saved.id} (${saved.name}) trên toàn hệ thống.',
+                'Added Room ${saved.id} (${saved.name}) to inventory.',
+              ),
+        title: _isEditing
+            ? context.tr('Cập nhật phòng thành công', 'Room updated')
+            : context.tr('Thêm phòng thành công', 'Room added'),
       );
       Navigator.of(context).pop(saved);
     } else {
       final err = ref.read(roomsProvider).errorMessage ??
           (_isEditing
-              ? 'Không thể cập nhật phòng lúc này.'
-              : 'Không thể tạo phòng mới lúc này.');
+              ? context.tr(
+                  'Không thể cập nhật phòng lúc này.',
+                  'Unable to update room right now.',
+                )
+              : context.tr(
+                  'Không thể tạo phòng mới lúc này.',
+                  'Unable to create room right now.',
+                ));
       ToastHelper.error(
         context,
         err,
-        title: _isEditing ? 'Lỗi cập nhật phòng' : 'Lỗi thêm phòng',
+        title: _isEditing
+            ? context.tr('Lỗi cập nhật phòng', 'Room update failed')
+            : context.tr('Lỗi thêm phòng', 'Add room failed'),
       );
     }
   }
@@ -194,8 +211,14 @@ class _CreateRoomSheetState extends ConsumerState<CreateRoomSheet> {
                       children: [
                         Text(
                           _isEditing
-                              ? 'Chỉnh Sửa Phòng ${widget.roomToEdit!.id}'
-                              : 'Thêm Phòng Khách Sạn Mới',
+                              ? context.tr(
+                                  'Chỉnh Sửa Phòng ${widget.roomToEdit!.id}',
+                                  'Edit Room ${widget.roomToEdit!.id}',
+                                )
+                              : context.tr(
+                                  'Thêm Phòng Khách Sạn Mới',
+                                  'Add New Room',
+                                ),
                           style: const TextStyle(
                             color: AppColors.navyDark,
                             fontSize: 16.5,
@@ -204,8 +227,14 @@ class _CreateRoomSheetState extends ConsumerState<CreateRoomSheet> {
                         ),
                         Text(
                           _isEditing
-                              ? 'Cập nhật thông tin & tiện nghi phòng'
-                              : 'Kích hoạt phòng vào danh mục kinh doanh',
+                              ? context.tr(
+                                  'Cập nhật thông tin & tiện nghi phòng',
+                                  'Update room details & amenities',
+                                )
+                              : context.tr(
+                                  'Kích hoạt phòng vào danh mục kinh doanh',
+                                  'Publish room to inventory',
+                                ),
                           style: const TextStyle(
                             color: AppColors.textMuted,
                             fontSize: 12,
@@ -215,7 +244,7 @@ class _CreateRoomSheetState extends ConsumerState<CreateRoomSheet> {
                     ),
                   ),
                   IconButton(
-                    tooltip: 'Đóng',
+                    tooltip: context.tr('Đóng', 'Close'),
                     onPressed:
                         _isSubmitting ? null : () => Navigator.of(context).pop(),
                     icon: const Icon(Icons.close_rounded),
@@ -232,10 +261,10 @@ class _CreateRoomSheetState extends ConsumerState<CreateRoomSheet> {
                       key: const Key('create_room_id_field'),
                       controller: _idController,
                       enabled: !_isSubmitting && !_isEditing,
-                      decoration: const InputDecoration(
-                        labelText: 'Số Phòng *',
-                        hintText: 'VD: 501',
-                        prefixIcon: Icon(
+                      decoration: InputDecoration(
+                        labelText: context.tr('Số Phòng *', 'Room No. *'),
+                        hintText: context.tr('VD: 501', 'e.g. 501'),
+                        prefixIcon: const Icon(
                           Icons.vpn_key_rounded,
                           color: AppColors.goldDark,
                         ),
@@ -243,7 +272,10 @@ class _CreateRoomSheetState extends ConsumerState<CreateRoomSheet> {
                       validator: (value) {
                         final trimmed = value?.trim() ?? '';
                         if (trimmed.isEmpty) {
-                          return 'Nhập số phòng.';
+                          return context.tr(
+                            'Nhập số phòng.',
+                            'Enter room number.',
+                          );
                         }
                         if (!_isEditing) {
                           final duplicate = existingRooms.any(
@@ -252,7 +284,10 @@ class _CreateRoomSheetState extends ConsumerState<CreateRoomSheet> {
                                 trimmed.toLowerCase(),
                           );
                           if (duplicate) {
-                            return 'Phòng số $trimmed đã tồn tại.';
+                            return context.tr(
+                              'Phòng số $trimmed đã tồn tại.',
+                              'Room $trimmed already exists.',
+                            );
                           }
                         }
                         return null;
@@ -266,9 +301,9 @@ class _CreateRoomSheetState extends ConsumerState<CreateRoomSheet> {
                       key: const Key('create_room_type_field'),
                       initialValue: _selectedType,
                       isExpanded: true,
-                      decoration: const InputDecoration(
-                        labelText: 'Hạng Phòng *',
-                        prefixIcon: Icon(
+                      decoration: InputDecoration(
+                        labelText: context.tr('Hạng Phòng *', 'Category *'),
+                        prefixIcon: const Icon(
                           Icons.king_bed_rounded,
                           color: AppColors.goldDark,
                         ),
@@ -301,17 +336,26 @@ class _CreateRoomSheetState extends ConsumerState<CreateRoomSheet> {
                 key: const Key('create_room_name_field'),
                 controller: _nameController,
                 enabled: !_isSubmitting,
-                decoration: const InputDecoration(
-                  labelText: 'Tên Phòng Hiển Thị *',
-                  hintText: 'VD: Horizon Sunset Suite',
-                  prefixIcon: Icon(
+                decoration: InputDecoration(
+                  labelText: context.tr(
+                    'Tên Phòng Hiển Thị *',
+                    'Display Name *',
+                  ),
+                  hintText: context.tr(
+                    'VD: Horizon Sunset Suite',
+                    'e.g. Horizon Sunset Suite',
+                  ),
+                  prefixIcon: const Icon(
                     Icons.hotel_class_rounded,
                     color: AppColors.goldDark,
                   ),
                 ),
                 validator: (value) {
                   if (value == null || value.trim().isEmpty) {
-                    return 'Vui lòng nhập tên phòng hiển thị.';
+                    return context.tr(
+                      'Vui lòng nhập tên phòng hiển thị.',
+                      'Please enter a display name.',
+                    );
                   }
                   return null;
                 },
@@ -328,10 +372,13 @@ class _CreateRoomSheetState extends ConsumerState<CreateRoomSheet> {
                       enabled: !_isSubmitting,
                       keyboardType: TextInputType.number,
                       inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                      decoration: const InputDecoration(
-                        labelText: 'Giá Mỗi Đêm (VNĐ) *',
-                        hintText: 'VD: 2500000',
-                        prefixIcon: Icon(
+                      decoration: InputDecoration(
+                        labelText: context.tr(
+                          'Giá Mỗi Đêm (VNĐ) *',
+                          'Nightly Rate (VND) *',
+                        ),
+                        hintText: context.tr('VD: 2500000', 'e.g. 2500000'),
+                        prefixIcon: const Icon(
                           Icons.payments_outlined,
                           color: AppColors.goldDark,
                         ),
@@ -339,7 +386,10 @@ class _CreateRoomSheetState extends ConsumerState<CreateRoomSheet> {
                       validator: (value) {
                         final parsed = double.tryParse(value?.trim() ?? '');
                         if (parsed == null || parsed <= 0) {
-                          return 'Nhập giá phòng > 0.';
+                          return context.tr(
+                            'Nhập giá phòng > 0.',
+                            'Enter a rate > 0.',
+                          );
                         }
                         return null;
                       },
@@ -354,9 +404,9 @@ class _CreateRoomSheetState extends ConsumerState<CreateRoomSheet> {
                       enabled: !_isSubmitting,
                       keyboardType: TextInputType.number,
                       inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                      decoration: const InputDecoration(
-                        labelText: 'Khách Tối Đa',
-                        prefixIcon: Icon(
+                      decoration: InputDecoration(
+                        labelText: context.tr('Khách Tối Đa', 'Max Guests'),
+                        prefixIcon: const Icon(
                           Icons.group_outlined,
                           color: AppColors.goldDark,
                         ),
@@ -364,7 +414,7 @@ class _CreateRoomSheetState extends ConsumerState<CreateRoomSheet> {
                       validator: (value) {
                         final parsed = int.tryParse(value?.trim() ?? '');
                         if (parsed == null || parsed < 1) {
-                          return 'Tối thiểu 1.';
+                          return context.tr('Tối thiểu 1.', 'Min 1.');
                         }
                         return null;
                       },
@@ -381,9 +431,9 @@ class _CreateRoomSheetState extends ConsumerState<CreateRoomSheet> {
                       key: const Key('create_room_size_field'),
                       controller: _sizeController,
                       enabled: !_isSubmitting,
-                      decoration: const InputDecoration(
-                        labelText: 'Diện tích',
-                        hintText: 'VD: 45 m²',
+                      decoration: InputDecoration(
+                        labelText: context.tr('Diện tích', 'Size'),
+                        hintText: context.tr('VD: 45 m²', 'e.g. 45 m²'),
                       ),
                     ),
                   ),
@@ -393,9 +443,9 @@ class _CreateRoomSheetState extends ConsumerState<CreateRoomSheet> {
                       key: const Key('create_room_beds_field'),
                       controller: _bedsController,
                       enabled: !_isSubmitting,
-                      decoration: const InputDecoration(
-                        labelText: 'Loại giường',
-                        hintText: 'VD: 1 King Bed',
+                      decoration: InputDecoration(
+                        labelText: context.tr('Loại giường', 'Bed type'),
+                        hintText: context.tr('VD: 1 King Bed', 'e.g. 1 King Bed'),
                       ),
                     ),
                   ),
@@ -406,9 +456,12 @@ class _CreateRoomSheetState extends ConsumerState<CreateRoomSheet> {
                 key: const Key('create_room_view_field'),
                 controller: _viewController,
                 enabled: !_isSubmitting,
-                decoration: const InputDecoration(
-                  labelText: 'Hướng nhìn (View)',
-                  hintText: 'VD: Hướng biển trực diện',
+                decoration: InputDecoration(
+                  labelText: context.tr('Hướng nhìn (View)', 'View'),
+                  hintText: context.tr(
+                    'VD: Hướng biển trực diện',
+                    'e.g. Direct Ocean View',
+                  ),
                 ),
               ),
               const SizedBox(height: 12),
@@ -417,10 +470,13 @@ class _CreateRoomSheetState extends ConsumerState<CreateRoomSheet> {
                 controller: _imageController,
                 enabled: !_isSubmitting,
                 keyboardType: TextInputType.url,
-                decoration: const InputDecoration(
-                  labelText: 'Đường Dẫn Ảnh (URL)',
-                  hintText: 'https://... (không bắt buộc)',
-                  prefixIcon: Icon(
+                decoration: InputDecoration(
+                  labelText: context.tr('Đường Dẫn Ảnh (URL)', 'Image URL'),
+                  hintText: context.tr(
+                    'https://... (không bắt buộc)',
+                    'https://... (optional)',
+                  ),
+                  prefixIcon: const Icon(
                     Icons.image_outlined,
                     color: AppColors.goldDark,
                   ),
@@ -431,7 +487,10 @@ class _CreateRoomSheetState extends ConsumerState<CreateRoomSheet> {
                   final lower = trimmed.toLowerCase();
                   if (!lower.startsWith('http://') &&
                       !lower.startsWith('https://')) {
-                    return 'URL ảnh phải bắt đầu bằng http:// hoặc https://.';
+                    return context.tr(
+                      'URL ảnh phải bắt đầu bằng http:// hoặc https://.',
+                      'Image URL must start with http:// or https://.',
+                    );
                   }
                   return null;
                 },
@@ -440,8 +499,8 @@ class _CreateRoomSheetState extends ConsumerState<CreateRoomSheet> {
               LuxuryButton(
                 key: const Key('create_room_submit_btn'),
                 label: _isEditing
-                    ? 'Lưu Thay Đổi Phòng'
-                    : 'Thêm Phòng Vào Hệ Thống',
+                    ? context.tr('Lưu Thay Đổi Phòng', 'Save Room Changes')
+                    : context.tr('Thêm Phòng Vào Hệ Thống', 'Add Room'),
                 icon: _isEditing ? Icons.save_outlined : Icons.add_rounded,
                 variant: LuxuryButtonVariant.gold,
                 isLoading: _isSubmitting,
