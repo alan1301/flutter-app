@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:hotel_mobile_app/core/l10n/app_l10n.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
 import 'package:hotel_mobile_app/core/utils/currency_formatter.dart';
 import 'package:hotel_mobile_app/core/utils/date_formatter.dart';
@@ -25,19 +26,25 @@ class RecentBookingsCard extends StatelessWidget {
 
     return DashboardSectionCard(
       key: const Key('dashboard_recent_bookings_card'),
-      title: 'Top 5 Đơn Đặt Phòng Mới Nhất',
+      title: context.tr(
+        'Top 5 Đơn Đặt Phòng Mới Nhất',
+        'Top 5 Latest Bookings',
+      ),
       icon: Icons.receipt_long_rounded,
       trailing: TextButton(
         onPressed: onViewAll,
-        child: const Text('Xem tất cả'),
+        child: Text(context.tr('Xem tất cả', 'View all')),
       ),
       child: topFive.isEmpty
-          ? const Padding(
-              padding: EdgeInsets.symmetric(vertical: 16),
+          ? Padding(
+              padding: const EdgeInsets.symmetric(vertical: 16),
               child: Center(
                 child: Text(
-                  'Chưa có đơn đặt phòng nào.',
-                  style: TextStyle(color: AppColors.textMuted),
+                  context.tr(
+                    'Chưa có đơn đặt phòng nào.',
+                    'No bookings yet.',
+                  ),
+                  style: const TextStyle(color: AppColors.textMuted),
                 ),
               ),
             )
@@ -97,7 +104,10 @@ class _BookingSummaryRow extends StatelessWidget {
               ),
               const SizedBox(height: 4),
               Text(
-                '${booking.customerName} • Phòng ${booking.roomId}',
+                context.tr(
+                  '${booking.customerName} • Phòng ${booking.roomId}',
+                  '${booking.customerName} • Room ${booking.roomId}',
+                ),
                 style: const TextStyle(
                   color: AppColors.textMain,
                   fontSize: 13,
@@ -106,7 +116,10 @@ class _BookingSummaryRow extends StatelessWidget {
               ),
               const SizedBox(height: 2),
               Text(
-                'CCCD: $cccdText • ${DateFormatter.formatRange(booking.checkIn, booking.checkOut)}',
+                context.tr(
+                  'CCCD: $cccdText • ${DateFormatter.formatRange(booking.checkIn, booking.checkOut)}',
+                  'ID: $cccdText • ${DateFormatter.formatRange(booking.checkIn, booking.checkOut)}',
+                ),
                 style: const TextStyle(
                   color: AppColors.textMuted,
                   fontSize: 11.5,
@@ -130,7 +143,10 @@ class _BookingSummaryRow extends StatelessWidget {
               ),
               const SizedBox(height: 2),
               Text(
-                'Cọc: ${CurrencyFormatter.formatVND(booking.paidAmount)}',
+                context.tr(
+                  'Cọc: ${CurrencyFormatter.formatVND(booking.paidAmount)}',
+                  'Deposit: ${CurrencyFormatter.formatVND(booking.paidAmount)}',
+                ),
                 style: const TextStyle(
                   color: AppColors.textSecondary,
                   fontSize: 11.5,
@@ -139,7 +155,10 @@ class _BookingSummaryRow extends StatelessWidget {
               ),
               if (hasPendingDeposit)
                 Text(
-                  'Chờ duyệt ${CurrencyFormatter.formatVND(booking.depositAmount)}',
+                  context.tr(
+                    'Chờ duyệt ${CurrencyFormatter.formatVND(booking.depositAmount)}',
+                    'Pending ${CurrencyFormatter.formatVND(booking.depositAmount)}',
+                  ),
                   style: const TextStyle(
                     color: AppColors.warningDark,
                     fontSize: 10.5,
