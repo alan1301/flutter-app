@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:hotel_mobile_app/core/l10n/app_l10n.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
 import 'package:hotel_mobile_app/core/theme/app_theme.dart';
 import 'package:hotel_mobile_app/features/rooms/rooms_provider.dart';
@@ -31,7 +32,7 @@ class RoomAvailabilityCalendar extends ConsumerStatefulWidget {
 
 class _RoomAvailabilityCalendarState
     extends ConsumerState<RoomAvailabilityCalendar> {
-  static const List<String> _weekdays = [
+  static const List<String> _weekdaysVi = [
     'T2',
     'T3',
     'T4',
@@ -39,6 +40,31 @@ class _RoomAvailabilityCalendarState
     'T6',
     'T7',
     'CN',
+  ];
+
+  static const List<String> _weekdaysEn = [
+    'Mon',
+    'Tue',
+    'Wed',
+    'Thu',
+    'Fri',
+    'Sat',
+    'Sun',
+  ];
+
+  static const List<String> _monthsEn = [
+    'January',
+    'February',
+    'March',
+    'April',
+    'May',
+    'June',
+    'July',
+    'August',
+    'September',
+    'October',
+    'November',
+    'December',
   ];
 
   late DateTime _viewMonth;
@@ -137,15 +163,24 @@ class _RoomAvailabilityCalendarState
     if (_pendingStart == null) {
       if (_bookedDates.contains(iso)) {
         setState(() {
-          _feedbackMessage = 'Ngày $iso đã có khách đặt, vui lòng chọn ngày khác.';
+          _feedbackMessage = context.tr(
+            'Ngày $iso đã có khách đặt, vui lòng chọn ngày khác.',
+            '$iso is already booked. Please choose another date.',
+          );
         });
         return;
       }
       setState(() {
         _pendingStart = iso;
         _feedbackMessage = _heldDates.contains(iso)
-            ? 'Ngày $iso đang được giữ chỗ tạm thời. Chọn ngày trả phòng.'
-            : 'Đã chọn nhận phòng $iso. Chọn tiếp ngày trả phòng.';
+            ? context.tr(
+                'Ngày $iso đang được giữ chỗ tạm thời. Chọn ngày trả phòng.',
+                '$iso is temporarily held. Select a check-out date.',
+              )
+            : context.tr(
+                'Đã chọn nhận phòng $iso. Chọn tiếp ngày trả phòng.',
+                'Check-in set to $iso. Now select a check-out date.',
+              );
       });
       return;
     }
@@ -154,13 +189,19 @@ class _RoomAvailabilityCalendarState
     if (iso.compareTo(start) <= 0) {
       if (_bookedDates.contains(iso)) {
         setState(() {
-          _feedbackMessage = 'Ngày $iso đã có khách đặt, vui lòng chọn ngày khác.';
+          _feedbackMessage = context.tr(
+            'Ngày $iso đã có khách đặt, vui lòng chọn ngày khác.',
+            '$iso is already booked. Please choose another date.',
+          );
         });
         return;
       }
       setState(() {
         _pendingStart = iso;
-        _feedbackMessage = 'Đã đổi ngày nhận phòng sang $iso. Chọn ngày trả phòng.';
+        _feedbackMessage = context.tr(
+          'Đã đổi ngày nhận phòng sang $iso. Chọn ngày trả phòng.',
+          'Check-in moved to $iso. Select a check-out date.',
+        );
       });
       return;
     }
@@ -171,8 +212,10 @@ class _RoomAvailabilityCalendarState
       final nightIso = RoomsFilter.addDaysToIso(start, i);
       if (_bookedDates.contains(nightIso)) {
         setState(() {
-          _feedbackMessage =
-              'Khoảng ngày chứa đêm $nightIso đã có khách đặt. Hãy chọn khoảng khác.';
+          _feedbackMessage = context.tr(
+            'Khoảng ngày chứa đêm $nightIso đã có khách đặt. Hãy chọn khoảng khác.',
+            'This range includes booked night $nightIso. Please pick different dates.',
+          );
         });
         return;
       }
@@ -209,14 +252,16 @@ class _RoomAvailabilityCalendarState
                 onPressed: _canGoPrevMonth ? () => _changeMonth(-1) : null,
                 icon: const Icon(Icons.chevron_left_rounded, size: 20),
                 visualDensity: VisualDensity.compact,
-                tooltip: 'Tháng trước',
+                tooltip: context.tr('Tháng trước', 'Previous month'),
               ),
               Expanded(
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Text(
-                      'Tháng ${_viewMonth.month}/${_viewMonth.year}',
+                      context.isEn
+                          ? '${_monthsEn[_viewMonth.month - 1]} ${_viewMonth.year}'
+                          : 'Tháng ${_viewMonth.month}/${_viewMonth.year}',
                       style: const TextStyle(
                         color: AppColors.onSurface,
                         fontSize: 13.5,
@@ -242,13 +287,13 @@ class _RoomAvailabilityCalendarState
                 onPressed: () => _changeMonth(1),
                 icon: const Icon(Icons.chevron_right_rounded, size: 20),
                 visualDensity: VisualDensity.compact,
-                tooltip: 'Tháng sau',
+                tooltip: context.tr('Tháng sau', 'Next month'),
               ),
             ],
           ),
           const SizedBox(height: 8),
           Row(
-            children: _weekdays
+            children: (context.isEn ? _weekdaysEn : _weekdaysVi)
                 .map(
                   (w) => Expanded(
                     child: Center(
@@ -366,24 +411,24 @@ class _RoomAvailabilityCalendarState
           Wrap(
             spacing: 12,
             runSpacing: 6,
-            children: const [
+            children: [
               _LegendItem(
-                label: 'Còn trống',
+                label: context.tr('Còn trống', 'Available'),
                 bgColor: AppColors.surface,
                 borderColor: AppColors.hairline,
               ),
               _LegendItem(
-                label: 'Đang giữ chỗ',
+                label: context.tr('Đang giữ chỗ', 'Held'),
                 bgColor: AppColors.statusPendingBg,
-                borderColor: Color(0xFFFCD34D),
+                borderColor: const Color(0xFFFCD34D),
               ),
               _LegendItem(
-                label: 'Đã đặt',
+                label: context.tr('Đã đặt', 'Booked'),
                 bgColor: AppColors.statusOccupiedBg,
-                borderColor: Color(0xFFFCA5A5),
+                borderColor: const Color(0xFFFCA5A5),
               ),
               _LegendItem(
-                label: 'Đang chọn',
+                label: context.tr('Đang chọn', 'Selected'),
                 bgColor: AppColors.primary,
                 borderColor: AppColors.primary,
               ),
