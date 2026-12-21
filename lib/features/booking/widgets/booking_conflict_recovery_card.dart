@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:hotel_mobile_app/core/l10n/app_l10n.dart';
+import 'package:hotel_mobile_app/core/l10n/domain_l10n.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
 import 'package:hotel_mobile_app/core/theme/app_theme.dart';
 import 'package:hotel_mobile_app/core/utils/currency_formatter.dart';
@@ -53,7 +55,10 @@ class BookingConflictRecoveryCard extends StatelessWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  'Phòng bị trùng lịch đặt phòng',
+                  context.tr(
+                    'Phòng bị trùng lịch đặt phòng',
+                    'Room Schedule Conflict',
+                  ),
                   style: Theme.of(context).textTheme.titleSmall?.copyWith(
                         color: AppColors.statusOccupiedText,
                         fontWeight: FontWeight.w700,
@@ -105,8 +110,10 @@ class BookingConflictRecoveryCard extends StatelessWidget {
             const SizedBox(height: 12),
             LuxuryButton(
               key: const Key('booking_conflict_apply_date_btn'),
-              label:
-                  'Đổi sang ngày trống gần nhất (${DateFormatter.formatDate(conflict!.nextAvailableDate)})',
+              label: context.tr(
+                'Đổi sang ngày trống gần nhất (${DateFormatter.formatDate(conflict!.nextAvailableDate)})',
+                'Switch to next available date (${DateFormatter.formatDate(conflict.nextAvailableDate)})',
+              ),
               icon: Icons.event_repeat_rounded,
               variant: LuxuryButtonVariant.gold,
               isSmall: true,
@@ -119,9 +126,12 @@ class BookingConflictRecoveryCard extends StatelessWidget {
           ],
           if (altRooms.isNotEmpty) ...[
             const SizedBox(height: 14),
-            const Text(
-              'Phòng trống thay thế cùng thời gian:',
-              style: TextStyle(
+            Text(
+              context.tr(
+                'Phòng trống thay thế cùng thời gian:',
+                'Available alternative rooms for these dates:',
+              ),
+              style: const TextStyle(
                 color: AppColors.onSurface,
                 fontSize: 12.5,
                 fontWeight: FontWeight.w600,
@@ -144,7 +154,10 @@ class BookingConflictRecoveryCard extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Phòng ${alt.id} • ${alt.name}',
+                            context.tr(
+                              'Phòng ${alt.id} • ${alt.name}',
+                              'Room ${alt.id} • ${alt.name}',
+                            ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
@@ -155,7 +168,10 @@ class BookingConflictRecoveryCard extends StatelessWidget {
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            '${alt.type} · ${CurrencyFormatter.formatVND(alt.price)}/đêm',
+                            context.tr(
+                              '${alt.type} · ${CurrencyFormatter.formatVND(alt.price)}/đêm',
+                              '${DomainL10n.roomType(alt.type, isEn: true)} · ${CurrencyFormatter.formatVND(alt.price)}/night',
+                            ),
                             style: AppTheme.monoStyle(
                               fontSize: 11.5,
                               color: AppColors.onSurfaceMuted,
@@ -167,7 +183,7 @@ class BookingConflictRecoveryCard extends StatelessWidget {
                     const SizedBox(width: 8),
                     LuxuryButton(
                       key: Key('booking_conflict_alt_room_${alt.id}'),
-                      label: 'Chọn phòng này',
+                      label: context.tr('Chọn phòng này', 'Select room'),
                       variant: LuxuryButtonVariant.outlineGold,
                       isSmall: true,
                       onPressed: () => onSelectAlternativeRoom(alt),
