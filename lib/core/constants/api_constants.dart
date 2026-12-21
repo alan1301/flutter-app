@@ -49,5 +49,17 @@ abstract final class ApiConstants {
   static String publicStaffById(String id) =>
       '/public/staff/${Uri.encodeComponent(id)}';
 
+  // Customer CRM & Loyalty endpoints
+  static const String publicCustomers = '/public/customers';
+  static const String publicCustomerLookup = '/public/customers/lookup';
+  static String publicCustomerById(String id) =>
+      '/public/customers/${Uri.encodeComponent(id)}';
+  static String publicCustomerCrm(String id) =>
+      '/public/customers/${Uri.encodeComponent(id)}/crm';
+  static String publicCustomerNotes(String id) =>
+      '/public/customers/${Uri.encodeComponent(id)}/notes';
+  static String publicCustomerNoteById(String id, String noteId) =>
+      '/public/customers/${Uri.encodeComponent(id)}/notes/${Uri.encodeComponent(noteId)}';
+
   static const String publicNotificationsStream = '/public/notifications/stream';
 }
