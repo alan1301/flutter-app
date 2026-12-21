@@ -2,6 +2,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:hotel_mobile_app/core/constants/bank_config.dart';
+import 'package:hotel_mobile_app/core/l10n/app_l10n.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
 import 'package:hotel_mobile_app/core/utils/currency_formatter.dart';
 import 'package:hotel_mobile_app/core/widgets/luxury_button.dart';
@@ -47,18 +48,21 @@ class CheckoutPaymentSection extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Row(
+            Row(
               children: [
-                Icon(
+                const Icon(
                   Icons.point_of_sale_rounded,
                   size: 19,
                   color: AppColors.goldDark,
                 ),
-                SizedBox(width: 8),
+                const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'Phương Thức Thanh Toán Số Tiền Còn Lại',
-                    style: TextStyle(
+                    context.tr(
+                      'Phương Thức Thanh Toán Số Tiền Còn Lại',
+                      'Settlement Payment Method',
+                    ),
+                    style: const TextStyle(
                       color: AppColors.navyDark,
                       fontSize: 14.5,
                       fontWeight: FontWeight.w800,
@@ -75,7 +79,7 @@ class CheckoutPaymentSection extends StatelessWidget {
                     key: const Key('checkout_method_vietqr'),
                     icon: Icons.qr_code_2_rounded,
                     title: 'VietQR',
-                    subtitle: 'Chuyển khoản',
+                    subtitle: context.tr('Chuyển khoản', 'Bank transfer'),
                     selected: selectedMethod == PaymentMethod.vietQr,
                     onTap: isSubmitting
                         ? null
@@ -87,8 +91,8 @@ class CheckoutPaymentSection extends StatelessWidget {
                   child: _MethodOptionCard(
                     key: const Key('checkout_method_cash'),
                     icon: Icons.payments_outlined,
-                    title: 'Tiền mặt',
-                    subtitle: 'Tại quầy',
+                    title: context.tr('Tiền mặt', 'Cash'),
+                    subtitle: context.tr('Tại quầy', 'At desk'),
                     selected: selectedMethod == PaymentMethod.cash,
                     onTap: isSubmitting
                         ? null
@@ -100,8 +104,8 @@ class CheckoutPaymentSection extends StatelessWidget {
                   child: _MethodOptionCard(
                     key: const Key('checkout_method_card'),
                     icon: Icons.credit_card_rounded,
-                    title: 'Thẻ tín dụng',
-                    subtitle: 'Quẹt POS',
+                    title: context.tr('Thẻ tín dụng', 'Credit Card'),
+                    subtitle: context.tr('Quẹt POS', 'POS terminal'),
                     selected: selectedMethod == PaymentMethod.creditCard,
                     onTap: isSubmitting
                         ? null
@@ -112,18 +116,18 @@ class CheckoutPaymentSection extends StatelessWidget {
             ),
             const SizedBox(height: 16),
             if (selectedMethod == PaymentMethod.vietQr)
-              _buildVietQrBox()
+              _buildVietQrBox(context)
             else if (selectedMethod == PaymentMethod.cash)
-              _buildCashBox()
+              _buildCashBox(context)
             else
-              _buildCardPosBox(),
+              _buildCardPosBox(context),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildVietQrBox() {
+  Widget _buildVietQrBox(BuildContext context) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(14),
@@ -136,10 +140,13 @@ class CheckoutPaymentSection extends StatelessWidget {
       ),
       child: Column(
         children: [
-          const Text(
-            'Khách quét mã VietQR bên dưới để thanh toán đúng số tiền còn lại:',
+          Text(
+            context.tr(
+              'Khách quét mã VietQR bên dưới để thanh toán đúng số tiền còn lại:',
+              'Ask the guest to scan the VietQR code below to pay the exact balance:',
+            ),
             textAlign: TextAlign.center,
-            style: TextStyle(color: Colors.white70, fontSize: 12.5),
+            style: const TextStyle(color: Colors.white70, fontSize: 12.5),
           ),
           const SizedBox(height: 12),
           Container(
@@ -199,7 +206,10 @@ class CheckoutPaymentSection extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            'Nội dung: $transferContent',
+            context.tr(
+              'Nội dung: $transferContent',
+              'Memo: $transferContent',
+            ),
             textAlign: TextAlign.center,
             style: const TextStyle(
               color: Colors.white,
@@ -216,7 +226,7 @@ class CheckoutPaymentSection extends StatelessWidget {
           const SizedBox(height: 10),
           LuxuryButton(
             key: const Key('checkout_copy_stk_btn'),
-            label: 'Sao Chép STK',
+            label: context.tr('Sao Chép STK', 'Copy Account'),
             icon: Icons.copy_rounded,
             variant: LuxuryButtonVariant.outlineGold,
             isSmall: true,
@@ -227,7 +237,7 @@ class CheckoutPaymentSection extends StatelessWidget {
     );
   }
 
-  Widget _buildCashBox() {
+  Widget _buildCashBox(BuildContext context) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(14),
@@ -246,10 +256,13 @@ class CheckoutPaymentSection extends StatelessWidget {
             keyboardType: TextInputType.number,
             inputFormatters: [FilteringTextInputFormatter.digitsOnly],
             onChanged: onCashGivenChanged,
-            decoration: const InputDecoration(
-              labelText: 'Tiền khách đưa (VNĐ)',
-              hintText: 'Nhập số tiền khách đưa',
-              prefixIcon: Icon(
+            decoration: InputDecoration(
+              labelText: context.tr('Tiền khách đưa (VNĐ)', 'Cash received (VND)'),
+              hintText: context.tr(
+                'Nhập số tiền khách đưa',
+                'Enter amount received',
+              ),
+              prefixIcon: const Icon(
                 Icons.payments_rounded,
                 color: AppColors.successDark,
               ),
@@ -267,9 +280,12 @@ class CheckoutPaymentSection extends StatelessWidget {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text(
-                  'Tiền thối lại cho khách:',
-                  style: TextStyle(
+                Text(
+                  context.tr(
+                    'Tiền thối lại cho khách:',
+                    'Change due to guest:',
+                  ),
+                  style: const TextStyle(
                     color: AppColors.textSecondary,
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
@@ -290,7 +306,10 @@ class CheckoutPaymentSection extends StatelessWidget {
           if (cashGiven > 0 && cashShortage > 0) ...[
             const SizedBox(height: 8),
             Text(
-              'Khách đưa còn thiếu: ${CurrencyFormatter.formatVND(cashShortage)}',
+              context.tr(
+                'Khách đưa còn thiếu: ${CurrencyFormatter.formatVND(cashShortage)}',
+                'Short by: ${CurrencyFormatter.formatVND(cashShortage)}',
+              ),
               style: const TextStyle(
                 color: AppColors.dangerDark,
                 fontSize: 12,
@@ -303,7 +322,7 @@ class CheckoutPaymentSection extends StatelessWidget {
     );
   }
 
-  Widget _buildCardPosBox() {
+  Widget _buildCardPosBox(BuildContext context) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(14),
@@ -325,9 +344,12 @@ class CheckoutPaymentSection extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Thanh Toán Qua Máy Quẹt Thẻ POS',
-                  style: TextStyle(
+                Text(
+                  context.tr(
+                    'Thanh Toán Qua Máy Quẹt Thẻ POS',
+                    'POS Card Terminal Payment',
+                  ),
+                  style: const TextStyle(
                     color: AppColors.navyDark,
                     fontSize: 13.5,
                     fontWeight: FontWeight.w800,
@@ -335,7 +357,10 @@ class CheckoutPaymentSection extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Thực hiện quẹt thẻ Visa / Mastercard / Napas trên máy POS với số tiền ${CurrencyFormatter.formatVND(bill.remaining)}, sau đó bấm Xác Nhận hoàn tất trả phòng.',
+                  context.tr(
+                    'Thực hiện quẹt thẻ Visa / Mastercard / Napas trên máy POS với số tiền ${CurrencyFormatter.formatVND(bill.remaining)}, sau đó bấm Xác Nhận hoàn tất trả phòng.',
+                    'Charge ${CurrencyFormatter.formatVND(bill.remaining)} via Visa / Mastercard / Napas on the POS terminal, then tap Confirm to complete checkout.',
+                  ),
                   style: const TextStyle(
                     color: AppColors.textSecondary,
                     fontSize: 12.5,
