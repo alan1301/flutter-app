@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:hotel_mobile_app/core/l10n/app_l10n.dart';
 import 'package:hotel_mobile_app/core/rbac/permission_groups.dart';
 import 'package:hotel_mobile_app/core/utils/currency_formatter.dart';
 import 'package:hotel_mobile_app/core/widgets/toast_helper.dart';
@@ -89,9 +90,11 @@ abstract final class NotificationEventMapper {
           notification: notif,
           knownBookingId: nonEmptyEntityId,
           toast: NotificationToastPayload(
-            title: 'Có đơn đặt phòng mới!',
-            message:
-                'Khách $customer vừa đặt Phòng $roomId${entityId.isNotEmpty ? ' ($entityId)' : ''}.',
+            title: AppL10n.tr('Có đơn đặt phòng mới!', 'New booking!'),
+            message: AppL10n.tr(
+              'Khách $customer vừa đặt Phòng $roomId${entityId.isNotEmpty ? ' ($entityId)' : ''}.',
+              '$customer just booked Room $roomId${entityId.isNotEmpty ? ' ($entityId)' : ''}.',
+            ),
             type: ToastType.info,
           ),
           syncBookings: true,
@@ -144,9 +147,14 @@ abstract final class NotificationEventMapper {
           final customer = rawData['customerName']?.toString() ?? 'Khách';
           final amount = (rawData['amount'] as num?)?.toDouble() ?? 0;
           toast = NotificationToastPayload(
-            title: 'Có giao dịch VietQR chờ duyệt!',
-            message:
-                '$customer vừa báo chuyển ${CurrencyFormatter.formatVND(amount)}.',
+            title: AppL10n.tr(
+              'Có giao dịch VietQR chờ duyệt!',
+              'VietQR transfer pending approval!',
+            ),
+            message: AppL10n.tr(
+              '$customer vừa báo chuyển ${CurrencyFormatter.formatVND(amount)}.',
+              '$customer reported a transfer of ${CurrencyFormatter.formatVND(amount)}.',
+            ),
             type: ToastType.info,
           );
         }
@@ -221,6 +229,16 @@ abstract final class NotificationEventMapper {
           syncStaffAndRoles: true,
         );
 
+      case NotificationEventType.customerUpdated:
+        return MappedSseEvent(
+          notification: notif,
+          toast: NotificationToastPayload(
+            title: notif.title,
+            message: notif.message,
+            type: ToastType.info,
+          ),
+        );
+
       default:
         return MappedSseEvent(notification: notif);
     }
@@ -234,10 +252,18 @@ abstract final class NotificationEventMapper {
     return NotificationModel(
       id: 'bk-pending-${b.id}',
       type: NotificationEventType.bookingCreated,
-      title: isSeed ? 'Đơn đang chờ check-in' : 'Đơn đặt phòng mới',
+      title: isSeed
+          ? AppL10n.tr('Đơn đang chờ check-in', 'Pending check-in')
+          : AppL10n.tr('Đơn đặt phòng mới', 'New booking'),
       message: isSeed
-          ? '${b.customerName} • Phòng ${b.roomId} (${b.id}) • ${CurrencyFormatter.formatVND(b.totalAmount)}'
-          : 'Khách ${b.customerName} đặt Phòng ${b.roomId} (${b.id}) • ${CurrencyFormatter.formatVND(b.totalAmount)}',
+          ? AppL10n.tr(
+              '${b.customerName} • Phòng ${b.roomId} (${b.id}) • ${CurrencyFormatter.formatVND(b.totalAmount)}',
+              '${b.customerName} • Room ${b.roomId} (${b.id}) • ${CurrencyFormatter.formatVND(b.totalAmount)}',
+            )
+          : AppL10n.tr(
+              'Khách ${b.customerName} đặt Phòng ${b.roomId} (${b.id}) • ${CurrencyFormatter.formatVND(b.totalAmount)}',
+              '${b.customerName} booked Room ${b.roomId} (${b.id}) • ${CurrencyFormatter.formatVND(b.totalAmount)}',
+            ),
       category: 'booking',
       targetTab: AdminTabIds.bookingsManagement,
       icon: 'calendar_check',
@@ -253,7 +279,10 @@ abstract final class NotificationEventMapper {
     return NotificationModel(
       id: 'tx-pending-${t.id}',
       type: NotificationEventType.transactionCreated,
-      title: 'Chuyển khoản VietQR chờ duyệt',
+      title: AppL10n.tr(
+        'Chuyển khoản VietQR chờ duyệt',
+        'VietQR transfer awaiting approval',
+      ),
       message:
           '${t.customerName} • ${CurrencyFormatter.formatVND(t.amount)} (${t.bookingId ?? t.id})',
       category: 'payment',
@@ -296,18 +325,22 @@ abstract final class NotificationEventMapper {
         final b = newPending.first;
         toasts.add(
           NotificationToastPayload(
-            title: 'Có đơn đặt phòng mới!',
-            message:
-                'Khách ${b.customerName} vừa đặt Phòng ${b.roomId} (${b.id}).',
+            title: AppL10n.tr('Có đơn đặt phòng mới!', 'New booking!'),
+            message: AppL10n.tr(
+              'Khách ${b.customerName} vừa đặt Phòng ${b.roomId} (${b.id}).',
+              '${b.customerName} just booked Room ${b.roomId} (${b.id}).',
+            ),
             type: ToastType.info,
           ),
         );
       } else if (newPending.length > 1) {
         toasts.add(
           NotificationToastPayload(
-            title: 'Có đơn đặt phòng mới!',
-            message:
-                'Có ${newPending.length} đơn đặt phòng mới đang chờ check-in.',
+            title: AppL10n.tr('Có đơn đặt phòng mới!', 'New bookings!'),
+            message: AppL10n.tr(
+              'Có ${newPending.length} đơn đặt phòng mới đang chờ check-in.',
+              '${newPending.length} new bookings awaiting check-in.',
+            ),
             type: ToastType.info,
           ),
         );
@@ -331,18 +364,28 @@ abstract final class NotificationEventMapper {
         final t = newPendingTxs.first;
         toasts.add(
           NotificationToastPayload(
-            title: 'Có giao dịch VietQR chờ duyệt!',
-            message:
-                '${t.customerName} vừa báo chuyển ${CurrencyFormatter.formatVND(t.amount)}.',
+            title: AppL10n.tr(
+              'Có giao dịch VietQR chờ duyệt!',
+              'VietQR transfer awaiting approval!',
+            ),
+            message: AppL10n.tr(
+              '${t.customerName} vừa báo chuyển ${CurrencyFormatter.formatVND(t.amount)}.',
+              '${t.customerName} reported a transfer of ${CurrencyFormatter.formatVND(t.amount)}.',
+            ),
             type: ToastType.info,
           ),
         );
       } else if (newPendingTxs.length > 1) {
         toasts.add(
           NotificationToastPayload(
-            title: 'Có giao dịch VietQR chờ duyệt!',
-            message:
-                'Có ${newPendingTxs.length} giao dịch VietQR mới đang chờ xác nhận.',
+            title: AppL10n.tr(
+              'Có giao dịch VietQR chờ duyệt!',
+              'VietQR transfers awaiting approval!',
+            ),
+            message: AppL10n.tr(
+              'Có ${newPendingTxs.length} giao dịch VietQR mới đang chờ xác nhận.',
+              '${newPendingTxs.length} new VietQR transfers awaiting confirmation.',
+            ),
             type: ToastType.info,
           ),
         );
