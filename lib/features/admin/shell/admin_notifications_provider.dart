@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:hotel_mobile_app/core/l10n/app_l10n.dart';
 import 'package:hotel_mobile_app/core/network/sse_client.dart';
 import 'package:hotel_mobile_app/core/providers/core_providers.dart';
 import 'package:hotel_mobile_app/core/widgets/toast_helper.dart';
@@ -249,9 +250,11 @@ class AdminNotificationsNotifier extends Notifier<AdminNotificationsState>
 
       if (showSuccessToast) {
         _emitToast(
-          title: 'Đã đồng bộ dữ liệu',
-          message:
-              'Danh sách phòng, đơn đặt phòng và sổ quỹ đã được cập nhật mới nhất.',
+          title: AppL10n.tr('Đã đồng bộ dữ liệu', 'Data synced'),
+          message: AppL10n.tr(
+            'Danh sách phòng, đơn đặt phòng và sổ quỹ đã được cập nhật mới nhất.',
+            'Rooms, bookings, and the financial ledger are up to date.',
+          ),
           type: ToastType.info,
         );
       }
