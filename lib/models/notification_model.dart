@@ -133,18 +133,17 @@ class NotificationModel {
       case NotificationEventType.sagaCompensated:
         final bookingId = JsonHelpers.parseString(data['bookingId']);
         final roomId = JsonHelpers.parseString(data['roomId']);
-        final reason = JsonHelpers.parseString(
-          data['failureReason'],
-          fallback: 'Lỗi nghiệp vụ',
-        );
+        final friendlyMessage = bookingId.isNotEmpty
+            ? 'Đơn $bookingId (Phòng $roomId) đã được tự động hoàn tác và mở lại phòng.'
+            : 'Phòng $roomId đã được tự động giải phóng sau khi hủy giữ chỗ.';
         return NotificationModel(
           id: entityId.isNotEmpty ? 'saga-comp-$entityId' : fallbackId,
           eventId: eventId,
           type: type,
-          title: 'Saga Compensation đã kích hoạt',
-          message: 'Đơn $bookingId (Phòng $roomId): $reason',
-          category: 'system',
-          targetTab: AdminTabIds.sagaMonitor,
+          title: 'Đã tự động hoàn tác giữ chỗ',
+          message: friendlyMessage,
+          category: 'booking',
+          targetTab: AdminTabIds.bookingsManagement,
           icon: 'sync_problem',
           timestamp: timestamp,
           data: data,
