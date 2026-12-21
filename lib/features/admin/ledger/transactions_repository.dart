@@ -8,7 +8,7 @@ import 'package:hotel_mobile_app/core/providers/core_providers.dart';
 import 'package:hotel_mobile_app/models/financial_summary_model.dart';
 import 'package:hotel_mobile_app/models/transaction_model.dart';
 
-/// Repository encapsulating financial ledger endpoints from `PublicApiController.java`.
+/// Repository encapsulating financial ledger API endpoints.
 class TransactionsRepository {
   TransactionsRepository({required this.dioClient});
 

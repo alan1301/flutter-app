@@ -6,7 +6,7 @@ import 'package:hotel_mobile_app/features/rooms/rooms_provider.dart';
 import 'package:hotel_mobile_app/features/rooms/rooms_repository.dart';
 
 /// Interactive per-room occupancy calendar synced with `GET /api/public/rooms/{id}/calendar`.
-/// Mirrors `project_fe/src/components/ui/RoomAvailabilityCalendar.jsx`.
+/// Interactive monthly calendar displaying booked, held, and selected stay dates.
 class RoomAvailabilityCalendar extends ConsumerStatefulWidget {
   const RoomAvailabilityCalendar({
     required this.roomId,

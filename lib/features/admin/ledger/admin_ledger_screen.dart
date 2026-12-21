@@ -19,7 +19,7 @@ import 'package:hotel_mobile_app/models/transaction_model.dart';
 const Color _kVietQrBlue = Color(0xFF0284C7);
 const Color _kVietQrBlueLight = Color(0xFFE0F2FE);
 
-/// Admin Financial Ledger & VietQR Confirmation screen matching `LedgerView.jsx`.
+/// Admin Financial Ledger and VietQR deposit confirmation screen.
 class AdminLedgerScreen extends ConsumerStatefulWidget {
   const AdminLedgerScreen({super.key});
 

@@ -11,7 +11,7 @@ import 'package:hotel_mobile_app/models/booking_model.dart';
 import 'package:hotel_mobile_app/models/room_model.dart';
 import 'package:intl/intl.dart';
 
-/// 14-day horizontal Gantt / Tape Chart matching `project_fe/src/views/admin/RoomTimelineView.jsx`.
+/// 14-day horizontal Gantt / Tape Chart visualizing room occupancy and bookings.
 class RoomTimelineView extends StatefulWidget {
   const RoomTimelineView({
     required this.rooms,

@@ -13,7 +13,7 @@ import 'package:hotel_mobile_app/core/utils/currency_formatter.dart';
 import 'package:hotel_mobile_app/core/utils/form_validators.dart';
 import 'package:hotel_mobile_app/core/widgets/luxury_button.dart';
 import 'package:hotel_mobile_app/core/widgets/toast_helper.dart';
-import 'package:hotel_mobile_app/features/admin/data/admin_transactions_provider.dart';
+import 'package:hotel_mobile_app/features/admin/ledger/transactions_provider.dart';
 import 'package:hotel_mobile_app/features/admin/shell/admin_context_provider.dart';
 import 'package:hotel_mobile_app/features/auth/auth_provider.dart';
 import 'package:hotel_mobile_app/features/auth/widgets/cccd_upload_picker.dart';
@@ -29,9 +29,9 @@ import 'package:hotel_mobile_app/models/room_model.dart';
 import 'package:hotel_mobile_app/models/transaction_model.dart';
 import 'package:intl/intl.dart';
 
-/// Multi-section booking confirmation screen matching `BookingModal.jsx`,
-/// featuring interactive per-room calendar, guest count, `X-Idempotency-Key`,
-/// VietQR 10-minute hold Saga initiation, and 409 Conflict recovery.
+/// Multi-section booking confirmation screen featuring an interactive per-room
+/// calendar, guest count selector, `X-Idempotency-Key`, VietQR 10-minute hold
+/// Saga initiation, and HTTP 409 conflict recovery.
 class BookingFlowScreen extends ConsumerStatefulWidget {
   const BookingFlowScreen({
     required this.args,
@@ -412,7 +412,7 @@ class _BookingFlowScreenState extends ConsumerState<BookingFlowScreen> {
         ref.read(bookingsProvider.notifier).refresh().catchError((_) {}),
         if (hasAdminAccess)
           ref
-              .read(adminTransactionsProvider.notifier)
+              .read(transactionsProvider.notifier)
               .refresh()
               .catchError((_) {}),
       ]);

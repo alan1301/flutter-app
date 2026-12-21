@@ -37,7 +37,7 @@ class CheckoutAddonLine {
   final double lineTotal;
 }
 
-/// Pure billing calculation helper matching `CheckoutModal` in `ModalsView.jsx`.
+/// Pure billing calculation helper for checkout totals, deposits, and remaining balance.
 @immutable
 class CheckoutBillSummary {
   const CheckoutBillSummary({
@@ -136,7 +136,7 @@ class CheckoutBillSummary {
   final double remaining;
 }
 
-/// Checkout Billing & Final Settlement screen matching `CheckoutModal` in `ModalsView.jsx`.
+/// Checkout billing and final settlement screen.
 class CheckoutBillingScreen extends ConsumerStatefulWidget {
   const CheckoutBillingScreen({
     required this.args,

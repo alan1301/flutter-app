@@ -13,9 +13,9 @@ import 'package:hotel_mobile_app/core/providers/core_providers.dart';
 import 'package:hotel_mobile_app/core/rbac/permission_groups.dart';
 import 'package:hotel_mobile_app/core/storage/prefs_service.dart';
 import 'package:hotel_mobile_app/core/storage/secure_storage_service.dart';
-import 'package:hotel_mobile_app/features/admin/data/admin_transactions_provider.dart';
 import 'package:hotel_mobile_app/features/admin/ledger/admin_ledger_screen.dart';
 import 'package:hotel_mobile_app/features/admin/ledger/manual_tx_sheet.dart';
+import 'package:hotel_mobile_app/features/admin/ledger/transactions_provider.dart';
 import 'package:hotel_mobile_app/features/admin/shell/admin_context_provider.dart';
 import 'package:hotel_mobile_app/features/auth/auth_provider.dart';
 import 'package:hotel_mobile_app/features/booking/bookings_provider.dart';
@@ -298,14 +298,6 @@ void main() {
       await container.read(adminContextProvider.notifier).loadStaffAndRoles();
       await container.read(bookingsProvider.notifier).loadBookings();
       await container.read(transactionsProvider.notifier).loadTransactions();
-
-      expect(
-        identical(
-          container.read(transactionsProvider),
-          container.read(adminTransactionsProvider),
-        ),
-        isTrue,
-      );
 
       final initialState = container.read(transactionsProvider);
       expect(initialState.pendingConfirmationCount, 1);

@@ -421,13 +421,13 @@ void main() {
       await tester.tap(find.byKey(const Key('account_guest_register_btn')));
       await tester.pumpAndSettle();
 
-      // Step 1 validation check
+      // Personal info validation check
       await tester.ensureVisible(find.byKey(const Key('register_next_or_submit_btn')));
       await tester.tap(find.byKey(const Key('register_next_or_submit_btn')));
       await tester.pumpAndSettle();
       expect(find.text('Vui lòng nhập họ và tên đầy đủ.'), findsOneWidget);
 
-      // Fill Step 1
+      // Fill personal info fields
       await tester.enterText(find.byKey(const Key('reg_fullname_field')), 'trần minh');
       await tester.enterText(find.byKey(const Key('reg_phone_field')), '0909888777');
       await tester.enterText(find.byKey(const Key('reg_email_field')), 'minh.tran@email.com');
@@ -444,7 +444,7 @@ void main() {
       await tester.tap(find.byKey(const Key('register_next_or_submit_btn')));
       await tester.pumpAndSettle();
 
-      // Step 2: CCCD + Base64 picker
+      // CCCD number, issue date, and photo upload
       expect(find.text('Bước 2: Định danh CCCD / Hộ chiếu'), findsOneWidget);
       await tester.enterText(find.byKey(const Key('reg_cccd_field')), '079095009999');
 
@@ -463,7 +463,7 @@ void main() {
       await tester.tap(find.byKey(const Key('register_next_or_submit_btn')));
       await tester.pumpAndSettle();
 
-      // Step 3: Password validation & submit
+      // Password validation and submission
       expect(find.text('TRẦN MINH'), findsOneWidget);
       expect(find.text('Đã tải 1 mặt'), findsOneWidget);
 

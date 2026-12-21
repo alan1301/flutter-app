@@ -22,7 +22,7 @@ import 'package:hotel_mobile_app/features/rooms/rooms_provider.dart';
 import 'package:hotel_mobile_app/models/booking_model.dart';
 import 'package:hotel_mobile_app/models/room_model.dart';
 
-/// Admin Room Status, 14-day Timeline, and Operations Console matching `RoomsView.jsx`.
+/// Admin Room Status, 14-day Timeline, and operations console.
 class AdminRoomsScreen extends ConsumerStatefulWidget {
   const AdminRoomsScreen({super.key});
 

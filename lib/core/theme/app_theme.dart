@@ -3,7 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
 
 /// Application theme configuration using Be Vietnam Pro & JetBrains Mono
-/// matching the Architectural Light Luxury system in `project_fe/DESIGN.md`.
+/// for the Architectural Light Luxury design system.
 abstract final class AppTheme {
   /// Clean editorial title style used across headers and brand marks.
   static TextStyle goldTitleStyle({
@@ -89,7 +89,7 @@ abstract final class AppTheme {
     );
   }
 
-  /// Unified Light Architectural theme matching `project_fe/DESIGN.md`.
+  /// Unified Light Architectural theme for the application.
   static ThemeData get lightTheme {
     final base = ThemeData.light(useMaterial3: true);
     final textTheme = _buildTextTheme(base.textTheme, isDark: false);

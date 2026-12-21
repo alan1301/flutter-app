@@ -16,7 +16,7 @@ import 'package:hotel_mobile_app/features/admin/staff/staff_provider.dart';
 import 'package:hotel_mobile_app/models/role_model.dart';
 import 'package:hotel_mobile_app/models/user_model.dart';
 
-/// Admin Staff Management screen matching `project_fe/src/views/admin/StaffView.jsx`.
+/// Admin Staff Management screen for creating, editing, locking, and deleting staff accounts.
 class AdminStaffScreen extends ConsumerStatefulWidget {
   const AdminStaffScreen({super.key});
 

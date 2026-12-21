@@ -445,7 +445,7 @@ void main() {
         expect(find.text('079094001234'), findsOneWidget);
         expect(find.text('Đổi ảnh'), findsNWidgets(2));
 
-        // Initial price: breakfast defaults to OFF (BUG-25) -> 2.500.000; 50% deposit = 1.250.000 ₫
+        // Initial price: breakfast defaults to OFF -> 2.500.000; 50% deposit = 1.250.000 ₫
         await tester.scrollUntilVisible(
           find.byKey(const Key('booking_deposit_amount_text')),
           250,

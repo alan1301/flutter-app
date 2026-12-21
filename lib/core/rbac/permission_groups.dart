@@ -11,7 +11,7 @@ class PermissionItem {
   final String description;
 }
 
-/// Logical group of permissions matching `PERMISSION_GROUPS` in `UserModel.js`.
+/// Logical group of RBAC permissions shown in the permissions matrix.
 class PermissionGroup {
   const PermissionGroup({
     required this.groupName,
@@ -22,7 +22,7 @@ class PermissionGroup {
   final List<PermissionItem> permissions;
 }
 
-/// All 13 permission keys defined in `project_fe/src/models/UserModel.js`.
+/// All 13 permission keys used for role-based access control.
 abstract final class PermissionKeys {
   static const String viewKpi = 'view_kpi';
   static const String viewRevenue = 'view_revenue';
@@ -55,7 +55,7 @@ abstract final class PermissionKeys {
   ];
 }
 
-/// Canonical admin navigation tab identifiers matching `AdminSidebarView.jsx`.
+/// Canonical admin navigation tab identifiers.
 abstract final class AdminTabIds {
   static const String dashboard = 'dashboard';
   static const String roomsManagement = 'rooms-management';
@@ -76,7 +76,7 @@ abstract final class AdminTabIds {
   ];
 }
 
-/// 6 permission groups / 13 permissions matching `project_fe/src/models/UserModel.js`.
+/// The 6 permission groups encompassing all 13 RBAC permissions.
 const List<PermissionGroup> kPermissionGroups = [
   PermissionGroup(
     groupName: '1. Thống Kê & Báo Cáo',

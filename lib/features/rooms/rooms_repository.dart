@@ -6,7 +6,7 @@ import 'package:hotel_mobile_app/core/network/dio_client.dart';
 import 'package:hotel_mobile_app/core/providers/core_providers.dart';
 import 'package:hotel_mobile_app/models/room_model.dart';
 
-/// Repository encapsulating public room catalog endpoints from `PublicApiController.java`.
+/// Repository encapsulating public room catalog and availability endpoints.
 class RoomsRepository {
   RoomsRepository({required this.dioClient});
 

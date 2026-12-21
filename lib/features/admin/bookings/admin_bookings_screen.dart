@@ -21,8 +21,8 @@ import 'package:hotel_mobile_app/models/booking_model.dart';
 import 'package:hotel_mobile_app/models/room_model.dart';
 import 'package:intl/intl.dart';
 
-/// Admin Bookings & CCCD Management view matching `BookingsView.jsx`,
-/// supporting all 6 statuses including `Đang giữ chỗ` and `Hết hạn giữ chỗ`.
+/// Admin Bookings and CCCD Management screen supporting all 6 booking
+/// statuses including `Đang giữ chỗ` and `Hết hạn giữ chỗ`.
 class AdminBookingsScreen extends ConsumerStatefulWidget {
   const AdminBookingsScreen({super.key});
 

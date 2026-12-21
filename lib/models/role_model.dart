@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:hotel_mobile_app/models/json_helpers.dart';
 
-/// Role & permission matrix model matching `Role.java`.
+/// Role and permission matrix model.
 class RoleModel {
   const RoleModel({
     required this.id,

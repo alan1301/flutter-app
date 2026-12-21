@@ -8,7 +8,7 @@ import 'package:hotel_mobile_app/core/providers/core_providers.dart';
 import 'package:hotel_mobile_app/core/rbac/permission_groups.dart';
 import 'package:hotel_mobile_app/core/utils/currency_formatter.dart';
 import 'package:hotel_mobile_app/core/widgets/toast_helper.dart';
-import 'package:hotel_mobile_app/features/admin/data/admin_transactions_provider.dart';
+import 'package:hotel_mobile_app/features/admin/ledger/transactions_provider.dart';
 import 'package:hotel_mobile_app/features/admin/permissions/roles_provider.dart';
 import 'package:hotel_mobile_app/features/admin/saga/sagas_provider.dart';
 import 'package:hotel_mobile_app/features/admin/shell/admin_context_provider.dart';
@@ -318,7 +318,7 @@ class AdminNotificationsNotifier extends Notifier<AdminNotificationsState>
         ref.read(roomsProvider.notifier).refresh().catchError((_) {}),
         ref.read(bookingsProvider.notifier).refresh().catchError((_) {}),
         ref
-            .read(adminTransactionsProvider.notifier)
+            .read(transactionsProvider.notifier)
             .refresh()
             .catchError((_) {}),
         if (!lightSync)
@@ -331,7 +331,7 @@ class AdminNotificationsNotifier extends Notifier<AdminNotificationsState>
       if (!ref.mounted) return;
 
       final bookings = ref.read(bookingsProvider).bookings;
-      final transactions = ref.read(adminTransactionsProvider).transactions;
+      final transactions = ref.read(transactionsProvider).transactions;
 
       _processSyncedData(
         bookings: bookings,
@@ -545,7 +545,7 @@ class AdminNotificationsNotifier extends Notifier<AdminNotificationsState>
           ref.read(bookingsProvider.notifier).refresh().catchError((_) {}),
         if (transactions)
           ref
-              .read(adminTransactionsProvider.notifier)
+              .read(transactionsProvider.notifier)
               .refresh()
               .catchError((_) {}),
         if (sagas) ref.read(sagasProvider.notifier).refresh().catchError((_) {}),
@@ -566,7 +566,7 @@ class AdminNotificationsNotifier extends Notifier<AdminNotificationsState>
         }
       }
       if (transactions) {
-        for (final t in ref.read(adminTransactionsProvider).transactions) {
+        for (final t in ref.read(transactionsProvider).transactions) {
           if (t.id.isNotEmpty) _knownTxIds.add(t.id);
         }
       }

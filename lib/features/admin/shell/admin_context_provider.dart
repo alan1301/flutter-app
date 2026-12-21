@@ -4,14 +4,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hotel_mobile_app/core/providers/core_providers.dart';
 import 'package:hotel_mobile_app/core/rbac/permission_groups.dart';
 import 'package:hotel_mobile_app/core/rbac/rbac_helper.dart';
-import 'package:hotel_mobile_app/features/admin/data/admin_repository.dart';
+import 'package:hotel_mobile_app/features/admin/permissions/roles_repository.dart';
+import 'package:hotel_mobile_app/features/admin/staff/staff_repository.dart';
 import 'package:hotel_mobile_app/features/admin/permissions/roles_provider.dart';
 import 'package:hotel_mobile_app/features/admin/staff/staff_provider.dart';
 import 'package:hotel_mobile_app/features/auth/auth_provider.dart';
 import 'package:hotel_mobile_app/models/role_model.dart';
 import 'package:hotel_mobile_app/models/user_model.dart';
 
-/// Navigation descriptor for an admin module tab, matching `AdminSidebarView.jsx`.
+/// Navigation descriptor for an admin module tab.
 @immutable
 class AdminNavTab {
   const AdminNavTab({
@@ -33,7 +34,7 @@ class AdminNavTab {
   final bool inBottomNav;
 }
 
-/// Ordered list of all 6 admin tabs matching `AdminSidebarView.jsx` & `ADMIN_TAB_TITLES`.
+/// Ordered list of all 7 admin module tabs.
 const List<AdminNavTab> kAdminNavTabs = [
   AdminNavTab(
     id: AdminTabIds.dashboard,
@@ -327,7 +328,8 @@ class AdminContextNotifier extends Notifier<AdminContextState> {
 
     state = state.copyWith(isLoadingMeta: true);
 
-    final repo = ref.read(adminRepositoryProvider);
+    final rolesRepo = ref.read(rolesRepositoryProvider);
+    final staffRepo = ref.read(staffRepositoryProvider);
     final prefs = ref.read(prefsServiceProvider);
 
     List<RoleModel>? fetchedRoles;
@@ -335,8 +337,8 @@ class AdminContextNotifier extends Notifier<AdminContextState> {
     String? savedStaffId;
 
     await Future.wait([
-      repo.getRoles().then((r) => fetchedRoles = r).catchError((_) => <RoleModel>[]),
-      repo.getStaff().then((s) => fetchedStaff = s).catchError((_) => <UserModel>[]),
+      rolesRepo.getRoles().then((r) => fetchedRoles = r).catchError((_) => <RoleModel>[]),
+      staffRepo.getStaff().then((s) => fetchedStaff = s).catchError((_) => <UserModel>[]),
       if (user.isSysAdmin)
         prefs
             .readActiveStaffId()

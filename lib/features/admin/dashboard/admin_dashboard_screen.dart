@@ -10,7 +10,7 @@ import 'package:hotel_mobile_app/core/widgets/luxury_refresh_indicator.dart';
 import 'package:hotel_mobile_app/core/widgets/status_badge.dart';
 import 'package:hotel_mobile_app/core/widgets/toast_helper.dart';
 import 'package:hotel_mobile_app/core/widgets/ux_state_widgets.dart';
-import 'package:hotel_mobile_app/features/admin/data/admin_transactions_provider.dart';
+import 'package:hotel_mobile_app/features/admin/ledger/transactions_provider.dart';
 import 'package:hotel_mobile_app/features/admin/dashboard/excel_export_service.dart';
 import 'package:hotel_mobile_app/features/admin/dashboard/revenue_calculator.dart';
 import 'package:hotel_mobile_app/features/admin/shell/admin_context_provider.dart';
@@ -44,7 +44,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
     final adminCtx = ref.watch(adminContextProvider);
     final roomsState = ref.watch(roomsProvider);
     final bookingsState = ref.watch(bookingsProvider);
-    final txState = ref.watch(adminTransactionsProvider);
+    final txState = ref.watch(transactionsProvider);
 
     final rooms = roomsState.rooms;
     final bookings = bookingsState.bookings;
@@ -228,7 +228,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
     if (_isExporting) return;
     setState(() => _isExporting = true);
     try {
-      final txs = ref.read(adminTransactionsProvider).transactions;
+      final txs = ref.read(transactionsProvider).transactions;
       final path = await ref.read(excelExportServiceProvider).exportAndShare(
             historicalRevenue: historical,
             bookings: bookings,

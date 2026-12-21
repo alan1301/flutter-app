@@ -14,7 +14,7 @@ import 'package:hotel_mobile_app/models/booking_saga_model.dart';
 import 'package:hotel_mobile_app/models/room_model.dart';
 import 'package:intl/intl.dart';
 
-/// Admin Saga Monitor view matching `project_fe/src/views/admin/SagaMonitorView.jsx`.
+/// Admin screen for monitoring distributed booking Saga executions and compensations.
 class AdminSagaMonitorScreen extends ConsumerStatefulWidget {
   const AdminSagaMonitorScreen({super.key});
 

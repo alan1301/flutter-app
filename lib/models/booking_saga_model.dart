@@ -1,6 +1,6 @@
 import 'package:hotel_mobile_app/models/json_helpers.dart';
 
-/// Vietnamese display names for backend Saga steps matching `SagaMonitorView.jsx`.
+/// Vietnamese display names for distributed booking Saga execution steps.
 const Map<String, String> kSagaStepLabelsVi = {
   'LOCK_INVENTORY': 'Khóa tồn kho đêm phòng',
   'CREATE_BOOKING': 'Lưu đơn đặt phòng',

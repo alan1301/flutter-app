@@ -202,7 +202,7 @@ class ApiException implements Exception {
   }
 
   /// Translates raw English Spring Security / HTTP status messages into Vietnamese
-  /// while preserving Vietnamese messages returned by `GlobalExceptionHandler`.
+  /// while preserving Vietnamese messages already returned by the backend.
   static String? _localizeServerMessage(String? raw, int? statusCode) {
     if (raw == null) return null;
     final trimmed = raw.trim();

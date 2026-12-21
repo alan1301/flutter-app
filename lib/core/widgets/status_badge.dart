@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
 
-/// Semantic badge types matching `project_fe/src/components/ui/StatusPill.jsx`.
+/// Semantic badge types for room, booking, and transaction states.
 enum StatusBadgeType {
   available,
   occupied,

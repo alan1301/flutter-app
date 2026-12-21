@@ -195,7 +195,7 @@ class RoomImageView extends StatelessWidget {
   }
 }
 
-/// Architectural Light Luxury room catalog card matching `LandingRoomsView.jsx`.
+/// Room catalog card displaying photo, category, capacity, amenities, and nightly rate.
 class RoomCard extends StatelessWidget {
   const RoomCard({
     required this.room,

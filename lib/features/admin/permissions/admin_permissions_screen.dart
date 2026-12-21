@@ -12,7 +12,7 @@ import 'package:hotel_mobile_app/features/admin/permissions/roles_provider.dart'
 import 'package:hotel_mobile_app/features/admin/shell/admin_context_provider.dart';
 import 'package:hotel_mobile_app/models/role_model.dart';
 
-/// Mobile-optimized RBAC Permissions Matrix screen matching `PermissionsView.jsx`.
+/// Mobile-optimized RBAC Permissions Matrix screen.
 class AdminPermissionsScreen extends ConsumerStatefulWidget {
   const AdminPermissionsScreen({super.key});
 

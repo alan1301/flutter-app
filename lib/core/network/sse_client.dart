@@ -7,7 +7,7 @@ import 'package:http/http.dart' as http;
 
 /// Server-Sent Events (SSE) client built on `package:http` for `/api/public/notifications/stream`.
 ///
-/// Mirrors `ApiService.subscribeNotifications` and `useHotelController.js`:
+/// Handles streaming connections with bearer authentication:
 /// - Sends `Accept: text/event-stream` and `Authorization: Bearer <token>`.
 /// - Splits frames on `\n\n`, ignores `ping` and `connected` events, and decodes JSON payloads.
 /// - Reconnects automatically after [reconnectDelay] (default 3.5 seconds).

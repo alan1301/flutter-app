@@ -27,7 +27,7 @@ abstract final class RevenuePeriodFilter {
   static const List<String> options = [all, q1, q2, q3, q4];
 }
 
-/// Monthly aggregated revenue & occupancy metrics matching `RevenueModel.js`.
+/// Monthly aggregated revenue and occupancy metrics.
 @immutable
 class MonthlyRevenueItem {
   const MonthlyRevenueItem({
@@ -117,7 +117,7 @@ class HistoricalRevenueData {
   }
 }
 
-/// Filtered KPI summary corresponding to `DashboardView.jsx` lines 41-112.
+/// Filtered KPI summary for revenue, bookings, occupancy, and ADR.
 @immutable
 class RevenueSummary {
   const RevenueSummary({
@@ -221,7 +221,7 @@ class DonutSlice {
   final int colorValue;
 }
 
-/// Operational room status and cashflow snapshot matching `DashboardView.jsx` lines 115-123.
+/// Operational room status and cashflow snapshot.
 @immutable
 class RoomStatusKpiSummary {
   const RoomStatusKpiSummary({
@@ -245,7 +245,7 @@ class RoomStatusKpiSummary {
   final double totalDepositHolding;
 }
 
-/// Pure Dart port of `project_fe/src/models/RevenueModel.js` and `DashboardView.jsx` analytics.
+/// Revenue, occupancy, ADR, and multi-year comparison calculator for the admin dashboard.
 abstract final class RevenueCalculator {
   static const List<int> _roomPalette = [
     0xFF0F5132,
@@ -267,7 +267,7 @@ abstract final class RevenueCalculator {
   static int daysInMonth(int year, int month) =>
       DateTime(year, month + 1, 0).day;
 
-  /// Builds [HistoricalRevenueData] from server-aggregated [FinancialSummaryModel] (`BUG-01`).
+  /// Builds [HistoricalRevenueData] from server-aggregated [FinancialSummaryModel].
   static HistoricalRevenueData fromFinancialSummary(
     FinancialSummaryModel summary, {
     required int roomCount,
@@ -304,7 +304,7 @@ abstract final class RevenueCalculator {
     );
   }
 
-  /// Ports `buildDynamicHistoricalRevenue(transactions, bookings, rooms)` 1:1 from `RevenueModel.js`.
+  /// Aggregates historical monthly revenue, occupancy, and ADR from transactions, bookings, and rooms.
   static HistoricalRevenueData buildDynamicHistoricalRevenue({
     required List<TransactionModel> transactions,
     required List<BookingModel> bookings,
@@ -418,7 +418,7 @@ abstract final class RevenueCalculator {
     };
   }
 
-  /// Computes filtered 3-year KPIs matching `DashboardView.jsx` lines 35-112.
+  /// Computes filtered 3-year KPIs by year and quarter.
   static RevenueSummary computeSummary({
     required HistoricalRevenueData historical,
     String yearFilter = RevenueYearFilter.y2026,
@@ -522,7 +522,7 @@ abstract final class RevenueCalculator {
     );
   }
 
-  /// Computes 12-month comparison matrix & yearly totals matching `DashboardView.jsx`.
+  /// Computes the 12-month comparison matrix and yearly totals.
   static RevenueMatrixData computeMatrix({
     required HistoricalRevenueData historical,
     String periodFilter = RevenuePeriodFilter.all,
@@ -655,7 +655,7 @@ abstract final class RevenueCalculator {
     }).toList(growable: false);
   }
 
-  /// Computes quick room status & cash-collected KPIs matching `DashboardView.jsx` lines 115-123.
+  /// Computes quick room status counts and cash-collected KPIs.
   static RoomStatusKpiSummary computeRoomStatusKpis({
     required List<RoomModel> rooms,
     required List<BookingModel> bookings,

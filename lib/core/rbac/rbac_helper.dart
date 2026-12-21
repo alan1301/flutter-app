@@ -2,7 +2,7 @@ import 'package:hotel_mobile_app/core/rbac/permission_groups.dart';
 import 'package:hotel_mobile_app/models/role_model.dart';
 import 'package:hotel_mobile_app/models/user_model.dart';
 
-/// Role-based access control utilities matching `UserModel.js` and `AdminSidebarView.jsx`.
+/// Role-based access control utilities for evaluating roles, permissions, and tab access.
 abstract final class RbacHelper {
   static const List<String> canonicalRoleOrder = [
     'ROLE_SYSADMIN',
@@ -128,8 +128,7 @@ abstract final class RbacHelper {
     return false;
   }
 
-  /// Checks access to an admin navigation tab using [checkPermission] callback,
-  /// matching `AdminSidebarView.jsx`.
+  /// Checks access to an admin navigation tab using the [checkPermission] callback.
   static bool canAccessAdminTab(
     String tabId,
     bool Function(String permKey) checkPermission,

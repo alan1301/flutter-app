@@ -20,9 +20,8 @@ import 'package:hotel_mobile_app/models/booking_model.dart';
 import 'package:hotel_mobile_app/models/transaction_model.dart';
 import 'package:intl/intl.dart';
 
-/// VietQR NAPAS 24/7 deposit payment screen matching `QrPaymentModal.jsx`,
-/// featuring Architectural Light Luxury layout, 10-minute hold countdown TTL,
-/// `confirmBookingPayment` Saga confirmation, and `cancelHeldBooking`.
+/// VietQR NAPAS 24/7 deposit payment screen with a 10-minute hold countdown,
+/// Saga payment confirmation, and hold cancellation actions.
 class VietQrPaymentScreen extends ConsumerStatefulWidget {
   const VietQrPaymentScreen({
     required this.pending,

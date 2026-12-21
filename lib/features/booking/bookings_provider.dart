@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hotel_mobile_app/core/network/api_exception.dart';
-import 'package:hotel_mobile_app/features/admin/data/admin_transactions_provider.dart';
+import 'package:hotel_mobile_app/features/admin/ledger/transactions_provider.dart';
 import 'package:hotel_mobile_app/features/auth/auth_provider.dart';
 import 'package:hotel_mobile_app/features/booking/booking_args.dart';
 import 'package:hotel_mobile_app/features/booking/bookings_repository.dart';
@@ -35,9 +35,6 @@ abstract final class BookingFilterStatus {
 }
 
 /// Checks whether [booking] belongs to [user] by `userId`, case-insensitive `username`, or `cccd`.
-///
-/// Mirrors `MyBookingsModal` in `project_fe/src/views/modals/ModalsView.jsx`
-/// and `isBookingOwnedBy` in `PublicApiController.java`.
 bool isBookingOwnedByUser(BookingModel booking, UserModel? user) {
   if (user == null) return false;
 
@@ -316,7 +313,7 @@ class BookingsNotifier extends Notifier<BookingsState> {
         refresh(),
         ref.read(roomsProvider.notifier).refresh(),
         if (hasAdminAccess)
-          ref.read(adminTransactionsProvider.notifier).refresh(),
+          ref.read(transactionsProvider.notifier).refresh(),
       ]);
 
       if (!ref.mounted) return updated;
@@ -386,7 +383,7 @@ class BookingsNotifier extends Notifier<BookingsState> {
         ref.read(roomsProvider.notifier).refresh().catchError((_) {}),
         if (hasAdminAccess)
           ref
-              .read(adminTransactionsProvider.notifier)
+              .read(transactionsProvider.notifier)
               .refresh()
               .catchError((_) {}),
       ]);
@@ -486,7 +483,7 @@ class BookingsNotifier extends Notifier<BookingsState> {
         ref.read(roomsProvider.notifier).refresh().catchError((_) {}),
         if (hasAdminAccess)
           ref
-              .read(adminTransactionsProvider.notifier)
+              .read(transactionsProvider.notifier)
               .refresh()
               .catchError((_) {}),
       ]);

@@ -569,4 +569,21 @@ void main() {
       expect(find.byType(AdminDashboardScreen), findsOneWidget);
     });
   });
+
+  group('RolesNotifier protectedSystemRoles', () {
+    test('blocks deleting all 7 system roles', () {
+      expect(
+        RolesNotifier.protectedSystemRoles,
+        containsAll([
+          'ROLE_SYSADMIN',
+          'ROLE_ADMIN',
+          'ROLE_MANAGER',
+          'ROLE_RECEPTIONIST',
+          'ROLE_CASHIER',
+          'ROLE_HOUSEKEEPING',
+          'ROLE_USER',
+        ]),
+      );
+    });
+  });
 }

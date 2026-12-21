@@ -25,7 +25,7 @@ Future<void> showCccdViewerSheet(
   );
 }
 
-/// Admin CCCD verification modal matching `AdminCccdViewModal` in `ModalsView.jsx`.
+/// Admin CCCD verification modal sheet displaying front and back ID images.
 class CccdViewerSheet extends StatelessWidget {
   const CccdViewerSheet({
     required this.booking,

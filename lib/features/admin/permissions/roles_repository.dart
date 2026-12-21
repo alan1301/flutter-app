@@ -7,7 +7,7 @@ import 'package:hotel_mobile_app/core/providers/core_providers.dart';
 import 'package:hotel_mobile_app/core/rbac/rbac_helper.dart';
 import 'package:hotel_mobile_app/models/role_model.dart';
 
-/// Repository encapsulating RBAC role endpoints from `PublicApiController.java`.
+/// Repository encapsulating RBAC role API endpoints.
 class RolesRepository {
   RolesRepository({required this.dioClient});
 

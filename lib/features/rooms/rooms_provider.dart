@@ -9,7 +9,7 @@ import 'package:hotel_mobile_app/features/rooms/rooms_repository.dart';
 import 'package:hotel_mobile_app/models/booking_model.dart';
 import 'package:hotel_mobile_app/models/room_model.dart';
 
-/// Canonical room category filter keys matching `HeroView.jsx` and `LandingRoomsView.jsx`.
+/// Canonical room category filter keys.
 abstract final class RoomFilterType {
   static const String all = 'ALL';
   static const String standard = 'Standard';

@@ -12,7 +12,7 @@ import 'package:hotel_mobile_app/core/widgets/brand_logo.dart';
 import 'package:hotel_mobile_app/core/widgets/luxury_button.dart';
 import 'package:hotel_mobile_app/core/widgets/toast_helper.dart';
 import 'package:hotel_mobile_app/features/admin/bookings/admin_bookings_screen.dart';
-import 'package:hotel_mobile_app/features/admin/data/admin_transactions_provider.dart';
+import 'package:hotel_mobile_app/features/admin/ledger/transactions_provider.dart';
 import 'package:hotel_mobile_app/features/admin/dashboard/admin_dashboard_screen.dart';
 import 'package:hotel_mobile_app/features/admin/ledger/admin_ledger_screen.dart';
 import 'package:hotel_mobile_app/features/admin/permissions/admin_permissions_screen.dart';
@@ -180,7 +180,7 @@ class _AdminShellScreenState extends ConsumerState<AdminShellScreen> {
     final notifState = ref.watch(adminNotificationsProvider);
     final bookings = ref.watch(bookingsProvider.select((s) => s.bookings));
     final pendingTxCount = ref.watch(
-      adminTransactionsProvider.select((s) => s.pendingConfirmationCount),
+      transactionsProvider.select((s) => s.pendingConfirmationCount),
     );
 
     final pendingBookingsCount = bookings

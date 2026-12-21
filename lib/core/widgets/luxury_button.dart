@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
 
-/// Visual style variants for [LuxuryButton] aligned with `project_fe/src/components/ui/Button.jsx`.
+/// Visual style variants for [LuxuryButton].
 enum LuxuryButtonVariant {
   gold,
   outlineGold,

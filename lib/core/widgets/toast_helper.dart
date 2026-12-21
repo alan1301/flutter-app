@@ -10,7 +10,7 @@ enum ToastType {
   info,
 }
 
-/// Helper displaying floating SnackBars styled after `.toast` in `project_fe/src/index.css`.
+/// Helper displaying styled floating SnackBar toast notifications.
 abstract final class ToastHelper {
   static void show(
     BuildContext context, {
