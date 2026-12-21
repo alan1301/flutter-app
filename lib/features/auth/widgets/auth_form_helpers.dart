@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:hotel_mobile_app/core/l10n/app_l10n.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
 
 /// Forces text input into uppercase while preserving the user's cursor selection.
@@ -45,8 +46,8 @@ class AuthErrorBanner extends StatelessWidget {
     final icon =
         isRateLimited ? Icons.timer_outlined : Icons.error_outline_rounded;
     final title = isRateLimited
-        ? 'Quá nhiều yêu cầu (429)'
-        : 'Thông báo từ hệ thống';
+        ? context.tr('Quá nhiều yêu cầu (429)', 'Too many requests (429)')
+        : context.tr('Thông báo từ hệ thống', 'System notice');
 
     return Container(
       width: double.infinity,
@@ -92,7 +93,7 @@ class AuthErrorBanner extends StatelessWidget {
               padding: EdgeInsets.zero,
               constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
               icon: Icon(Icons.close_rounded, color: textColor, size: 18),
-              tooltip: 'Đóng thông báo',
+              tooltip: context.tr('Đóng thông báo', 'Dismiss notice'),
             ),
         ],
       ),
