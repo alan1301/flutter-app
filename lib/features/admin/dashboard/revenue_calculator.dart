@@ -1,249 +1,13 @@
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart';
+import 'package:hotel_mobile_app/features/admin/dashboard/models/revenue_models.dart';
+import 'package:hotel_mobile_app/features/admin/dashboard/utils/revenue_history_builder.dart';
 import 'package:hotel_mobile_app/models/booking_model.dart';
 import 'package:hotel_mobile_app/models/financial_summary_model.dart';
 import 'package:hotel_mobile_app/models/room_model.dart';
 import 'package:hotel_mobile_app/models/transaction_model.dart';
 
-/// Filter options for dashboard reporting years.
-abstract final class RevenueYearFilter {
-  static const String all = 'ALL';
-  static const String y2026 = '2026';
-  static const String y2025 = '2025';
-  static const String y2024 = '2024';
-
-  static const List<String> options = [all, y2026, y2025, y2024];
-}
-
-/// Filter options for dashboard reporting quarters.
-abstract final class RevenuePeriodFilter {
-  static const String all = 'ALL';
-  static const String q1 = 'Q1';
-  static const String q2 = 'Q2';
-  static const String q3 = 'Q3';
-  static const String q4 = 'Q4';
-
-  static const List<String> options = [all, q1, q2, q3, q4];
-}
-
-/// Monthly aggregated revenue and occupancy metrics.
-@immutable
-class MonthlyRevenueItem {
-  const MonthlyRevenueItem({
-    required this.year,
-    required this.month,
-    this.roomRevenue = 0,
-    this.serviceRevenue = 0,
-    this.depositCollected = 0,
-    this.total = 0,
-    this.nights = 0,
-    this.occ = 0,
-    this.bookings = 0,
-    this.adr = 0,
-    this.txCount = 0,
-  });
-
-  final int year;
-  final int month;
-  final double roomRevenue;
-  final double serviceRevenue;
-  final double depositCollected;
-  final double total;
-  final int nights;
-  final int occ;
-  final int bookings;
-  final int adr;
-  final int txCount;
-
-  @override
-  bool operator ==(Object other) {
-    if (identical(this, other)) return true;
-    return other is MonthlyRevenueItem &&
-        other.year == year &&
-        other.month == month &&
-        other.roomRevenue == roomRevenue &&
-        other.serviceRevenue == serviceRevenue &&
-        other.depositCollected == depositCollected &&
-        other.total == total &&
-        other.nights == nights &&
-        other.occ == occ &&
-        other.bookings == bookings &&
-        other.adr == adr &&
-        other.txCount == txCount;
-  }
-
-  @override
-  int get hashCode => Object.hash(
-        year,
-        month,
-        roomRevenue,
-        serviceRevenue,
-        depositCollected,
-        total,
-        nights,
-        occ,
-        bookings,
-        adr,
-        txCount,
-      );
-}
-
-/// Full multi-year historical revenue output from `buildDynamicHistoricalRevenue`.
-@immutable
-class HistoricalRevenueData {
-  const HistoricalRevenueData({
-    required this.monthly,
-    required this.confirmedTransactions,
-    this.roomCount = 0,
-  });
-
-  const HistoricalRevenueData.empty()
-      : monthly = const [],
-        confirmedTransactions = const [],
-        roomCount = 0;
-
-  final List<MonthlyRevenueItem> monthly;
-  final List<TransactionModel> confirmedTransactions;
-  final int roomCount;
-
-  MonthlyRevenueItem? findMonth(int year, int month) {
-    for (final item in monthly) {
-      if (item.year == year && item.month == month) {
-        return item;
-      }
-    }
-    return null;
-  }
-}
-
-/// Filtered KPI summary for revenue, bookings, occupancy, and ADR.
-@immutable
-class RevenueSummary {
-  const RevenueSummary({
-    required this.totalRevenue,
-    required this.roomRevenue,
-    required this.serviceRevenue,
-    required this.depositCollected,
-    required this.settledRevenue,
-    required this.totalNights,
-    required this.avgOcc,
-    required this.adr,
-    required this.revPar,
-    required this.filtered2024,
-    required this.filtered2025,
-    required this.filtered2026,
-    required this.yoyGrowthPercent,
-    required this.yoyGrowthText,
-  });
-
-  final double totalRevenue;
-  final double roomRevenue;
-  final double serviceRevenue;
-  final double depositCollected;
-  final double settledRevenue;
-  final int totalNights;
-  final int avgOcc;
-  final int adr;
-  final int revPar;
-  final double filtered2024;
-  final double filtered2025;
-  final double filtered2026;
-  final double? yoyGrowthPercent;
-  final String yoyGrowthText;
-}
-
-/// Single monthly row in the 3-year comparison matrix table.
-@immutable
-class RevenueMatrixRow {
-  const RevenueMatrixRow({
-    required this.month,
-    required this.rev2024,
-    required this.rev2025,
-    required this.rev2026,
-    required this.growth25vs24,
-    required this.growth26vs25,
-    required this.nights2026,
-    required this.occ2026,
-    required this.adr2026,
-    required this.isIncluded,
-  });
-
-  final int month;
-  final double rev2024;
-  final double rev2025;
-  final double rev2026;
-  final double? growth25vs24;
-  final double? growth26vs25;
-  final int nights2026;
-  final int occ2026;
-  final int adr2026;
-  final bool isIncluded;
-}
-
-/// Complete 12-month matrix and grand totals for 2024–2026.
-@immutable
-class RevenueMatrixData {
-  const RevenueMatrixData({
-    required this.rows,
-    required this.grand2024,
-    required this.grand2025,
-    required this.grand2026,
-    required this.grandGrowth25vs24,
-    required this.grandGrowth26vs25,
-    required this.grandNights2026,
-    required this.grandOcc2026,
-    required this.grandAdr2026,
-  });
-
-  final List<RevenueMatrixRow> rows;
-  final double grand2024;
-  final double grand2025;
-  final double grand2026;
-  final double? grandGrowth25vs24;
-  final double? grandGrowth26vs25;
-  final int grandNights2026;
-  final int grandOcc2026;
-  final int grandAdr2026;
-}
-
-/// Single slice for the Dashboard DonutChart.
-@immutable
-class DonutSlice {
-  const DonutSlice({
-    required this.label,
-    required this.value,
-    required this.colorValue,
-  });
-
-  final String label;
-  final double value;
-  final int colorValue;
-}
-
-/// Operational room status and cashflow snapshot.
-@immutable
-class RoomStatusKpiSummary {
-  const RoomStatusKpiSummary({
-    required this.totalRooms,
-    required this.availableRooms,
-    required this.occupiedRooms,
-    required this.reservedRooms,
-    required this.cleaningRooms,
-    required this.occRate,
-    required this.totalCollected,
-    required this.totalDepositHolding,
-  });
-
-  final int totalRooms;
-  final int availableRooms;
-  final int occupiedRooms;
-  final int reservedRooms;
-  final int cleaningRooms;
-  final int occRate;
-  final double totalCollected;
-  final double totalDepositHolding;
-}
+export 'package:hotel_mobile_app/features/admin/dashboard/models/revenue_models.dart';
 
 /// Revenue, occupancy, ADR, and multi-year comparison calculator for the admin dashboard.
 abstract final class RevenueCalculator {
@@ -265,147 +29,31 @@ abstract final class RevenueCalculator {
 
   /// Actual calendar days in `(year, month)`.
   static int daysInMonth(int year, int month) =>
-      DateTime(year, month + 1, 0).day;
+      RevenueHistoryBuilder.daysInMonth(year, month);
 
   /// Builds [HistoricalRevenueData] from server-aggregated [FinancialSummaryModel].
   static HistoricalRevenueData fromFinancialSummary(
     FinancialSummaryModel summary, {
     required int roomCount,
     List<TransactionModel> confirmedTransactions = const [],
-  }) {
-    final safeRoomCount = roomCount > 0 ? roomCount : 1;
-    final monthly = summary.monthly.map((m) {
-      final availNights = safeRoomCount * daysInMonth(m.year, m.month);
-      final occ = availNights > 0
-          ? math.min(100, ((m.nights / availNights) * 100).round())
-          : 0;
-      final adr = m.nights > 0 ? (m.roomRevenue / m.nights).round() : 0;
-      return MonthlyRevenueItem(
-        year: m.year,
-        month: m.month,
-        roomRevenue: m.roomRevenue,
-        serviceRevenue: m.serviceRevenue,
-        depositCollected: m.depositCollected,
-        total: m.total,
-        nights: m.nights,
-        occ: occ,
-        bookings: m.bookings,
-        adr: adr,
-        txCount: m.txCount,
+  }) =>
+      RevenueHistoryBuilder.fromFinancialSummary(
+        summary,
+        roomCount: roomCount,
+        confirmedTransactions: confirmedTransactions,
       );
-    }).toList(growable: false);
-
-    return HistoricalRevenueData(
-      monthly: List<MonthlyRevenueItem>.unmodifiable(monthly),
-      confirmedTransactions: List<TransactionModel>.unmodifiable(
-        confirmedTransactions,
-      ),
-      roomCount: safeRoomCount,
-    );
-  }
 
   /// Aggregates historical monthly revenue, occupancy, and ADR from transactions, bookings, and rooms.
   static HistoricalRevenueData buildDynamicHistoricalRevenue({
     required List<TransactionModel> transactions,
     required List<BookingModel> bookings,
     required List<RoomModel> rooms,
-  }) {
-    final confirmedTxs = transactions
-        .where((t) => t.isConfirmedTransaction)
-        .toList(growable: false);
-    if (confirmedTxs.isEmpty) {
-      return const HistoricalRevenueData.empty();
-    }
-
-    final roomCount = rooms.length;
-    final monthlyMap = <String, _MutableMonthlyBucket>{};
-
-    for (final t in confirmedTxs) {
-      final ym = _resolveTransactionYearMonth(t);
-      if (ym == null) continue;
-      final year = ym.year;
-      final month = ym.month;
-      final key = '$year-$month';
-
-      final bucket = monthlyMap.putIfAbsent(
-        key,
-        () => _MutableMonthlyBucket(year: year, month: month),
+  }) =>
+      RevenueHistoryBuilder.buildDynamicHistoricalRevenue(
+        transactions: transactions,
+        bookings: bookings,
+        rooms: rooms,
       );
-
-      final amount = t.amount;
-      bucket.total += amount;
-      bucket.txCount += 1;
-
-      final tType = t.type.toLowerCase();
-      if (tType.contains('cọc') || tType.contains('50%')) {
-        bucket.depositCollected += amount;
-      }
-
-      if (tType.contains('dịch vụ') ||
-          tType.contains('minibar') ||
-          tType.contains('ẩm thực') ||
-          tType.contains('spa')) {
-        bucket.serviceRevenue += amount;
-      } else {
-        bucket.roomRevenue += amount;
-      }
-    }
-
-    for (final b in bookings) {
-      final checkInDate = _parseCheckInDate(b.checkIn);
-      if (checkInDate == null) continue;
-      final key = '${checkInDate.year}-${checkInDate.month}';
-      final bucket = monthlyMap[key];
-      if (bucket != null) {
-        bucket.bookings += 1;
-        bucket.nights += b.nights > 0 ? b.nights : 1;
-      }
-    }
-
-    final existingYears =
-        monthlyMap.values.map((x) => x.year).toSet().toList()..sort();
-    if (existingYears.isEmpty) {
-      existingYears.add(2026);
-    }
-
-    final fullMonthly = <MonthlyRevenueItem>[];
-    for (final y in existingYears) {
-      for (var m = 1; m <= 12; m++) {
-        final maxNights = roomCount * daysInMonth(y, m);
-        final item = monthlyMap['$y-$m'];
-        if (item != null) {
-          final occ = maxNights > 0
-              ? math.min(100, ((item.nights / maxNights) * 100).round())
-              : 0;
-          final adr =
-              item.nights > 0 ? (item.roomRevenue / item.nights).round() : 0;
-          fullMonthly.add(
-            MonthlyRevenueItem(
-              year: y,
-              month: m,
-              roomRevenue: item.roomRevenue,
-              serviceRevenue: item.serviceRevenue,
-              depositCollected: item.depositCollected,
-              total: item.total,
-              nights: item.nights,
-              occ: occ,
-              bookings: item.bookings,
-              adr: adr,
-              txCount: item.txCount,
-            ),
-          );
-        } else {
-          fullMonthly.add(MonthlyRevenueItem(year: y, month: m));
-        }
-      }
-    }
-
-    return HistoricalRevenueData(
-      monthly: List<MonthlyRevenueItem>.unmodifiable(fullMonthly),
-      confirmedTransactions: confirmedTxs,
-      roomCount: roomCount,
-    );
-  }
 
   /// Resolves target month numbers `[1..12]` for [periodFilter] (`ALL`, `Q1`..`Q4`).
   static List<int> targetMonthsForPeriod(String periodFilter) {
@@ -698,60 +346,6 @@ abstract final class RevenueCalculator {
     );
   }
 
-  static ({int year, int month})? _resolveTransactionYearMonth(
-    TransactionModel t,
-  ) {
-    int? year = t.year;
-    int? month = t.month;
-
-    bool isMissing(int? y, int? m) => y == null || y <= 0 || m == null || m <= 0;
-
-    final dateStr = t.date?.trim() ?? '';
-    if (isMissing(year, month) && dateStr.isNotEmpty) {
-      final datePart = dateStr.split(' ').first;
-      final parts = datePart.split('/');
-      if (parts.length == 3) {
-        month = int.tryParse(parts[1]);
-        year = int.tryParse(parts[2]);
-      }
-    }
-
-    if (isMissing(year, month) && t.createdAtInstant != null) {
-      final local = t.createdAtInstant!.toLocal();
-      year = local.year;
-      month = local.month;
-    }
-
-    if (year == null || month == null || year <= 0 || month < 1 || month > 12) {
-      return null;
-    }
-
-    return (year: year, month: month);
-  }
-
-  static DateTime? _parseCheckInDate(String checkIn) {
-    final trimmed = checkIn.trim();
-    if (trimmed.isEmpty) return null;
-
-    if (trimmed.contains('-')) {
-      return DateTime.tryParse(trimmed);
-    }
-
-    if (trimmed.contains('/')) {
-      final parts = trimmed.split(' ').first.split('/');
-      if (parts.length == 3) {
-        final day = int.tryParse(parts[0]);
-        final month = int.tryParse(parts[1]);
-        final year = int.tryParse(parts[2]);
-        if (day != null && month != null && year != null) {
-          return DateTime(year, month, day);
-        }
-      }
-    }
-
-    return null;
-  }
-
   static ({double? percent, String text}) _computeYoyGrowth({
     required String yearFilter,
     required double filtered24,
@@ -788,18 +382,4 @@ abstract final class RevenueCalculator {
     }
     return (percent: null, text: 'Tổng Hợp 3 Năm');
   }
-}
-
-class _MutableMonthlyBucket {
-  _MutableMonthlyBucket({required this.year, required this.month});
-
-  final int year;
-  final int month;
-  double roomRevenue = 0;
-  double serviceRevenue = 0;
-  double depositCollected = 0;
-  double total = 0;
-  int nights = 0;
-  int bookings = 0;
-  int txCount = 0;
 }
