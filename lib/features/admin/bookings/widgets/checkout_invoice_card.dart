@@ -264,9 +264,11 @@ class CheckoutInvoiceCard extends StatelessWidget {
               controller: minibarController,
               enabled: !isSubmitting && booking != null,
               keyboardType: TextInputType.number,
+              maxLength: 10,
               inputFormatters: [FilteringTextInputFormatter.digitsOnly],
               onChanged: onMinibarChanged,
               decoration: InputDecoration(
+                counterText: '',
                 labelText: context.tr(
                   'Phí Minibar / Phụ thu phát sinh (VNĐ)',
                   'Minibar / Extra Charges (VND)',

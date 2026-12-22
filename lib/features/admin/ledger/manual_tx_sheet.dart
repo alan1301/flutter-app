@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hotel_mobile_app/core/l10n/app_l10n.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
 import 'package:hotel_mobile_app/core/utils/currency_formatter.dart';
+import 'package:hotel_mobile_app/core/utils/form_validators.dart';
 import 'package:hotel_mobile_app/core/widgets/luxury_button.dart';
 import 'package:hotel_mobile_app/core/widgets/toast_helper.dart';
 import 'package:hotel_mobile_app/features/admin/ledger/transactions_provider.dart';
@@ -118,6 +119,7 @@ class _ManualTxSheetState extends ConsumerState<ManualTxSheet> {
   }
 
   Future<void> _submit() async {
+    if (_isSubmitting) return;
     FocusScope.of(context).unfocus();
     if (!_formKey.currentState!.validate()) return;
 
@@ -338,6 +340,7 @@ class _ManualTxSheetState extends ConsumerState<ManualTxSheet> {
                 key: const Key('manual_tx_customer_field'),
                 controller: _customerController,
                 enabled: !_isSubmitting,
+                maxLength: 120,
                 textCapitalization: TextCapitalization.characters,
                 decoration: InputDecoration(
                   labelText: context.tr('Tên Khách Hàng *', 'Guest Name *'),
@@ -345,26 +348,27 @@ class _ManualTxSheetState extends ConsumerState<ManualTxSheet> {
                     'VD: Khách VIP Trịnh Thăng Bình',
                     'e.g. John Doe (VIP)',
                   ),
+                  counterText: '',
                   prefixIcon: const Icon(
                     Icons.person_outline_rounded,
                     color: AppColors.goldDark,
                   ),
                 ),
-                validator: (value) {
-                  if (value == null || value.trim().isEmpty) {
-                    return context.tr(
-                      'Vui lòng nhập tên khách hàng.',
-                      'Please enter the guest name.',
-                    );
-                  }
-                  return null;
-                },
+                validator: (value) => FormValidators.validateHumanName(
+                  value,
+                  min: 2,
+                  max: 120,
+                  labelVi: 'tên khách hàng',
+                  labelEn: 'guest name',
+                  isEn: context.isEn,
+                ),
               ),
               const SizedBox(height: 12),
               TextFormField(
                 key: const Key('manual_tx_amount_field'),
                 controller: _amountController,
                 enabled: !_isSubmitting,
+                maxLength: 11,
                 keyboardType: TextInputType.number,
                 inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                 decoration: InputDecoration(
@@ -373,21 +377,17 @@ class _ManualTxSheetState extends ConsumerState<ManualTxSheet> {
                     'Amount Collected (VND) *',
                   ),
                   hintText: context.tr('VD: 1500000', 'e.g. 1500000'),
+                  counterText: '',
                   prefixIcon: const Icon(
                     Icons.payments_outlined,
                     color: AppColors.goldDark,
                   ),
                 ),
-                validator: (value) {
-                  final parsed = double.tryParse(value?.trim() ?? '');
-                  if (parsed == null || parsed <= 0) {
-                    return context.tr(
-                      'Vui lòng nhập số tiền thu > 0.',
-                      'Please enter an amount > 0.',
-                    );
-                  }
-                  return null;
-                },
+                validator: (value) => FormValidators.validatePositiveVnd(
+                  value,
+                  max: 10000000000,
+                  isEn: context.isEn,
+                ),
               ),
               const SizedBox(height: 12),
               DropdownButtonFormField<String>(
@@ -442,6 +442,7 @@ class _ManualTxSheetState extends ConsumerState<ManualTxSheet> {
                 controller: _reasonController,
                 enabled: !_isSubmitting,
                 maxLines: 2,
+                maxLength: 300,
                 decoration: InputDecoration(
                   labelText: context.tr(
                     'Lý Do / Nội Dung Thu *',
@@ -456,16 +457,24 @@ class _ManualTxSheetState extends ConsumerState<ManualTxSheet> {
                           'VD: Minibar / Giặt ủi / Spa / Buffet sáng',
                           'e.g. Minibar / Laundry / Spa / Breakfast buffet',
                         ),
+                  counterText: '',
                   prefixIcon: const Icon(
                     Icons.description_outlined,
                     color: AppColors.goldDark,
                   ),
                 ),
                 validator: (value) {
-                  if (value == null || value.trim().isEmpty) {
+                  final trimmed = value?.trim() ?? '';
+                  if (trimmed.isEmpty) {
                     return context.tr(
                       'Vui lòng nhập lý do hoặc nội dung thu.',
                       'Please enter a payment description.',
+                    );
+                  }
+                  if (trimmed.length < 3 || trimmed.length > 300) {
+                    return context.tr(
+                      'Nội dung thu phải từ 3 đến 300 ký tự.',
+                      'Description must be 3–300 characters.',
                     );
                   }
                   return null;

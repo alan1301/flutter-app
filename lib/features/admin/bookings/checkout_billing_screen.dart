@@ -66,7 +66,8 @@ class _CheckoutBillingScreenState extends ConsumerState<CheckoutBillingScreen> {
     final digitsOnly =
         _minibarController.text.replaceAll(RegExp(r'[^0-9]'), '');
     if (digitsOnly.isEmpty) return 0.0;
-    return math.max(0.0, double.tryParse(digitsOnly) ?? 0.0);
+    final parsed = double.tryParse(digitsOnly) ?? 0.0;
+    return parsed.clamp(0.0, 1000000000.0);
   }
 
   CheckoutBillSummary get _bill => CheckoutBillSummary.compute(
@@ -184,14 +185,14 @@ class _CheckoutBillingScreenState extends ConsumerState<CheckoutBillingScreen> {
             .fold<double>(0.0, (sum, tx) => sum + tx.amount);
 
     final isFullyPaid = bill.remaining <= 0;
-    final cashGiven =
-        double.tryParse(_cashGivenController.text.trim()) ?? 0.0;
+    final rawCash = _cashGivenController.text.trim();
+    final cashGiven = double.tryParse(rawCash) ?? 0.0;
+    final cashExceedsLimit = cashGiven > 10000000000.0;
     final cashChange = math.max(0.0, cashGiven - bill.remaining);
     final cashShortage = math.max(0.0, bill.remaining - cashGiven);
     final hasCashShortfall = !isFullyPaid &&
         _selectedMethod == PaymentMethod.cash &&
-        _cashGivenController.text.trim().isNotEmpty &&
-        cashGiven < bill.remaining;
+        (rawCash.isEmpty || cashExceedsLimit || cashGiven < bill.remaining);
 
     final transferContent =
         VietQrHelper.normalizeContent('QUYET TOAN $invoiceId');

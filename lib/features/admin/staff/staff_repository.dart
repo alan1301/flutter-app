@@ -61,7 +61,7 @@ class StaffSavePayload {
       if (active != null) 'active': active,
       if (lastLogin != null && lastLogin!.trim().isNotEmpty)
         'lastLogin': lastLogin!.trim(),
-      // Omit blank passwords on edit so @Pattern(regexp="^$|.{6,100}") validates cleanly.
+      // Omit blank passwords on edit so backend @Pattern allows keeping existing password.
       if (trimmedPassword.isNotEmpty) 'password': trimmedPassword,
     };
   }

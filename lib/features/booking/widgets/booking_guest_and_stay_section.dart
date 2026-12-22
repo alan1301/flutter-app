@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:hotel_mobile_app/core/l10n/app_l10n.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
 import 'package:hotel_mobile_app/core/theme/app_theme.dart';
 import 'package:hotel_mobile_app/core/utils/date_formatter.dart';
 import 'package:hotel_mobile_app/core/utils/form_validators.dart';
+import 'package:hotel_mobile_app/core/widgets/phone_input_field.dart';
 import 'package:hotel_mobile_app/features/auth/widgets/cccd_upload_picker.dart';
 import 'package:hotel_mobile_app/features/booking/widgets/booking_room_header_and_selector.dart';
 import 'package:hotel_mobile_app/features/booking/widgets/room_availability_calendar.dart';
@@ -13,6 +15,8 @@ class BookingGuestInfoSection extends StatelessWidget {
   const BookingGuestInfoSection({
     required this.customerNameController,
     required this.phoneController,
+    required this.phoneCountryCode,
+    required this.onPhoneCountryCodeChanged,
     required this.cccdController,
     required this.dobController,
     required this.cccdFrontBase64,
@@ -27,6 +31,8 @@ class BookingGuestInfoSection extends StatelessWidget {
 
   final TextEditingController customerNameController;
   final TextEditingController phoneController;
+  final String phoneCountryCode;
+  final ValueChanged<String> onPhoneCountryCodeChanged;
   final TextEditingController cccdController;
   final TextEditingController dobController;
   final String? cccdFrontBase64;
@@ -52,8 +58,10 @@ class BookingGuestInfoSection extends StatelessWidget {
             key: const Key('booking_customer_name_field'),
             controller: customerNameController,
             enabled: !isSubmitting,
+            maxLength: 120,
             inputFormatters: [UpperCaseTextFormatter()],
             decoration: InputDecoration(
+              counterText: '',
               labelText: context.tr(
                 'Tên quý khách (In hoa như CCCD) *',
                 'Full name (as on ID) *',
@@ -63,34 +71,30 @@ class BookingGuestInfoSection extends StatelessWidget {
                 color: AppColors.primary,
               ),
             ),
-            validator: (v) => (v == null || v.trim().isEmpty)
-                ? context.tr(
-                    'Vui lòng nhập họ tên khách hàng.',
-                    'Please enter the guest full name.',
-                  )
-                : null,
-          ),
-          const SizedBox(height: 12),
-          TextFormField(
-            key: const Key('booking_phone_field'),
-            controller: phoneController,
-            enabled: !isSubmitting,
-            keyboardType: TextInputType.phone,
-            decoration: InputDecoration(
-              labelText: context.tr(
-                'Số điện thoại liên hệ *',
-                'Contact phone number *',
-              ),
-              prefixIcon: const Icon(
-                Icons.phone_rounded,
-                color: AppColors.primary,
-              ),
-            ),
-            validator: (v) => FormValidators.validateVnPhone(
+            validator: (v) => FormValidators.validateHumanName(
               v,
               required: true,
+              min: 2,
+              max: 120,
+              labelVi: 'họ tên khách hàng',
+              labelEn: 'guest full name',
               isEn: context.isEn,
             ),
+          ),
+          const SizedBox(height: 12),
+          PhoneInputField(
+            fieldKey: const Key('booking_phone_field'),
+            controller: phoneController,
+            countryCode: phoneCountryCode,
+            onCountryCodeChanged: onPhoneCountryCodeChanged,
+            enabled: !isSubmitting,
+            required: true,
+            labelText: context.tr(
+              'Số điện thoại liên hệ *',
+              'Contact phone number *',
+            ),
+            hintText: '0987612345',
+            iconColor: AppColors.primary,
           ),
           const SizedBox(height: 12),
           Row(
@@ -100,10 +104,14 @@ class BookingGuestInfoSection extends StatelessWidget {
                   key: const Key('booking_cccd_field'),
                   controller: cccdController,
                   enabled: !isSubmitting,
+                  maxLength: 12,
+                  keyboardType: TextInputType.number,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                   decoration: InputDecoration(
+                    counterText: '',
                     labelText: context.tr(
-                      'Số CCCD / Hộ chiếu *',
-                      'ID / Passport No. *',
+                      'Số CCCD / CMND *',
+                      'National ID (9/12 digits) *',
                     ),
                     prefixIcon: const Icon(
                       Icons.credit_card_rounded,
@@ -132,6 +140,13 @@ class BookingGuestInfoSection extends StatelessWidget {
                       Icons.cake_outlined,
                       color: AppColors.primary,
                     ),
+                  ),
+                  validator: (v) => FormValidators.validateDob(
+                    v,
+                    required: false,
+                    minAge: 14,
+                    maxAge: 120,
+                    isEn: context.isEn,
                   ),
                 ),
               ),

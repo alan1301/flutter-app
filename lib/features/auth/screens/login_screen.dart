@@ -25,6 +25,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _usernameController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _obscurePassword = true;
+  bool _submittedOnce = false;
 
   @override
   void dispose() {
@@ -35,6 +36,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   Future<void> _submit() async {
     FocusScope.of(context).unfocus();
+    setState(() => _submittedOnce = true);
     if (!_formKey.currentState!.validate()) return;
 
     final user = await ref.read(authProvider.notifier).login(
@@ -86,6 +88,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   padding: const EdgeInsets.all(22),
                   child: Form(
                     key: _formKey,
+                    autovalidateMode: _submittedOnce
+                        ? AutovalidateMode.onUserInteraction
+                        : AutovalidateMode.disabled,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
@@ -117,9 +122,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         TextFormField(
                           key: const Key('login_username_field'),
                           controller: _usernameController,
+                          maxLength: 150,
                           textInputAction: TextInputAction.next,
                           enabled: !authState.isLoading,
                           decoration: InputDecoration(
+                            counterText: '',
                             labelText: context.tr(
                               'Tên đăng nhập, email, SĐT hoặc CCCD',
                               'Username, email, phone, or ID',
@@ -147,11 +154,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         TextFormField(
                           key: const Key('login_password_field'),
                           controller: _passwordController,
+                          maxLength: 128,
                           obscureText: _obscurePassword,
                           textInputAction: TextInputAction.done,
                           enabled: !authState.isLoading,
                           onFieldSubmitted: (_) => _submit(),
                           decoration: InputDecoration(
+                            counterText: '',
                             labelText: context.tr('Mật khẩu', 'Password'),
                             hintText: context.tr('Nhập mật khẩu', 'Enter password'),
                             prefixIcon: const Icon(
@@ -177,7 +186,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             ),
                           ),
                           validator: (value) {
-                            if (value == null || value.isEmpty) {
+                            if (value == null || value.trim().isEmpty) {
                               return context.tr(
                                 'Vui lòng nhập mật khẩu.',
                                 'Please enter your password.',

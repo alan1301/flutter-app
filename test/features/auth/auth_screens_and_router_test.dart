@@ -501,7 +501,7 @@ void main() {
       await tester.ensureVisible(find.byKey(const Key('register_next_or_submit_btn')));
       await tester.tap(find.byKey(const Key('register_next_or_submit_btn')));
       await tester.pumpAndSettle();
-      expect(find.text('Mật khẩu phải có ít nhất 6 ký tự.'), findsOneWidget);
+      expect(find.text('Mật khẩu phải có ít nhất 8 ký tự.'), findsOneWidget);
 
       await tester.enterText(find.byKey(const Key('reg_password_field')), 'secret123');
       await tester.enterText(find.byKey(const Key('reg_confirm_password_field')), 'secret123');

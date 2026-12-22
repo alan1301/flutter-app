@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter_image_compress/flutter_image_compress.dart';
+import 'package:hotel_mobile_app/core/l10n/app_l10n.dart';
 import 'package:image_picker/image_picker.dart';
 
 /// Helper for picking images, compressing under 1.5MB, and converting to `data:image/jpeg;base64,...`.
@@ -40,7 +41,15 @@ class ImageBase64Helper {
       maxWidth: maxWidth,
       maxHeight: maxHeight,
     );
-    return encodeBytesToDataUri(compressed);
+    final encoded = encodeBytesToDataUri(compressed);
+    if (encoded.length > 2800000) {
+      throw FormatException(
+        AppL10n.isEn
+            ? 'Encoded image exceeds the allowed size limit.'
+            : 'Ảnh sau khi mã hóa vượt quá dung lượng cho phép.',
+      );
+    }
+    return encoded;
   }
 
   /// Compresses an image file iteratively until its byte size is <= [maxBytes].
@@ -83,7 +92,9 @@ class ImageBase64Helper {
     }
 
     throw FormatException(
-      'Không thể nén ảnh xuống dưới ${(maxBytes / (1024 * 1024)).toStringAsFixed(1)}MB.',
+      AppL10n.isEn
+          ? 'Unable to compress image below ${(maxBytes / (1024 * 1024)).toStringAsFixed(1)}MB.'
+          : 'Không thể nén ảnh xuống dưới ${(maxBytes / (1024 * 1024)).toStringAsFixed(1)}MB.',
     );
   }
 

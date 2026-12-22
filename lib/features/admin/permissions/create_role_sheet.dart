@@ -61,6 +61,7 @@ class _CreateRoleSheetState extends ConsumerState<CreateRoleSheet> {
   }
 
   Future<void> _submit() async {
+    if (_isSubmitting) return;
     FocusScope.of(context).unfocus();
     if (!_formKey.currentState!.validate()) return;
 
@@ -185,7 +186,9 @@ class _CreateRoleSheetState extends ConsumerState<CreateRoleSheet> {
                 key: const Key('create_role_name_field'),
                 controller: _nameController,
                 enabled: !_isSubmitting,
+                maxLength: 100,
                 decoration: InputDecoration(
+                  counterText: '',
                   labelText: context.tr(
                     'Tên Vai Trò (Chức Danh) *',
                     'Role Display Name *',
@@ -200,10 +203,17 @@ class _CreateRoleSheetState extends ConsumerState<CreateRoleSheet> {
                   ),
                 ),
                 validator: (value) {
-                  if (value == null || value.trim().isEmpty) {
+                  final trimmed = value?.trim() ?? '';
+                  if (trimmed.isEmpty) {
                     return context.tr(
                       'Vui lòng nhập tên vai trò.',
                       'Please enter a role name.',
+                    );
+                  }
+                  if (trimmed.length < 2 || trimmed.length > 100) {
+                    return context.tr(
+                      'Tên vai trò phải từ 2 đến 100 ký tự.',
+                      'Role name must be between 2 and 100 characters.',
                     );
                   }
                   return null;
@@ -214,8 +224,10 @@ class _CreateRoleSheetState extends ConsumerState<CreateRoleSheet> {
                 key: const Key('create_role_id_field'),
                 controller: _idController,
                 enabled: !_isSubmitting,
+                maxLength: 59,
                 onChanged: (_) => setState(() {}),
                 decoration: InputDecoration(
+                  counterText: '',
                   labelText: context.tr(
                     'Mã Vai Trò (ID không dấu) *',
                     'Role ID (ASCII letters/numbers) *',
@@ -227,17 +239,31 @@ class _CreateRoleSheetState extends ConsumerState<CreateRoleSheet> {
                   ),
                 ),
                 validator: (value) {
-                  final normalized = RbacHelper.normalizeRoleId(value);
-                  if (normalized.isEmpty) {
+                  final raw = value?.trim() ?? '';
+                  final stripped = raw.replaceFirst(RegExp(r'^ROLE_', caseSensitive: false), '');
+                  if (raw.isEmpty || stripped.isEmpty) {
                     return context.tr(
                       'Mã vai trò không hợp lệ (dùng chữ cái/số không dấu).',
                       'Invalid role ID (use ASCII letters or numbers).',
                     );
                   }
-                  final duplicate = existingRoles.any(
-                    (r) => RbacHelper.normalizeRoleId(r.id) == normalized,
-                  );
-                  if (duplicate) {
+                  if (!RegExp(r'^[A-Za-z0-9_]+$').hasMatch(raw)) {
+                    return context.tr(
+                      'Mã vai trò chỉ gồm chữ không dấu, số và dấu gạch dưới (_).',
+                      'Role ID may only contain ASCII letters, digits, and underscores.',
+                    );
+                  }
+                  final normalized = RbacHelper.normalizeRoleId(raw);
+                  if (normalized.isEmpty || normalized.length > 64) {
+                    return context.tr(
+                      'Mã vai trò không hợp lệ (tối đa 64 ký tự).',
+                      'Invalid role ID (max 64 characters).',
+                    );
+                  }
+                  if (RolesNotifier.protectedSystemRoles.contains(normalized) ||
+                      existingRoles.any(
+                        (r) => RbacHelper.normalizeRoleId(r.id) == normalized,
+                      )) {
                     return context.tr(
                       "Mã vai trò '$normalized' đã tồn tại.",
                       "Role ID '$normalized' already exists.",
@@ -338,8 +364,10 @@ class _CreateRoleSheetState extends ConsumerState<CreateRoleSheet> {
                 key: const Key('create_role_desc_field'),
                 controller: _descController,
                 enabled: !_isSubmitting,
+                maxLength: 500,
                 maxLines: 2,
                 decoration: InputDecoration(
+                  counterText: '',
                   labelText: context.tr('Mô Tả Nhiệm Vụ', 'Responsibilities'),
                   hintText: context.tr(
                     'Mô tả phạm vi trách nhiệm của vai trò...',

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hotel_mobile_app/core/l10n/app_l10n.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
+import 'package:hotel_mobile_app/core/utils/form_validators.dart';
 import 'package:hotel_mobile_app/core/widgets/luxury_button.dart';
 import 'package:hotel_mobile_app/core/widgets/toast_helper.dart';
 import 'package:hotel_mobile_app/features/rooms/rooms_provider.dart';
@@ -90,6 +91,7 @@ class _CreateRoomSheetState extends ConsumerState<CreateRoomSheet> {
   }
 
   Future<void> _submit() async {
+    if (_isSubmitting) return;
     FocusScope.of(context).unfocus();
     if (!_formKey.currentState!.validate()) return;
 
@@ -261,22 +263,23 @@ class _CreateRoomSheetState extends ConsumerState<CreateRoomSheet> {
                       key: const Key('create_room_id_field'),
                       controller: _idController,
                       enabled: !_isSubmitting && !_isEditing,
+                      maxLength: 64,
                       decoration: InputDecoration(
                         labelText: context.tr('Số Phòng *', 'Room No. *'),
                         hintText: context.tr('VD: 501', 'e.g. 501'),
+                        counterText: '',
                         prefixIcon: const Icon(
                           Icons.vpn_key_rounded,
                           color: AppColors.goldDark,
                         ),
                       ),
                       validator: (value) {
-                        final trimmed = value?.trim() ?? '';
-                        if (trimmed.isEmpty) {
-                          return context.tr(
-                            'Nhập số phòng.',
-                            'Enter room number.',
-                          );
-                        }
+                        final idError = FormValidators.validateRoomId(
+                          value,
+                          isEn: context.isEn,
+                        );
+                        if (idError != null) return idError;
+                        final trimmed = value!.trim();
                         if (!_isEditing) {
                           final duplicate = existingRooms.any(
                             (r) =>
@@ -336,6 +339,7 @@ class _CreateRoomSheetState extends ConsumerState<CreateRoomSheet> {
                 key: const Key('create_room_name_field'),
                 controller: _nameController,
                 enabled: !_isSubmitting,
+                maxLength: 150,
                 decoration: InputDecoration(
                   labelText: context.tr(
                     'Tên Phòng Hiển Thị *',
@@ -345,16 +349,24 @@ class _CreateRoomSheetState extends ConsumerState<CreateRoomSheet> {
                     'VD: Horizon Sunset Suite',
                     'e.g. Horizon Sunset Suite',
                   ),
+                  counterText: '',
                   prefixIcon: const Icon(
                     Icons.hotel_class_rounded,
                     color: AppColors.goldDark,
                   ),
                 ),
                 validator: (value) {
-                  if (value == null || value.trim().isEmpty) {
+                  final trimmed = value?.trim() ?? '';
+                  if (trimmed.isEmpty) {
                     return context.tr(
                       'Vui lòng nhập tên phòng hiển thị.',
                       'Please enter a display name.',
+                    );
+                  }
+                  if (trimmed.length < 2 || trimmed.length > 150) {
+                    return context.tr(
+                      'Tên phòng phải từ 2 đến 150 ký tự.',
+                      'Display name must be 2–150 characters.',
                     );
                   }
                   return null;
@@ -370,6 +382,7 @@ class _CreateRoomSheetState extends ConsumerState<CreateRoomSheet> {
                       key: const Key('create_room_price_field'),
                       controller: _priceController,
                       enabled: !_isSubmitting,
+                      maxLength: 10,
                       keyboardType: TextInputType.number,
                       inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                       decoration: InputDecoration(
@@ -378,21 +391,17 @@ class _CreateRoomSheetState extends ConsumerState<CreateRoomSheet> {
                           'Nightly Rate (VND) *',
                         ),
                         hintText: context.tr('VD: 2500000', 'e.g. 2500000'),
+                        counterText: '',
                         prefixIcon: const Icon(
                           Icons.payments_outlined,
                           color: AppColors.goldDark,
                         ),
                       ),
-                      validator: (value) {
-                        final parsed = double.tryParse(value?.trim() ?? '');
-                        if (parsed == null || parsed <= 0) {
-                          return context.tr(
-                            'Nhập giá phòng > 0.',
-                            'Enter a rate > 0.',
-                          );
-                        }
-                        return null;
-                      },
+                      validator: (value) => FormValidators.validatePositiveVnd(
+                        value,
+                        max: 1000000000,
+                        isEn: context.isEn,
+                      ),
                     ),
                   ),
                   const SizedBox(width: 10),
@@ -402,22 +411,23 @@ class _CreateRoomSheetState extends ConsumerState<CreateRoomSheet> {
                       key: const Key('create_room_max_guests_field'),
                       controller: _maxGuestsController,
                       enabled: !_isSubmitting,
+                      maxLength: 2,
                       keyboardType: TextInputType.number,
                       inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                       decoration: InputDecoration(
                         labelText: context.tr('Khách Tối Đa', 'Max Guests'),
+                        counterText: '',
                         prefixIcon: const Icon(
                           Icons.group_outlined,
                           color: AppColors.goldDark,
                         ),
                       ),
-                      validator: (value) {
-                        final parsed = int.tryParse(value?.trim() ?? '');
-                        if (parsed == null || parsed < 1) {
-                          return context.tr('Tối thiểu 1.', 'Min 1.');
-                        }
-                        return null;
-                      },
+                      validator: (value) => FormValidators.validateIntRange(
+                        value,
+                        min: 1,
+                        max: 50,
+                        isEn: context.isEn,
+                      ),
                     ),
                   ),
                 ],
@@ -431,9 +441,11 @@ class _CreateRoomSheetState extends ConsumerState<CreateRoomSheet> {
                       key: const Key('create_room_size_field'),
                       controller: _sizeController,
                       enabled: !_isSubmitting,
+                      maxLength: 64,
                       decoration: InputDecoration(
                         labelText: context.tr('Diện tích', 'Size'),
                         hintText: context.tr('VD: 45 m²', 'e.g. 45 m²'),
+                        counterText: '',
                       ),
                     ),
                   ),
@@ -443,9 +455,11 @@ class _CreateRoomSheetState extends ConsumerState<CreateRoomSheet> {
                       key: const Key('create_room_beds_field'),
                       controller: _bedsController,
                       enabled: !_isSubmitting,
+                      maxLength: 150,
                       decoration: InputDecoration(
                         labelText: context.tr('Loại giường', 'Bed type'),
                         hintText: context.tr('VD: 1 King Bed', 'e.g. 1 King Bed'),
+                        counterText: '',
                       ),
                     ),
                   ),
@@ -456,12 +470,14 @@ class _CreateRoomSheetState extends ConsumerState<CreateRoomSheet> {
                 key: const Key('create_room_view_field'),
                 controller: _viewController,
                 enabled: !_isSubmitting,
+                maxLength: 150,
                 decoration: InputDecoration(
                   labelText: context.tr('Hướng nhìn (View)', 'View'),
                   hintText: context.tr(
                     'VD: Hướng biển trực diện',
                     'e.g. Direct Ocean View',
                   ),
+                  counterText: '',
                 ),
               ),
               const SizedBox(height: 12),
@@ -481,19 +497,11 @@ class _CreateRoomSheetState extends ConsumerState<CreateRoomSheet> {
                     color: AppColors.goldDark,
                   ),
                 ),
-                validator: (value) {
-                  final trimmed = value?.trim() ?? '';
-                  if (trimmed.isEmpty) return null;
-                  final lower = trimmed.toLowerCase();
-                  if (!lower.startsWith('http://') &&
-                      !lower.startsWith('https://')) {
-                    return context.tr(
-                      'URL ảnh phải bắt đầu bằng http:// hoặc https://.',
-                      'Image URL must start with http:// or https://.',
-                    );
-                  }
-                  return null;
-                },
+                validator: (value) => FormValidators.validateHttpOrDataImageUrl(
+                  value,
+                  required: false,
+                  isEn: context.isEn,
+                ),
               ),
               const SizedBox(height: 18),
               LuxuryButton(

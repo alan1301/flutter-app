@@ -5,6 +5,7 @@ import 'package:hotel_mobile_app/core/l10n/app_l10n.dart';
 import 'package:hotel_mobile_app/core/router/app_router.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
 import 'package:hotel_mobile_app/core/utils/date_formatter.dart';
+import 'package:hotel_mobile_app/core/utils/form_validators.dart';
 import 'package:hotel_mobile_app/core/widgets/luxury_button.dart';
 import 'package:hotel_mobile_app/core/widgets/toast_helper.dart';
 import 'package:hotel_mobile_app/features/auth/auth_provider.dart';
@@ -45,6 +46,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   final _confirmPasswordController = TextEditingController();
 
   int _currentStep = 0;
+  String _phoneCountryCode = FormValidators.defaultPhoneCountryCode;
   String _gender = 'Nam';
   String? _cccdFrontBase64;
   String? _cccdBackBase64;
@@ -134,7 +136,10 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
 
     final payload = RegisterPayload(
       fullName: _fullNameController.text,
-      phone: _phoneController.text,
+      phone: FormValidators.composePhoneNumber(
+        _phoneCountryCode,
+        _phoneController.text,
+      ),
       email: _emailController.text,
       dob: DateFormatter.toIsoDate(_dobController.text),
       gender: _gender,
@@ -207,6 +212,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                         isLoading: authState.isLoading,
                         fullNameController: _fullNameController,
                         phoneController: _phoneController,
+                        phoneCountryCode: _phoneCountryCode,
+                        onPhoneCountryCodeChanged: (code) =>
+                            setState(() => _phoneCountryCode = code),
                         emailController: _emailController,
                         dobController: _dobController,
                         nationalityController: _nationalityController,
@@ -227,6 +235,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                         cccdController: _cccdController,
                         cccdDateController: _cccdDateController,
                         cccdPlaceController: _cccdPlaceController,
+                        dobText: _dobController.text,
                         cccdFrontBase64: _cccdFrontBase64,
                         cccdBackBase64: _cccdBackBase64,
                         onPickCccdDate: () => _pickDate(

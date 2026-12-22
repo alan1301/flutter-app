@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hotel_mobile_app/core/l10n/app_l10n.dart';
 import 'package:hotel_mobile_app/core/rbac/rbac_helper.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
+import 'package:hotel_mobile_app/core/utils/form_validators.dart';
 import 'package:hotel_mobile_app/core/widgets/luxury_button.dart';
+import 'package:hotel_mobile_app/core/widgets/phone_input_field.dart';
 import 'package:hotel_mobile_app/core/widgets/toast_helper.dart';
 import 'package:hotel_mobile_app/features/admin/permissions/roles_provider.dart';
 import 'package:hotel_mobile_app/features/admin/shell/admin_context_provider.dart';
@@ -44,8 +46,6 @@ class StaffFormSheet extends ConsumerStatefulWidget {
 }
 
 class _StaffFormSheetState extends ConsumerState<StaffFormSheet> {
-  static final RegExp _emailRegex = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
-
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _nameController;
   late final TextEditingController _usernameController;
@@ -53,6 +53,7 @@ class _StaffFormSheetState extends ConsumerState<StaffFormSheet> {
   late final TextEditingController _emailController;
   late final TextEditingController _phoneController;
 
+  late String _phoneCountryCode;
   late String _selectedRoleId;
   late String _selectedStatus;
   bool _obscurePassword = true;
@@ -73,7 +74,9 @@ class _StaffFormSheetState extends ConsumerState<StaffFormSheet> {
     );
     _passwordController = TextEditingController();
     _emailController = TextEditingController(text: staff?.email ?? '');
-    _phoneController = TextEditingController(text: staff?.phone ?? '');
+    final splitPhone = FormValidators.splitPhoneNumber(staff?.phone);
+    _phoneCountryCode = splitPhone.countryCode;
+    _phoneController = TextEditingController(text: splitPhone.localNumber);
 
     final roles = _availableRolesRaw();
     final rawInitialRole = staff != null
@@ -103,13 +106,17 @@ class _StaffFormSheetState extends ConsumerState<StaffFormSheet> {
   }
 
   Future<void> _submit(List<RoleModel> roleOptions) async {
+    if (_isSubmitting) return;
     FocusScope.of(context).unfocus();
     if (!_formKey.currentState!.validate()) return;
 
     final name = _nameController.text.trim();
     final username = _usernameController.text.trim();
     final email = _emailController.text.trim();
-    final phone = _phoneController.text.trim();
+    final phone = FormValidators.composePhoneNumber(
+      _phoneCountryCode,
+      _phoneController.text,
+    );
     final password = _passwordController.text;
 
     RoleModel? matchedRole;
@@ -213,7 +220,9 @@ class _StaffFormSheetState extends ConsumerState<StaffFormSheet> {
                 key: const Key('staff_form_name_field'),
                 controller: _nameController,
                 enabled: !_isSubmitting,
+                maxLength: 100,
                 decoration: InputDecoration(
+                  counterText: '',
                   labelText: context.tr(
                     'Họ và Tên Nhân Viên *',
                     'Full Name *',
@@ -224,22 +233,24 @@ class _StaffFormSheetState extends ConsumerState<StaffFormSheet> {
                     color: AppColors.goldDark,
                   ),
                 ),
-                validator: (value) {
-                  if (value == null || value.trim().isEmpty) {
-                    return context.tr(
-                      'Vui lòng nhập họ và tên nhân viên.',
-                      'Please enter full name.',
-                    );
-                  }
-                  return null;
-                },
+                validator: (value) => FormValidators.validateHumanName(
+                  value,
+                  required: true,
+                  min: 2,
+                  max: 100,
+                  labelVi: 'họ và tên nhân viên',
+                  labelEn: 'full name',
+                  isEn: context.isEn,
+                ),
               ),
               const SizedBox(height: 12),
               TextFormField(
                 key: const Key('staff_form_username_field'),
                 controller: _usernameController,
                 enabled: !_isSubmitting,
+                maxLength: 100,
                 decoration: InputDecoration(
+                  counterText: '',
                   labelText: context.tr('Tên Đăng Nhập *', 'Username *'),
                   hintText: context.tr('VD: long.vu', 'e.g. jane.smith'),
                   prefixIcon: const Icon(
@@ -247,23 +258,21 @@ class _StaffFormSheetState extends ConsumerState<StaffFormSheet> {
                     color: AppColors.goldDark,
                   ),
                 ),
-                validator: (value) {
-                  if (value == null || value.trim().isEmpty) {
-                    return context.tr(
-                      'Vui lòng nhập tên đăng nhập.',
-                      'Please enter a username.',
-                    );
-                  }
-                  return null;
-                },
+                validator: (value) => FormValidators.validateUsername(
+                  value,
+                  required: true,
+                  isEn: context.isEn,
+                ),
               ),
               const SizedBox(height: 12),
               TextFormField(
                 key: const Key('staff_form_password_field'),
                 controller: _passwordController,
                 enabled: !_isSubmitting,
+                maxLength: 100,
                 obscureText: _obscurePassword,
                 decoration: InputDecoration(
+                  counterText: '',
                   labelText: _isEditing
                       ? context.tr(
                           'Mật Khẩu (Để trống nếu không đổi)',
@@ -275,7 +284,7 @@ class _StaffFormSheetState extends ConsumerState<StaffFormSheet> {
                           'Nhập mật khẩu mới nếu muốn đổi',
                           'Enter a new password if changing',
                         )
-                      : context.tr('Tối thiểu 6 ký tự', 'Minimum 6 characters'),
+                      : context.tr('Tối thiểu 8 ký tự', 'Minimum 8 characters'),
                   prefixIcon: const Icon(
                     Icons.lock_outline_rounded,
                     color: AppColors.goldDark,
@@ -293,30 +302,23 @@ class _StaffFormSheetState extends ConsumerState<StaffFormSheet> {
                         setState(() => _obscurePassword = !_obscurePassword),
                   ),
                 ),
-                validator: (value) {
-                  final raw = value ?? '';
-                  if (!_isEditing && raw.trim().isEmpty) {
-                    return context.tr(
-                      'Vui lòng nhập mật khẩu (tối thiểu 6 ký tự).',
-                      'Please enter a password (min 6 chars).',
-                    );
-                  }
-                  if (raw.isNotEmpty && raw.length < 6) {
-                    return context.tr(
-                      'Mật khẩu phải có ít nhất 6 ký tự.',
-                      'Password must be at least 6 characters.',
-                    );
-                  }
-                  return null;
-                },
+                validator: (value) => FormValidators.validatePassword(
+                  value,
+                  required: !_isEditing,
+                  min: 8,
+                  max: 100,
+                  isEn: context.isEn,
+                ),
               ),
               const SizedBox(height: 12),
               TextFormField(
                 key: const Key('staff_form_email_field'),
                 controller: _emailController,
                 enabled: !_isSubmitting,
+                maxLength: 150,
                 keyboardType: TextInputType.emailAddress,
                 decoration: InputDecoration(
+                  counterText: '',
                   labelText: context.tr('Email Nội Bộ *', 'Staff Email *'),
                   hintText: 'long.vu@grandhotel.vn',
                   prefixIcon: const Icon(
@@ -324,46 +326,24 @@ class _StaffFormSheetState extends ConsumerState<StaffFormSheet> {
                     color: AppColors.goldDark,
                   ),
                 ),
-                validator: (value) {
-                  final trimmed = value?.trim() ?? '';
-                  if (trimmed.isEmpty) {
-                    return context.tr(
-                      'Vui lòng nhập email nội bộ.',
-                      'Please enter a staff email.',
-                    );
-                  }
-                  if (!_emailRegex.hasMatch(trimmed)) {
-                    return context.tr(
-                      'Email không đúng định dạng.',
-                      'Invalid email format.',
-                    );
-                  }
-                  return null;
-                },
+                validator: (value) => FormValidators.validateEmail(
+                  value,
+                  required: true,
+                  isEn: context.isEn,
+                ),
               ),
               const SizedBox(height: 12),
-              TextFormField(
-                key: const Key('staff_form_phone_field'),
+              PhoneInputField(
+                fieldKey: const Key('staff_form_phone_field'),
                 controller: _phoneController,
+                countryCode: _phoneCountryCode,
+                onCountryCodeChanged: (code) =>
+                    setState(() => _phoneCountryCode = code),
                 enabled: !_isSubmitting,
-                keyboardType: TextInputType.phone,
-                decoration: InputDecoration(
-                  labelText: context.tr('Số Điện Thoại *', 'Phone Number *'),
-                  hintText: '0912345678',
-                  prefixIcon: const Icon(
-                    Icons.phone_outlined,
-                    color: AppColors.goldDark,
-                  ),
-                ),
-                validator: (value) {
-                  if (value == null || value.trim().isEmpty) {
-                    return context.tr(
-                      'Vui lòng nhập số điện thoại.',
-                      'Please enter a phone number.',
-                    );
-                  }
-                  return null;
-                },
+                required: true,
+                labelText: context.tr('Số Điện Thoại *', 'Phone Number *'),
+                hintText: '0912345678',
+                iconColor: AppColors.goldDark,
               ),
               const SizedBox(height: 12),
               StaffRoleAndStatusFields(

@@ -9,6 +9,7 @@ import 'package:hotel_mobile_app/core/network/api_exception.dart';
 import 'package:hotel_mobile_app/core/rbac/permission_groups.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
 import 'package:hotel_mobile_app/core/utils/currency_formatter.dart';
+import 'package:hotel_mobile_app/core/utils/form_validators.dart';
 import 'package:hotel_mobile_app/core/utils/loyalty_utils.dart';
 import 'package:hotel_mobile_app/core/widgets/loyalty_tier_badge.dart';
 import 'package:hotel_mobile_app/core/widgets/toast_helper.dart';
@@ -66,6 +67,8 @@ class _CustomerDetailSheetState extends ConsumerState<CustomerDetailSheet>
   String? _error;
 
   // CRM edit state
+  final _crmFormKey = GlobalKey<FormState>();
+  final _tierFormKey = GlobalKey<FormState>();
   String _preferredChannel = 'ZALO';
   final _companyCtrl = TextEditingController();
   final _taxCodeCtrl = TextEditingController();
@@ -145,7 +148,8 @@ class _CustomerDetailSheetState extends ConsumerState<CustomerDetailSheet>
   }
 
   Future<void> _saveCrm({bool clearTierOverride = false}) async {
-    if (_detail == null) return;
+    if (_isSaving || _detail == null) return;
+    FocusScope.of(context).unfocus();
     final adminCtx = ref.read(adminContextProvider);
     final hasAdminRole = adminCtx.isSysAdminUser ||
         adminCtx.effectiveStaff?.normalizedRoleId == 'ROLE_ADMIN';
@@ -155,6 +159,28 @@ class _CustomerDetailSheetState extends ConsumerState<CustomerDetailSheet>
         adminCtx.checkPermission(PermissionKeys.manageCustomers);
     final canManageNotes = canManageCustomers ||
         adminCtx.checkPermission(PermissionKeys.manageCustomerNotes);
+
+    if (!clearTierOverride) {
+      if ((canManageNotes || canManageCustomers) &&
+          _crmFormKey.currentState != null &&
+          !_crmFormKey.currentState!.validate()) {
+        return;
+      }
+      if (canManageTier && _tierOverride.isNotEmpty) {
+        final tierValid = _tierFormKey.currentState?.validate() ?? true;
+        final reason = _tierReasonCtrl.text.trim();
+        if (!tierValid || reason.length < 3 || reason.length > 500) {
+          ToastHelper.warning(
+            context,
+            context.tr(
+              'Vui lòng nhập lý do điều chỉnh hạng (3–500 ký tự).',
+              'Please enter an override reason (3–500 characters).',
+            ),
+          );
+          return;
+        }
+      }
+    }
 
     final payload = <String, dynamic>{};
     if (canManageNotes) {
@@ -217,6 +243,7 @@ class _CustomerDetailSheetState extends ConsumerState<CustomerDetailSheet>
   }
 
   Future<void> _addNote() async {
+    if (_isSaving) return;
     final content = _noteContentCtrl.text.trim();
     if (content.isEmpty) {
       ToastHelper.warning(
@@ -224,6 +251,16 @@ class _CustomerDetailSheetState extends ConsumerState<CustomerDetailSheet>
         context.tr(
           'Vui lòng nhập nội dung ghi chú CSKH.',
           'Please enter a care note.',
+        ),
+      );
+      return;
+    }
+    if (content.length > 1000) {
+      ToastHelper.warning(
+        context,
+        context.tr(
+          'Ghi chú CSKH tối đa 1000 ký tự.',
+          'Care note must not exceed 1000 characters.',
         ),
       );
       return;
@@ -261,6 +298,31 @@ class _CustomerDetailSheetState extends ConsumerState<CustomerDetailSheet>
   }
 
   Future<void> _deleteNote(String noteId) async {
+    if (_isSaving) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(context.tr('Xóa ghi chú CSKH', 'Delete care note')),
+        content: Text(
+          context.tr(
+            'Bạn có chắc chắn muốn xóa ghi chú này không?',
+            'Are you sure you want to delete this care note?',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(context.tr('Hủy', 'Cancel')),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(context.tr('Xóa', 'Delete')),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
     setState(() => _isSaving = true);
     try {
       final updated = await ref
@@ -728,37 +790,59 @@ class _CustomerDetailSheetState extends ConsumerState<CustomerDetailSheet>
             ],
             if (canManageTier) ...[
               const SizedBox(height: 10),
-              DropdownButtonFormField<String>(
-                initialValue: _tierOverride.isEmpty ? null : _tierOverride,
-                decoration: InputDecoration(
-                  labelText: context.tr(
-                    'Chọn hạng áp dụng thủ công',
-                    'Select manual tier',
-                  ),
-                  border: const OutlineInputBorder(),
-                  isDense: true,
-                ),
-                items: [
-                  for (final t in kLoyaltyTierOrder)
-                    DropdownMenuItem(
-                      value: t.code,
-                      child: Text(
-                        '${getLoyaltyTierMeta(t.code, isEn: isEn).label}${t.discountPercent > 0 ? ' (-${t.discountPercent}%)' : ''}',
+              Form(
+                key: _tierFormKey,
+                child: Column(
+                  children: [
+                    DropdownButtonFormField<String>(
+                      initialValue:
+                          _tierOverride.isEmpty ? null : _tierOverride,
+                      decoration: InputDecoration(
+                        labelText: context.tr(
+                          'Chọn hạng áp dụng thủ công',
+                          'Select manual tier',
+                        ),
+                        border: const OutlineInputBorder(),
+                        isDense: true,
                       ),
+                      items: [
+                        for (final t in kLoyaltyTierOrder)
+                          DropdownMenuItem(
+                            value: t.code,
+                            child: Text(
+                              '${getLoyaltyTierMeta(t.code, isEn: isEn).label}${t.discountPercent > 0 ? ' (-${t.discountPercent}%)' : ''}',
+                            ),
+                          ),
+                      ],
+                      onChanged: (val) =>
+                          setState(() => _tierOverride = val ?? ''),
                     ),
-                ],
-                onChanged: (val) => setState(() => _tierOverride = val ?? ''),
-              ),
-              const SizedBox(height: 8),
-              TextField(
-                controller: _tierReasonCtrl,
-                decoration: InputDecoration(
-                  labelText: context.tr(
-                    'Lý do điều chỉnh hạng',
-                    'Override reason',
-                  ),
-                  border: const OutlineInputBorder(),
-                  isDense: true,
+                    const SizedBox(height: 8),
+                    TextFormField(
+                      controller: _tierReasonCtrl,
+                      maxLength: 500,
+                      decoration: InputDecoration(
+                        labelText: context.tr(
+                          'Lý do điều chỉnh hạng',
+                          'Override reason',
+                        ),
+                        counterText: '',
+                        border: const OutlineInputBorder(),
+                        isDense: true,
+                      ),
+                      validator: (value) {
+                        if (_tierOverride.isEmpty) return null;
+                        final trimmed = value?.trim() ?? '';
+                        if (trimmed.length < 3 || trimmed.length > 500) {
+                          return context.tr(
+                            'Nhập lý do từ 3–500 ký tự.',
+                            'Enter a reason (3–500 characters).',
+                          );
+                        }
+                        return null;
+                      },
+                    ),
+                  ],
                 ),
               ),
               const SizedBox(height: 10),
@@ -804,195 +888,286 @@ class _CustomerDetailSheetState extends ConsumerState<CustomerDetailSheet>
         const SizedBox(height: 12),
 
         // CSKH preferences / channel / VAT / flag
-        _SectionCard(
-          title: context.tr(
-            'Sở thích, Kênh liên hệ & Xuất VAT',
-            'Preferences, Contact & VAT',
-          ),
-          children: [
-            DropdownButtonFormField<String>(
-              initialValue:
-                  kPreferredChannelLabels.containsKey(_preferredChannel)
-                      ? _preferredChannel
-                      : 'ZALO',
-              decoration: InputDecoration(
-                labelText: context.tr(
-                  'Kênh liên hệ ưu tiên',
-                  'Preferred contact channel',
-                ),
-                border: const OutlineInputBorder(),
-                isDense: true,
-              ),
-              items: kPreferredChannelLabels.entries
-                  .map(
-                    (e) => DropdownMenuItem(
-                      value: e.key,
-                      child: Text(
-                        DomainL10n.preferredChannel(e.key, isEn: isEn),
-                      ),
-                    ),
-                  )
-                  .toList(),
-              onChanged: (canManageNotes || canManageCustomers)
-                  ? (v) => setState(() => _preferredChannel = v ?? 'ZALO')
-                  : null,
+        Form(
+          key: _crmFormKey,
+          child: _SectionCard(
+            title: context.tr(
+              'Sở thích, Kênh liên hệ & Xuất VAT',
+              'Preferences, Contact & VAT',
             ),
-            const SizedBox(height: 10),
-            TextField(
-              controller: _companyCtrl,
-              enabled: canManageNotes || canManageCustomers,
-              decoration: InputDecoration(
-                labelText: context.tr(
-                  'Tên công ty (xuất hóa đơn VAT)',
-                  'Company name (VAT invoice)',
-                ),
-                border: const OutlineInputBorder(),
-                isDense: true,
-              ),
-            ),
-            const SizedBox(height: 8),
-            TextField(
-              controller: _taxCodeCtrl,
-              enabled: canManageNotes || canManageCustomers,
-              decoration: InputDecoration(
-                labelText: context.tr('Mã số thuế', 'Tax ID'),
-                border: const OutlineInputBorder(),
-                isDense: true,
-              ),
-            ),
-            const SizedBox(height: 10),
-            Text(
-              context.tr('Sở thích lưu trú', 'Stay preferences'),
-              style: const TextStyle(
-                fontSize: 12.5,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            const SizedBox(height: 6),
-            Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              children: [
-                for (final preset in kCustomerPreferencePresets)
-                  FilterChip(
-                    label: Text(
-                      DomainL10n.preferenceTag(preset, isEn: isEn),
-                      style: const TextStyle(fontSize: 11.5),
-                    ),
-                    selected: _preferences.contains(preset),
-                    onSelected: (canManageNotes || canManageCustomers)
-                        ? (selected) {
-                            setState(() {
-                              if (selected) {
-                                _preferences.add(preset);
-                              } else {
-                                _preferences.remove(preset);
-                              }
-                            });
-                          }
-                        : null,
-                  ),
-              ],
-            ),
-            if (canManageNotes || canManageCustomers) ...[
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _customPrefCtrl,
-                      decoration: InputDecoration(
-                        hintText: context.tr(
-                          'Thêm sở thích khác...',
-                          'Add custom preference...',
-                        ),
-                        border: const OutlineInputBorder(),
-                        isDense: true,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  IconButton.filledTonal(
-                    onPressed: () {
-                      final text = _customPrefCtrl.text.trim();
-                      if (text.isEmpty) return;
-                      setState(() {
-                        _preferences.add(text);
-                        _customPrefCtrl.clear();
-                      });
-                    },
-                    icon: const Icon(Icons.add_rounded),
-                  ),
-                ],
-              ),
-            ],
-            if (canManageCustomers) ...[
-              const SizedBox(height: 12),
-              const Divider(height: 1),
-              const SizedBox(height: 12),
+            children: [
               DropdownButtonFormField<String>(
-                key: const Key('customer_flag_dropdown'),
-                initialValue: kCustomerFlagMeta.containsKey(_flagStatus)
-                    ? _flagStatus
-                    : 'NORMAL',
+                initialValue:
+                    kPreferredChannelLabels.containsKey(_preferredChannel)
+                        ? _preferredChannel
+                        : 'ZALO',
                 decoration: InputDecoration(
-                  labelText: context.tr('Đánh dấu CSKH', 'Care flag'),
+                  labelText: context.tr(
+                    'Kênh liên hệ ưu tiên',
+                    'Preferred contact channel',
+                  ),
                   border: const OutlineInputBorder(),
                   isDense: true,
                 ),
-                items: kCustomerFlagMeta.values
+                items: kPreferredChannelLabels.entries
                     .map(
-                      (m) => DropdownMenuItem(
-                        value: m.code,
+                      (e) => DropdownMenuItem(
+                        value: e.key,
                         child: Text(
-                          DomainL10n.customerFlagLabel(
-                            m.code,
-                            m.label,
-                            isEn: isEn,
-                          ),
+                          DomainL10n.preferredChannel(e.key, isEn: isEn),
                         ),
                       ),
                     )
                     .toList(),
-                onChanged: (v) => setState(() => _flagStatus = v ?? 'NORMAL'),
+                onChanged: (canManageNotes || canManageCustomers)
+                    ? (v) => setState(() => _preferredChannel = v ?? 'ZALO')
+                    : null,
               ),
-              if (_flagStatus != 'NORMAL') ...[
+              const SizedBox(height: 10),
+              TextFormField(
+                controller: _companyCtrl,
+                enabled: canManageNotes || canManageCustomers,
+                maxLength: 150,
+                decoration: InputDecoration(
+                  labelText: context.tr(
+                    'Tên công ty (xuất hóa đơn VAT)',
+                    'Company name (VAT invoice)',
+                  ),
+                  counterText: '',
+                  border: const OutlineInputBorder(),
+                  isDense: true,
+                ),
+                validator: (value) {
+                  final trimmed = value?.trim() ?? '';
+                  if (trimmed.length > 150) {
+                    return context.tr(
+                      'Tên công ty tối đa 150 ký tự.',
+                      'Company name max 150 characters.',
+                    );
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: 8),
+              TextFormField(
+                controller: _taxCodeCtrl,
+                enabled: canManageNotes || canManageCustomers,
+                maxLength: 30,
+                decoration: InputDecoration(
+                  labelText: context.tr('Mã số thuế', 'Tax ID'),
+                  counterText: '',
+                  border: const OutlineInputBorder(),
+                  isDense: true,
+                ),
+                validator: (value) => FormValidators.validateTaxCode(
+                  value,
+                  required: false,
+                  isEn: isEn,
+                ),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                context.tr('Sở thích lưu trú', 'Stay preferences'),
+                style: const TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  for (final preset in kCustomerPreferencePresets)
+                    FilterChip(
+                      label: Text(
+                        DomainL10n.preferenceTag(preset, isEn: isEn),
+                        style: const TextStyle(fontSize: 11.5),
+                      ),
+                      selected: _preferences.contains(preset),
+                      onSelected: (canManageNotes || canManageCustomers)
+                          ? (selected) {
+                              setState(() {
+                                if (selected) {
+                                  if (_preferences.length >= 30) {
+                                    ToastHelper.warning(
+                                      context,
+                                      context.tr(
+                                        'Tối đa 30 sở thích lưu trú.',
+                                        'Maximum 30 stay preferences.',
+                                      ),
+                                    );
+                                    return;
+                                  }
+                                  _preferences.add(preset);
+                                } else {
+                                  _preferences.remove(preset);
+                                }
+                              });
+                            }
+                          : null,
+                    ),
+                  for (final custom in _preferences
+                      .where((p) => !kCustomerPreferencePresets.contains(p)))
+                    InputChip(
+                      label: Text(
+                        custom,
+                        style: const TextStyle(fontSize: 11.5),
+                      ),
+                      onDeleted: (canManageNotes || canManageCustomers)
+                          ? () => setState(() => _preferences.remove(custom))
+                          : null,
+                    ),
+                ],
+              ),
+              if (canManageNotes || canManageCustomers) ...[
                 const SizedBox(height: 8),
-                TextField(
-                  key: const Key('customer_flag_reason_field'),
-                  controller: _flagReasonCtrl,
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: _customPrefCtrl,
+                        maxLength: 60,
+                        decoration: InputDecoration(
+                          hintText: context.tr(
+                            'Thêm sở thích khác...',
+                            'Add custom preference...',
+                          ),
+                          counterText: '',
+                          border: const OutlineInputBorder(),
+                          isDense: true,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    IconButton.filledTonal(
+                      onPressed: () {
+                        final text = _customPrefCtrl.text.trim();
+                        if (text.isEmpty) return;
+                        if (text.length > 60) {
+                          ToastHelper.warning(
+                            context,
+                            context.tr(
+                              'Mỗi sở thích tối đa 60 ký tự.',
+                              'Each preference max 60 characters.',
+                            ),
+                          );
+                          return;
+                        }
+                        if (_preferences.length >= 30) {
+                          ToastHelper.warning(
+                            context,
+                            context.tr(
+                              'Tối đa 30 sở thích lưu trú.',
+                              'Maximum 30 stay preferences.',
+                            ),
+                          );
+                          return;
+                        }
+                        final exists = _preferences.any(
+                          (p) => p.toLowerCase() == text.toLowerCase(),
+                        );
+                        if (exists) {
+                          ToastHelper.warning(
+                            context,
+                            context.tr(
+                              'Sở thích này đã tồn tại.',
+                              'This preference already exists.',
+                            ),
+                          );
+                          return;
+                        }
+                        setState(() {
+                          _preferences.add(text);
+                          _customPrefCtrl.clear();
+                        });
+                      },
+                      icon: const Icon(Icons.add_rounded),
+                    ),
+                  ],
+                ),
+              ],
+              if (canManageCustomers) ...[
+                const SizedBox(height: 12),
+                const Divider(height: 1),
+                const SizedBox(height: 12),
+                DropdownButtonFormField<String>(
+                  key: const Key('customer_flag_dropdown'),
+                  initialValue: kCustomerFlagMeta.containsKey(_flagStatus)
+                      ? _flagStatus
+                      : 'NORMAL',
                   decoration: InputDecoration(
-                    labelText: context.tr('Lý do gắn cờ', 'Flag reason'),
+                    labelText: context.tr('Đánh dấu CSKH', 'Care flag'),
                     border: const OutlineInputBorder(),
                     isDense: true,
+                  ),
+                  items: kCustomerFlagMeta.values
+                      .map(
+                        (m) => DropdownMenuItem(
+                          value: m.code,
+                          child: Text(
+                            DomainL10n.customerFlagLabel(
+                              m.code,
+                              m.label,
+                              isEn: isEn,
+                            ),
+                          ),
+                        ),
+                      )
+                      .toList(),
+                  onChanged: (v) => setState(() => _flagStatus = v ?? 'NORMAL'),
+                ),
+                if (_flagStatus != 'NORMAL') ...[
+                  const SizedBox(height: 8),
+                  TextFormField(
+                    key: const Key('customer_flag_reason_field'),
+                    controller: _flagReasonCtrl,
+                    maxLength: 500,
+                    decoration: InputDecoration(
+                      labelText: context.tr('Lý do gắn cờ', 'Flag reason'),
+                      counterText: '',
+                      border: const OutlineInputBorder(),
+                      isDense: true,
+                    ),
+                    validator: (value) {
+                      if (_flagStatus == 'NORMAL') return null;
+                      final trimmed = value?.trim() ?? '';
+                      if (trimmed.length < 3 || trimmed.length > 500) {
+                        return context.tr(
+                          'Vui lòng nhập lý do gắn cờ (3–500 ký tự).',
+                          'Please enter a flag reason (3–500 characters).',
+                        );
+                      }
+                      return null;
+                    },
+                  ),
+                ],
+              ],
+              if (canManageNotes || canManageCustomers) ...[
+                const SizedBox(height: 12),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    key: const Key('customer_save_crm_btn'),
+                    onPressed: _isSaving ? null : () => _saveCrm(),
+                    icon: _isSaving
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : const Icon(Icons.save_rounded),
+                    label: Text(
+                      context.tr('Lưu thông tin CSKH', 'Save CRM Profile'),
+                    ),
                   ),
                 ),
               ],
             ],
-            if (canManageNotes || canManageCustomers) ...[
-              const SizedBox(height: 12),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton.icon(
-                  key: const Key('customer_save_crm_btn'),
-                  onPressed: _isSaving ? null : () => _saveCrm(),
-                  icon: _isSaving
-                      ? const SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: Colors.white,
-                          ),
-                        )
-                      : const Icon(Icons.save_rounded),
-                  label: Text(
-                    context.tr('Lưu thông tin CSKH', 'Save CRM Profile'),
-                  ),
-                ),
-              ),
-            ],
-          ],
+          ),
         ),
       ],
     );
@@ -1147,11 +1322,13 @@ class _CustomerDetailSheetState extends ConsumerState<CustomerDetailSheet>
               TextField(
                 controller: _noteContentCtrl,
                 maxLines: 3,
+                maxLength: 1000,
                 decoration: InputDecoration(
                   hintText: context.tr(
                     'Nhập ghi chú phục vụ / phản hồi khách hàng...',
                     'Enter service note or guest feedback...',
                   ),
+                  counterText: '',
                   border: const OutlineInputBorder(),
                 ),
               ),

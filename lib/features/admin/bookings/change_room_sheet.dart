@@ -67,7 +67,7 @@ class _ChangeRoomSheetState extends ConsumerState<ChangeRoomSheet> {
     final sB = DateFormatter.tryParseFlexible(startB);
     final eB = DateFormatter.tryParseFlexible(endB);
     if (sA == null || eA == null || sB == null || eB == null) {
-      return false;
+      return true;
     }
     return sA.isBefore(eB) && sB.isBefore(eA);
   }

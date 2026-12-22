@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hotel_mobile_app/core/l10n/app_l10n.dart';
@@ -9,6 +10,7 @@ import 'package:hotel_mobile_app/core/utils/date_formatter.dart';
 import 'package:hotel_mobile_app/core/utils/form_validators.dart';
 import 'package:hotel_mobile_app/core/widgets/language_switcher.dart';
 import 'package:hotel_mobile_app/core/widgets/luxury_button.dart';
+import 'package:hotel_mobile_app/core/widgets/phone_input_field.dart';
 import 'package:hotel_mobile_app/core/widgets/toast_helper.dart';
 import 'package:hotel_mobile_app/features/auth/auth_provider.dart';
 import 'package:hotel_mobile_app/features/auth/auth_repository.dart';
@@ -43,6 +45,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   final _cccdDateController = TextEditingController();
   final _cccdPlaceController = TextEditingController();
 
+  String _phoneCountryCode = FormValidators.defaultPhoneCountryCode;
   String _gender = 'Nam';
   String? _cccdFrontBase64;
   String? _cccdBackBase64;
@@ -77,7 +80,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     _hydratedUserKey = nextKey;
 
     _fullNameController.text = user.displayName.toUpperCase();
-    _phoneController.text = user.phone ?? '';
+    final splitPhone = FormValidators.splitPhoneNumber(user.phone);
+    _phoneCountryCode = splitPhone.countryCode;
+    _phoneController.text = splitPhone.localNumber;
     _emailController.text = (user.email != null && user.email!.isNotEmpty)
         ? user.email!
         : user.username;
@@ -140,7 +145,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     final currentUser = ref.read(authProvider).user;
     final payload = ProfileUpdatePayload(
       fullName: _fullNameController.text,
-      phone: _phoneController.text,
+      phone: FormValidators.composePhoneNumber(
+        _phoneCountryCode,
+        _phoneController.text,
+      ),
       dob: DateFormatter.toIsoDate(_dobController.text),
       gender: _gender,
       nationality: _nationalityController.text,
@@ -353,44 +361,40 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                           key: const Key('profile_fullname_field'),
                           controller: _fullNameController,
                           enabled: !authState.isLoading,
+                          maxLength: 100,
                           textCapitalization: TextCapitalization.characters,
                           inputFormatters: [UpperCaseTextFormatter()],
                           decoration: InputDecoration(
+                            counterText: '',
                             labelText: context.tr('Họ và tên *', 'Full name *'),
                             prefixIcon: const Icon(
                               Icons.badge_outlined,
                               color: AppColors.goldDark,
                             ),
                           ),
-                          validator: (value) {
-                            if (value == null || value.trim().isEmpty) {
-                              return context.tr(
-                                'Vui lòng nhập họ và tên.',
-                                'Please enter your full name.',
-                              );
-                            }
-                            return null;
-                          },
-                        ),
-                        const SizedBox(height: 14),
-                        TextFormField(
-                          key: const Key('profile_phone_field'),
-                          controller: _phoneController,
-                          enabled: !authState.isLoading,
-                          keyboardType: TextInputType.phone,
-                          decoration: InputDecoration(
-                            labelText:
-                                context.tr('Số điện thoại *', 'Phone number *'),
-                            prefixIcon: const Icon(
-                              Icons.phone_outlined,
-                              color: AppColors.goldDark,
-                            ),
-                          ),
-                          validator: (value) => FormValidators.validateVnPhone(
+                          validator: (value) => FormValidators.validateHumanName(
                             value,
                             required: true,
+                            min: 2,
+                            max: 100,
+                            labelVi: 'họ và tên',
+                            labelEn: 'full name',
                             isEn: context.isEn,
                           ),
+                        ),
+                        const SizedBox(height: 14),
+                        PhoneInputField(
+                          fieldKey: const Key('profile_phone_field'),
+                          controller: _phoneController,
+                          countryCode: _phoneCountryCode,
+                          onCountryCodeChanged: (code) =>
+                              setState(() => _phoneCountryCode = code),
+                          enabled: !authState.isLoading,
+                          required: true,
+                          labelText:
+                              context.tr('Số điện thoại *', 'Phone number *'),
+                          hintText: '0987612345',
+                          iconColor: AppColors.goldDark,
                         ),
                         const SizedBox(height: 14),
                         TextFormField(
@@ -433,6 +437,13 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                     size: 19,
                                   ),
                                 ),
+                                validator: (value) => FormValidators.validateDob(
+                                  value,
+                                  required: false,
+                                  minAge: 14,
+                                  maxAge: 120,
+                                  isEn: context.isEn,
+                                ),
                               ),
                             ),
                             const SizedBox(width: 12),
@@ -473,7 +484,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                           key: const Key('profile_nationality_field'),
                           controller: _nationalityController,
                           enabled: !authState.isLoading,
+                          maxLength: 80,
                           decoration: InputDecoration(
+                            counterText: '',
                             labelText: context.tr('Quốc tịch', 'Nationality'),
                             prefixIcon: const Icon(
                               Icons.public_rounded,
@@ -486,7 +499,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                           key: const Key('profile_address_field'),
                           controller: _addressController,
                           enabled: !authState.isLoading,
+                          maxLength: 255,
                           decoration: InputDecoration(
+                            counterText: '',
                             labelText: context.tr(
                               'Địa chỉ thường trú',
                               'Permanent address',
@@ -510,7 +525,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                           key: const Key('profile_cccd_field'),
                           controller: _cccdController,
                           enabled: !authState.isLoading,
-                          maxLength: 30,
+                          maxLength: 12,
+                          keyboardType: TextInputType.number,
+                          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                           style: const TextStyle(
                             fontWeight: FontWeight.w700,
                             letterSpacing: 1.0,
@@ -551,13 +568,21 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                               color: AppColors.goldDark,
                             ),
                           ),
+                          validator: (value) => FormValidators.validateCccdDate(
+                            value,
+                            required: false,
+                            dobText: _dobController.text,
+                            isEn: context.isEn,
+                          ),
                         ),
                         const SizedBox(height: 14),
                         TextFormField(
                           key: const Key('profile_cccd_place_field'),
                           controller: _cccdPlaceController,
                           enabled: !authState.isLoading,
+                          maxLength: 150,
                           decoration: InputDecoration(
+                            counterText: '',
                             labelText:
                                 context.tr('Nơi cấp CCCD', 'Issuing authority'),
                             prefixIcon: const Icon(

@@ -254,9 +254,11 @@ class CheckoutPaymentSection extends StatelessWidget {
             controller: cashGivenController,
             enabled: !isSubmitting,
             keyboardType: TextInputType.number,
+            maxLength: 11,
             inputFormatters: [FilteringTextInputFormatter.digitsOnly],
             onChanged: onCashGivenChanged,
             decoration: InputDecoration(
+              counterText: '',
               labelText: context.tr('Tiền khách đưa (VNĐ)', 'Cash received (VND)'),
               hintText: context.tr(
                 'Nhập số tiền khách đưa',
@@ -303,8 +305,20 @@ class CheckoutPaymentSection extends StatelessWidget {
               ],
             ),
           ),
-          if (cashGivenController.text.trim().isNotEmpty &&
-              cashShortage > 0) ...[
+          if (cashGivenController.text.trim().isEmpty) ...[
+            const SizedBox(height: 8),
+            Text(
+              context.tr(
+                'Vui lòng nhập số tiền khách đưa.',
+                'Please enter the cash amount received.',
+              ),
+              style: const TextStyle(
+                color: AppColors.dangerDark,
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ] else if (cashShortage > 0) ...[
             const SizedBox(height: 8),
             Text(
               context.tr(

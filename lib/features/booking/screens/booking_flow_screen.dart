@@ -10,6 +10,7 @@ import 'package:hotel_mobile_app/core/router/app_router.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
 import 'package:hotel_mobile_app/core/utils/booking_price_calculator.dart';
 import 'package:hotel_mobile_app/core/utils/date_formatter.dart';
+import 'package:hotel_mobile_app/core/utils/form_validators.dart';
 import 'package:hotel_mobile_app/core/widgets/luxury_button.dart';
 import 'package:hotel_mobile_app/core/widgets/toast_helper.dart';
 import 'package:hotel_mobile_app/core/widgets/ux_state_widgets.dart';
@@ -55,6 +56,7 @@ class _BookingFlowScreenState extends ConsumerState<BookingFlowScreen> {
   final _cccdDateController = TextEditingController();
   final _cccdPlaceController = TextEditingController();
 
+  String _phoneCountryCode = FormValidators.defaultPhoneCountryCode;
   String? _cccdFrontBase64;
   String? _cccdBackBase64;
   String? _selectedRoomId;
@@ -94,7 +96,9 @@ class _BookingFlowScreenState extends ConsumerState<BookingFlowScreen> {
       final user = ref.read(authProvider).user;
       if (user != null) {
         _customerNameController.text = user.displayName.toUpperCase();
-        _phoneController.text = user.phone ?? '';
+        final splitPhone = FormValidators.splitPhoneNumber(user.phone);
+        _phoneCountryCode = splitPhone.countryCode;
+        _phoneController.text = splitPhone.localNumber;
         _cccdController.text = user.cccd ?? '';
         _dobController.text = DateFormatter.formatDate(user.dob, fallback: '');
         _cccdDateController.text =
@@ -303,18 +307,54 @@ class _BookingFlowScreenState extends ConsumerState<BookingFlowScreen> {
   }
 
   Future<void> _submitBooking(RoomModel room) async {
+    if (_isSubmitting) return;
     FocusScope.of(context).unfocus();
     if (!_formKey.currentState!.validate()) return;
 
-    if (!RoomsFilter.isValidDateRange(_checkIn, _checkOut)) {
-      final errorMsg = context.tr(
+    final isWalkIn = widget.args.isWalkIn;
+    if (isWalkIn &&
+        (room.status == RoomStatus.occupied ||
+            room.status == RoomStatus.maintenance)) {
+      final err = context.tr(
+        'Không thể tạo đơn Walk-in cho phòng đang thuê hoặc đang bảo trì.',
+        'Cannot create a walk-in booking for an occupied or maintenance room.',
+      );
+      ToastHelper.error(context, err, title: context.tr('Phòng không khả dụng', 'Room unavailable'));
+      return;
+    }
+
+    final todayIso = DateFormatter.toIsoDate(DateFormatter.formatDateObj(DateTime.now()));
+    final ciDate = DateFormatter.tryParseFlexible(_checkIn);
+    final coDate = DateFormatter.tryParseFlexible(_checkOut);
+    final todayDate = DateFormatter.tryParseFlexible(todayIso);
+    final maxAdvanceDate = todayDate?.add(const Duration(days: 730));
+    String? rangeError;
+    if (!RoomsFilter.isValidDateRange(_checkIn, _checkOut) || ciDate == null || coDate == null) {
+      rangeError = context.tr(
         'Ngày trả phòng phải sau ngày nhận phòng.',
         'Check-out date must be after check-in date.',
       );
-      setState(() => _dateError = errorMsg);
+    } else if (todayDate != null && ciDate.isBefore(todayDate)) {
+      rangeError = context.tr(
+        'Ngày nhận phòng không được ở trong quá khứ.',
+        'Check-in date cannot be in the past.',
+      );
+    } else if (maxAdvanceDate != null && ciDate.isAfter(maxAdvanceDate)) {
+      rangeError = context.tr(
+        'Chỉ được đặt phòng trước tối đa 730 ngày (2 năm).',
+        'Bookings can only be made up to 730 days in advance.',
+      );
+    } else if (coDate.difference(ciDate).inDays > 90) {
+      rangeError = context.tr(
+        'Thời gian lưu trú tối đa 90 đêm mỗi đơn.',
+        'Maximum stay is 90 nights per booking.',
+      );
+    }
+    if (rangeError != null) {
+      setState(() => _dateError = rangeError);
       ToastHelper.error(
         context,
-        errorMsg,
+        rangeError,
         title: context.tr('Ngày không hợp lệ', 'Invalid dates'),
       );
       return;
@@ -330,7 +370,6 @@ class _BookingFlowScreenState extends ConsumerState<BookingFlowScreen> {
 
     final now = DateTime.now();
     final bookingId = generateUniqueBookingCode('BK-');
-    final isWalkIn = widget.args.isWalkIn;
     final isOnlineNoDeposit = !isWalkIn && _depositPercent == 0;
     final resolvedPaymentPlan = _depositPercent == 0
         ? 'PAY_AT_HOTEL'
@@ -350,7 +389,10 @@ class _BookingFlowScreenState extends ConsumerState<BookingFlowScreen> {
       userId: isWalkIn ? null : currentUser?.id,
       username: isWalkIn ? null : currentUser?.username,
       customerName: _customerNameController.text.trim().toUpperCase(),
-      phone: _phoneController.text.trim(),
+      phone: FormValidators.composePhoneNumber(
+        _phoneCountryCode,
+        _phoneController.text,
+      ),
       cccd: _cccdController.text.trim(),
       cccdDate: DateFormatter.toIsoDate(_cccdDateController.text),
       cccdPlace: _cccdPlaceController.text.trim(),
@@ -373,7 +415,7 @@ class _BookingFlowScreenState extends ConsumerState<BookingFlowScreen> {
       status: isWalkIn ? BookingStatus.checkedIn : BookingStatus.pendingCheckIn,
       createdAt: DateFormat('dd/MM/yyyy HH:mm').format(now),
       createdAtInstant: now.toUtc(),
-      guestCount: _guestCount,
+      guestCount: _guestCount.clamp(1, math.max(1, room.maxGuests)),
       appliedLoyaltyTier: (!isWalkIn &&
               currentUser != null &&
               !currentUser.hasAdminAccess &&
@@ -635,6 +677,16 @@ class _BookingFlowScreenState extends ConsumerState<BookingFlowScreen> {
                 onRoomSelected: (val) => setState(() {
                   _overrideRoom = null;
                   _selectedRoomId = val;
+                  final nextRoom = allRooms.cast<RoomModel?>().firstWhere(
+                        (r) => r?.id == val,
+                        orElse: () => null,
+                      );
+                  if (nextRoom != null) {
+                    _guestCount = _guestCount.clamp(
+                      1,
+                      math.max(1, nextRoom.maxGuests),
+                    );
+                  }
                   _refreshIdempotencyAndClearConflict();
                 }),
               ),
@@ -653,6 +705,9 @@ class _BookingFlowScreenState extends ConsumerState<BookingFlowScreen> {
             BookingGuestInfoSection(
               customerNameController: _customerNameController,
               phoneController: _phoneController,
+              phoneCountryCode: _phoneCountryCode,
+              onPhoneCountryCodeChanged: (code) =>
+                  setState(() => _phoneCountryCode = code),
               cccdController: _cccdController,
               dobController: _dobController,
               cccdFrontBase64: _cccdFrontBase64,
@@ -678,7 +733,7 @@ class _BookingFlowScreenState extends ConsumerState<BookingFlowScreen> {
               guestCount: safeGuestCount,
               dateError: _dateError,
               isSubmitting: _isSubmitting,
-              minDate: isWalkIn ? null : todayIso,
+              minDate: todayIso,
               onPickCheckIn: () => _pickStayDate(isCheckIn: true),
               onPickCheckOut: () => _pickStayDate(isCheckIn: false),
               onGuestCountChanged: (val) => setState(() => _guestCount = val),
