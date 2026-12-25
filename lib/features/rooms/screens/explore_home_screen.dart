@@ -57,8 +57,7 @@ class _ExploreHomeScreenState extends ConsumerState<ExploreHomeScreen> {
   }
 
   Future<void> _pickDate({required bool isCheckIn}) async {
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
+    final today = DateFormatter.hotelToday();
     final currentText = isCheckIn ? _draftCheckIn : _draftCheckOut;
     final parsed = DateTime.tryParse(currentText);
     final firstDate = today;

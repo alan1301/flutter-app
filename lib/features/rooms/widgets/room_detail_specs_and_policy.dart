@@ -187,8 +187,8 @@ class RoomDetailSpecsAndPolicy extends StatelessWidget {
               const SizedBox(height: 8),
               _PolicyBullet(
                 text: context.tr(
-                  'Thanh toán VietQR giữ chỗ phòng tự động trong 10 phút với đối soát giao dịch an toàn và chính xác.',
-                  'VietQR holds your selected room automatically for 10 minutes with verified reconciliation.',
+                  'Thanh toán VietQR giữ chỗ phòng tự động theo thời hạn đếm ngược trên mã thanh toán với đối soát giao dịch an toàn.',
+                  'VietQR automatically holds your room for the countdown period shown on the payment screen with verified reconciliation.',
                 ),
               ),
               const SizedBox(height: 8),

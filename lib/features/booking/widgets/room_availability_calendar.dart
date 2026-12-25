@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hotel_mobile_app/core/l10n/app_l10n.dart';
 import 'package:hotel_mobile_app/core/theme/app_colors.dart';
 import 'package:hotel_mobile_app/core/theme/app_theme.dart';
+import 'package:hotel_mobile_app/core/utils/date_formatter.dart';
 import 'package:hotel_mobile_app/features/rooms/rooms_provider.dart';
 import 'package:hotel_mobile_app/features/rooms/rooms_repository.dart';
 
@@ -98,7 +99,7 @@ class _RoomAvailabilityCalendarState
 
   DateTime _initialViewMonth() {
     final parsed = DateTime.tryParse(widget.checkIn.trim());
-    final refDate = parsed ?? DateTime.now();
+    final refDate = parsed ?? DateFormatter.hotelToday();
     return DateTime.utc(refDate.year, refDate.month, 1);
   }
 

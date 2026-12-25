@@ -133,6 +133,54 @@ void main() {
       );
       expect(DateFormatter.formatDateTimeString('2026-12-21'), '21/12/2026');
     });
+
+    test('computes hotel today in Asia/Ho_Chi_Minh (UTC+7) across UTC day boundary', () {
+      // 2026-12-24 19:00 UTC is 2026-12-25 02:00 in Vietnam (UTC+7)
+      // while still 2026-12-24 14:00 in New York (UTC-5).
+      final boundaryUtc = DateTime.utc(2026, 12, 24, 19, 0);
+      expect(DateFormatter.hotelToday(now: boundaryUtc), DateTime(2026, 12, 25));
+      expect(DateFormatter.hotelTodayIso(now: boundaryUtc), '2026-12-25');
+
+      final filter = RoomsFilter.initial(now: boundaryUtc);
+      expect(filter.checkIn, '2026-12-25');
+      expect(filter.checkOut, '2026-12-26');
+    });
+
+    test('formats dynamic VietQR hold durations from backend holdExpiresAt', () {
+      final base = DateTime.utc(2026, 12, 25, 10, 0, 0);
+      expect(
+        DateFormatter.formatHoldDuration(
+          base.add(const Duration(minutes: 4)),
+          now: base,
+          isEn: false,
+        ),
+        '4 phút',
+      );
+      expect(
+        DateFormatter.formatHoldDuration(
+          base.add(const Duration(minutes: 10)),
+          now: base,
+          isEn: true,
+        ),
+        '10 minutes',
+      );
+      expect(
+        DateFormatter.formatHoldDuration(
+          base.add(const Duration(seconds: 30)),
+          now: base,
+          isEn: false,
+        ),
+        '30 giây',
+      );
+      expect(
+        DateFormatter.formatHoldDuration(base, now: base, isEn: false),
+        isNull,
+      );
+      expect(
+        DateFormatter.formatHoldDuration(null, now: base, isEn: false),
+        isNull,
+      );
+    });
   });
 
   group('DisplayFormatter', () {

@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:hotel_mobile_app/core/utils/date_formatter.dart';
 import 'package:hotel_mobile_app/models/room_model.dart';
 
 /// Canonical room category filter keys.
@@ -30,13 +31,12 @@ class RoomsFilter {
   });
 
   factory RoomsFilter.initial({DateTime? now}) {
-    final reference = now ?? DateTime.now();
-    final today = DateTime(reference.year, reference.month, reference.day);
-    final tomorrow = today.add(const Duration(days: 1));
+    final todayIso = DateFormatter.hotelTodayIso(now: now);
+    final tomorrowIso = addDaysToIso(todayIso, 1);
     return RoomsFilter(
       roomType: RoomFilterType.all,
-      checkIn: formatIsoDate(today),
-      checkOut: formatIsoDate(tomorrow),
+      checkIn: todayIso,
+      checkOut: tomorrowIso,
       guests: 2,
       isGuestFilterActive: false,
     );

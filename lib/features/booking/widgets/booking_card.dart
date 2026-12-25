@@ -173,8 +173,8 @@ class BookingCard extends StatelessWidget {
                                   'Hold expires: ${_formatHoldExpiry(booking.holdExpiresAt!)}',
                                 )
                               : context.tr(
-                                  'Đang giữ chỗ 10 phút chờ thanh toán VietQR',
-                                  'Room held for 10 minutes awaiting VietQR payment',
+                                  'Đang giữ chỗ tạm thời chờ thanh toán VietQR',
+                                  'Room temporarily held awaiting VietQR payment',
                                 ),
                           style: const TextStyle(
                             color: AppColors.statusInfoText,

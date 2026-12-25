@@ -61,7 +61,10 @@ class _VietQrPaymentScreenState extends ConsumerState<VietQrPaymentScreen> {
       if (createdMs != null && expMs > createdMs) {
         _totalDurationMs = expMs - createdMs;
       } else {
-        _totalDurationMs = _defaultHoldDurationMs;
+        _totalDurationMs = math.max(
+          1000,
+          expMs - DateTime.now().toUtc().millisecondsSinceEpoch,
+        );
       }
       _updateRemainingMs();
       _countdownTimer = Timer.periodic(

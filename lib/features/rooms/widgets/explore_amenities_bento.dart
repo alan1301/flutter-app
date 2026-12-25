@@ -69,8 +69,8 @@ class ExploreAmenitiesBento extends StatelessWidget {
               'VietQR NAPAS 24/7 Payments',
             ),
             subtitle: context.tr(
-              'Giữ chỗ phòng trong 10 phút và quét mã MB Bank (${BankConfig.accountNo}) đối soát tức thì.',
-              'Hold your room for 10 minutes and scan MB Bank (${BankConfig.accountNo}) for instant verification.',
+              'Giữ chỗ phòng tạm thời theo đếm ngược và quét mã MB Bank (${BankConfig.accountNo}) đối soát tức thì.',
+              'Temporarily hold your room with a live countdown and scan MB Bank (${BankConfig.accountNo}) for instant verification.',
             ),
             backgroundColor: AppColors.surface,
             borderColor: AppColors.hairline,

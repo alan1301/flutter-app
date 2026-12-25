@@ -2,6 +2,7 @@ import 'package:intl/intl.dart';
 
 /// Shared date and timestamp formatting helpers for UI (`dd/MM/yyyy`) and API (`YYYY-MM-DD`).
 abstract final class DateFormatter {
+  static const Duration hotelUtcOffset = Duration(hours: 7);
   static final RegExp _isoDateRegex = RegExp(r'^(\d{4})-(\d{2})-(\d{2})');
   static final RegExp _viDateRegex = RegExp(r'^(\d{2})/(\d{2})/(\d{4})$');
   static final RegExp _viDateTimeRegex =
@@ -9,6 +10,56 @@ abstract final class DateFormatter {
   static final DateFormat _dateFormat = DateFormat('dd/MM/yyyy');
   static final DateFormat _dateTimeFormat = DateFormat('dd/MM/yyyy HH:mm');
   static final DateFormat _isoFormat = DateFormat('yyyy-MM-dd');
+
+  /// Current wall-clock date/time in the hotel's timezone (`Asia/Ho_Chi_Minh`, UTC+7).
+  static DateTime hotelNow({DateTime? now}) {
+    final shifted = (now ?? DateTime.now()).toUtc().add(hotelUtcOffset);
+    return DateTime(
+      shifted.year,
+      shifted.month,
+      shifted.day,
+      shifted.hour,
+      shifted.minute,
+      shifted.second,
+      shifted.millisecond,
+      shifted.microsecond,
+    );
+  }
+
+  /// Calendar date for "today" in the hotel's timezone (`Asia/Ho_Chi_Minh`, UTC+7).
+  static DateTime hotelToday({DateTime? now}) {
+    final vn = (now ?? DateTime.now()).toUtc().add(hotelUtcOffset);
+    return DateTime(vn.year, vn.month, vn.day);
+  }
+
+  /// Formats "today" in `Asia/Ho_Chi_Minh` (UTC+7) as ISO `YYYY-MM-DD`.
+  static String hotelTodayIso({DateTime? now}) {
+    return _isoFormat.format(hotelToday(now: now));
+  }
+
+  /// Formats the remaining hold duration derived from backend [holdExpiresAt].
+  /// Returns `null` when [holdExpiresAt] is absent or already expired.
+  static String? formatHoldDuration(
+    DateTime? holdExpiresAt, {
+    DateTime? now,
+    required bool isEn,
+  }) {
+    if (holdExpiresAt == null) return null;
+    final ref = (now ?? DateTime.now()).toUtc();
+    final remainingMs =
+        holdExpiresAt.toUtc().millisecondsSinceEpoch - ref.millisecondsSinceEpoch;
+    if (remainingMs <= 0) return null;
+    if (remainingMs < 50000) {
+      final seconds = (remainingMs / 1000).round().clamp(1, 59);
+      return isEn
+          ? '$seconds ${seconds == 1 ? 'second' : 'seconds'}'
+          : '$seconds giây';
+    }
+    final minutes = (remainingMs / 60000).round().clamp(1, 999999);
+    return isEn
+        ? '$minutes ${minutes == 1 ? 'minute' : 'minutes'}'
+        : '$minutes phút';
+  }
 
   /// Converts an ISO `YYYY-MM-DD` (or ISO-8601 datetime) string to `dd/MM/yyyy`.
   /// Preserves strings already formatted as `dd/MM/yyyy`.

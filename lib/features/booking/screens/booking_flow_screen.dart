@@ -181,8 +181,7 @@ class _BookingFlowScreenState extends ConsumerState<BookingFlowScreen> {
   }
 
   Future<void> _pickStayDate({required bool isCheckIn}) async {
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
+    final today = DateFormatter.hotelToday();
     final currentText = isCheckIn ? _checkIn : _checkOut;
     final parsed = DateTime.tryParse(currentText);
     final firstDate = today;
@@ -323,7 +322,7 @@ class _BookingFlowScreenState extends ConsumerState<BookingFlowScreen> {
       return;
     }
 
-    final todayIso = DateFormatter.toIsoDate(DateFormatter.formatDateObj(DateTime.now()));
+    final todayIso = DateFormatter.hotelTodayIso();
     final ciDate = DateFormatter.tryParseFlexible(_checkIn);
     final coDate = DateFormatter.tryParseFlexible(_checkOut);
     final todayDate = DateFormatter.tryParseFlexible(todayIso);
@@ -477,12 +476,25 @@ class _BookingFlowScreenState extends ConsumerState<BookingFlowScreen> {
       if (!mounted) return;
 
       if (savedBooking.isHolding && savedBooking.depositAmount > 0) {
+        final holdDurationVi = DateFormatter.formatHoldDuration(
+          savedBooking.holdExpiresAt,
+          isEn: false,
+        );
+        final holdDurationEn = DateFormatter.formatHoldDuration(
+          savedBooking.holdExpiresAt,
+          isEn: true,
+        );
         ToastHelper.info(
           context,
-          context.tr(
-            'Đã giữ chỗ Phòng ${room.id} trong 10 phút (${savedBooking.id}). Vui lòng quét mã VietQR để hoàn tất.',
-            'Room ${room.id} is held for 10 minutes (${savedBooking.id}). Scan the VietQR code to complete.',
-          ),
+          holdDurationVi != null && holdDurationEn != null
+              ? context.tr(
+                  'Đã giữ chỗ Phòng ${room.id} trong $holdDurationVi (${savedBooking.id}). Vui lòng quét mã VietQR để hoàn tất.',
+                  'Room ${room.id} is held for $holdDurationEn (${savedBooking.id}). Scan the VietQR code to complete.',
+                )
+              : context.tr(
+                  'Đã giữ chỗ tạm thời Phòng ${room.id} (${savedBooking.id}). Vui lòng quét mã VietQR trước khi hết hạn.',
+                  'Room ${room.id} is temporarily held (${savedBooking.id}). Scan the VietQR code before it expires.',
+                ),
           title: context.tr('Đang giữ chỗ VietQR', 'VietQR Hold Active'),
         );
         context.push(
@@ -633,7 +645,7 @@ class _BookingFlowScreenState extends ConsumerState<BookingFlowScreen> {
         !isWalkIn && _depositPercent > 0 && breakdown.depositNeeded > 0;
     final maxGuests = room.maxGuests > 0 ? room.maxGuests : 2;
     final safeGuestCount = _guestCount.clamp(1, maxGuests);
-    final todayIso = RoomsFilter.formatIsoDate(DateTime.now());
+    final todayIso = DateFormatter.hotelTodayIso();
 
     return Scaffold(
       backgroundColor: AppColors.canvas,
